@@ -9,6 +9,7 @@ import KeyboardBindings from '../components/keyboardbindings'
 import KeyboardInputTest from '../components/keyboardinputtest'
 import DashboardLayout from '../components/dashboardlayout'
 import SavedStreamSetups from '../components/savedstreamsetups'
+import TouchOpacitySelect from '../components/touchopacityselect'
 import UpscalingSelect from '../components/upscalingselect'
 import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
@@ -261,6 +262,9 @@ export default function SettingsPage() {
                     <select id="controller-touch" className="v3-field" value={preferences.touch} onChange={event => update({touch: event.target.value as WebTouchMode})}>
                         <option value="off">Off</option><option value="controller">On-screen controller</option><option value="direct">Direct touch</option>
                     </select>
+                </Row>
+                <Row id="touch-overlay-opacity" title="On-screen controller opacity" description="Applies wherever you use the on-screen controller on this device.">
+                    <TouchOpacitySelect id="touch-overlay-opacity"/>
                 </Row>
             </Section>
             <Section title="Playback shortcuts">

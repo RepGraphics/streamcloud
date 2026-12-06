@@ -140,6 +140,15 @@ test('automatic Remote Play reconnect defaults off and preserves an explicit opt
     assert.equal(portableStreamPreferences(enabled).remoteAdaptiveReconnect,true)
 })
 
+test('touch overlay opacity survives a settings backup and defaults to full visibility', () => {
+    for (const invalid of [undefined, '50', 0, 150, NaN]) {
+        assert.equal(normalizeStreamPreferences({touchOverlayOpacity:invalid}).touchOverlayOpacity, 100)
+    }
+    const saved = normalizeStreamPreferences({touchOverlayOpacity:50})
+    const restored = normalizeStreamPreferences(JSON.parse(JSON.stringify(portableStreamPreferences(saved))))
+    assert.equal(restored.touchOverlayOpacity, 50)
+})
+
 test('keeping the screen awake is opt-in and restores from settings backups', () => {
     assert.equal(defaultStreamPreferences.keepScreenAwake, false)
     assert.equal(normalizeStreamPreferences({keepScreenAwake:'true'}).keepScreenAwake, false)

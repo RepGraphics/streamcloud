@@ -12,6 +12,8 @@ For a quick overview, screenshots and downloads, see the [project README](README
 
 With the V3 on-screen controller enabled, use **L3** and **R3** in the top row to click the left and right sticks. Drag the circular stick pads to move or aim.
 
+Change **On-screen controller opacity** under **Settings → Controller**, or under **Stream controls → Input** while playing. StreamCloud saves the opacity on this device.
+
 On desktop, **Profile** shows your Xbox status, active title, and any activity details Xbox provides. In **Friends**, select **Activity** beside a friend to load their Xbox status and any details they share.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)

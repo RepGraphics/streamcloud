@@ -21,6 +21,7 @@ import {appendConnectionEvent,connectionStageLabels,type ConnectionEvent,type Co
 import {addSession,makeSessionRecord,type SessionRecord} from '../../../desktop/renderer/lib/sessionhistory'
 import ControllerCalibration from './controllercalibration'
 import PictureInPictureControl from './pictureinpicturecontrol'
+import TouchOpacitySelect from './touchopacityselect'
 import VideoAppearance from './videoappearance'
 import UpscalingSelect from './upscalingselect'
 import {webVideoPresentation} from '../utils/videoappearance'
@@ -435,6 +436,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                     Input:<>
                         {inputOptions.consoleController?<p>Use the controller connected to your Xbox.</p>:<>
                             <label className="v3-setting">Touch input <select className="v3-field" value={touch} onChange={event=>{const value=event.target.value;setTouch(value==='direct'||value==='controller'?value:'off');setGuideMissing(false)}}><option value="off">Off</option><option value="controller">On-screen controller</option><option value="direct">Direct touch (experimental)</option></select></label>
+                            {inputOptions.touchControls&&<label className="v3-setting">On-screen controller opacity <TouchOpacitySelect id="playback-touch-opacity"/></label>}
                             <button type="button" className={button} aria-pressed={keyboard} onClick={()=>{setKeyboard(value=>!value);setGuideMissing(false)}}>Keyboard &amp; mouse controller</button>
                             {inputOptions.directTouch&&<p className="v3-muted">Direct touch requires a compatible Xbox title.</p>}
                             {keyboard&&<>
@@ -477,7 +479,10 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                         <button type="button" className={button} onClick={()=>void end({destination:'setup'})}>End stream and return to setup</button>
                     </>,
                 }}>
-                <div ref={playerSurface} className="web-remote-player" style={{'--gl-web-video-filter':presentation.filter} as CSSProperties} onLoadedDataCapture={event=>{
+                <div ref={playerSurface} className="web-remote-player" style={{
+                    '--gl-web-video-filter':presentation.filter,
+                    '--gl-touch-opacity':preferences.touchOverlayOpacity/100,
+                } as CSSProperties} onLoadedDataCapture={event=>{
                     if(videoReady||phaseRef.current!=='playing'||!(event.target instanceof HTMLVideoElement)||event.target.videoWidth<=0)return
                     if(!latestTimeline.current.some(item=>item.stage==='video'))markConnectionStage('video')
                     setVideoReady(true)
