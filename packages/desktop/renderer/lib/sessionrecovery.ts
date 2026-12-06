@@ -12,6 +12,22 @@ export function playbackRecoveryDelay(enabled: boolean, cloud: boolean, playedVi
     return recoveryDelay(enabled, cloud, playedVideo, 0)
 }
 
+export const stablePlaybackForRetrySeconds = 120
+
+export function hasStablePlaybackForRetry(samples: DiagnosticSample[]): boolean {
+    const end = samples.at(-1)?.elapsedSeconds
+    if (end === undefined) return false
+    let nextTime = end
+    for (let index = samples.length - 1; index >= 0; index--) {
+        const sample = samples[index]
+        if (sample.statsFresh !== true || sample.peerState !== 'connected' || !(sample.fps > 0) || !(sample.width > 0 && sample.height > 0)
+            || !Number.isFinite(sample.elapsedSeconds) || sample.elapsedSeconds > nextTime || nextTime - sample.elapsedSeconds > 3) return false
+        if (end - sample.elapsedSeconds >= stablePlaybackForRetrySeconds) return true
+        nextTime = sample.elapsedSeconds
+    }
+    return false
+}
+
 export class ManualReconnect {
     private pending=false
     private disposed=false

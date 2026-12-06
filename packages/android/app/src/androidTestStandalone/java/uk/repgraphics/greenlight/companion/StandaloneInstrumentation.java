@@ -68,6 +68,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             reportProgress("Simulated Remote Play and fullscreen playback");
             verifyRemotePlay(activity, web);
             output.putString("remotePlay", "Remote Play wake, signaling retries, local video and cleanup passed");
+            output.putString("idleWarning", "Xbox idle warning was acknowledged without ending playback");
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
             output.putString("playbackToolbar", "Fullscreen Android playback toolbar passed");
             output.putString("touchController", "Android touch controller layout and input passed");
@@ -195,6 +196,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 """)) && windowFocused(web), "Android Back did not close the tools while keeping the stream active");
             verifyTouchController(activity, web);
             verifyPlaybackToolbar(activity, web);
+            verifyXboxIdleWarning(web);
             verifyXboxDisconnectReconnect(web);
             clickControl(web, "button", "End session");
             await(() -> "true".equals(evaluate(web, """
@@ -211,6 +213,26 @@ public final class StandaloneInstrumentation extends Instrumentation {
             throw new AssertionError(error.getMessage() + " (fixture: "
                 + evaluate(web, "JSON.stringify(window.remotePlayFixture)") + ")", error);
         }
+    }
+
+    private void verifyXboxIdleWarning(WebView web) {
+        evaluate(web, """
+            window.idleWarningVideo = document.querySelector('#playerContainer video');
+            window.idleWarningTime = window.idleWarningVideo.currentTime;
+            window.remotePlayFixture.notifyIdleWarning()
+            """);
+        await(() -> "true".equals(evaluate(web, """
+            window.remotePlayFixture.idleWarningAcknowledgements === 1
+                && Boolean(document.querySelector('button[aria-label="Dismiss Xbox idle warning"]'))
+                && document.querySelector('.v3-playback-state')?.dataset.connected === 'true'
+                && document.querySelector('#playerContainer video') === window.idleWarningVideo
+                && window.idleWarningVideo.currentTime > window.idleWarningTime + 1
+            """)), "the Xbox idle warning did not preserve the active video");
+        clickControl(web, "button[aria-label=\"Dismiss Xbox idle warning\"]", "");
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('button[aria-label="Dismiss Xbox idle warning"]')
+                && document.querySelector('#playerContainer video') === window.idleWarningVideo
+            """)), "dismissing the Xbox idle warning interrupted the active video");
     }
 
     private void verifyXboxDisconnectReconnect(WebView web) {

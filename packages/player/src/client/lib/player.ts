@@ -25,6 +25,7 @@ export default class xCloudPlayer {
     private _elementId: string
     private _isDestoyed: boolean = false
     serverDisconnect?: XboxDisconnectFailure
+    onIdleWarning?: () => void
     private _iceHelper = new Ice(this)
     private _sdpHelper = new Sdp(this)
     private _statsHelper = new Stats(this)

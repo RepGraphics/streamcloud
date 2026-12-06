@@ -31,7 +31,7 @@ import {useTRPCClient} from '../utils/trpc'
 import {createRemoteSession,selectStreamCredentials,type WebStreamTarget} from '../utils/remotesession'
 import {startFailureDetails,startFailureReason,type StartFailureReason} from '../utils/startfailure'
 import {SessionLifecycle} from '../../../desktop/renderer/lib/sessionlifecycle'
-import {playbackRecoveryDelay} from '../../../desktop/renderer/lib/sessionrecovery'
+import {hasStablePlaybackForRetry,playbackRecoveryDelay} from '../../../desktop/renderer/lib/sessionrecovery'
 import {parseSessionBitrate,sessionBitrates,sessionBitrateLabel} from '../../../desktop/renderer/lib/sessionquality'
 import {webSessionInputOptions,type WebTouchMode} from '../utils/sessionoptions'
 import ControllerBindings from './controllerbindings'
@@ -57,6 +57,7 @@ const connectionFailureMessage: Record<string,string> = {
     'heartbeat': 'Xbox stopped responding to the session keepalive.',
     'server': 'Xbox reported a streaming session error.',
     'xbox-no-client-connection': 'Xbox ended the session because it no longer detected this device.',
+    'xbox-idle-timeout': 'Xbox ended the stream because it was idle.',
     'console-timeout': 'The Xbox session didn’t become ready. Check console power and Remote Play before reconnecting.',
     'console-streaming-disabled': 'Xbox reports that Remote Play is disabled on this console.',
     'console-authorization': 'The Xbox session couldn’t finish authorization. Reopen your Xbox account if reconnecting fails.',
@@ -89,6 +90,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     const [status,setStatus]=useState('Initializing')
     const [videoReady,setVideoReady]=useState(false)
     const [playedVideo,setPlayedVideo]=useState(false)
+    const [idleWarning,setIdleWarning]=useState(false)
     const [automaticRetryAvailable,setAutomaticRetryAvailable]=useState(true)
     const automaticRetryTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
     const [samples,setSamples]=useState<DiagnosticSample[]>([])
@@ -196,11 +198,12 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     },[captureSession,recordHistory])
     const start=(request:DiagnosticRequest={resolution,bitrate,trigger:'start'})=>{
         if(phaseRef.current!=='idle')return
-        if(request.trigger==='start'||request.trigger==='quality-restart')setAutomaticRetryAvailable(true)
+        if(request.trigger!=='automatic-reconnect')setAutomaticRetryAvailable(true)
         setAttemptRequest(request)
         setLeaveRequested(false)
         setVideoReady(false)
         setPlayedVideo(false)
+        setIdleWarning(false)
         setQualityDraft(null)
         historyAttempt.current=preferences.recordSessionHistory?{startedAt:Date.now(),connectedAt:0}:null
         latestSamples.current=[]
@@ -401,6 +404,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             <Head><title>{target.name} · StreamCloud V3</title></Head>
             <StreamWorkspace name={target.name} mode={mode} status={displayStatus} muted={muted} volume={volume} microphoneActive={mic==='active'} captureStatus={captureStatus}
                 connectingSince={playedVideo?undefined:diagnosticStart.current}
+                onDismissIdleWarning={idleWarning&&connected?()=>setIdleWarning(false):undefined}
                 onMute={()=>setMuted(value=>!value)} onVolume={setVolume} onEnd={()=>void end()}
                 shortcuts={preferences.playbackShortcuts}
                 screenshotReady={capture.phase==='idle'||capture.phase==='failed'}
@@ -503,8 +507,15 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                             const elapsed=(performance.now()-diagnosticStart.current)/1000
                             latestSamples.current=appendWebDiagnostic(latestSamples.current,metrics,elapsed)
                             setSamples(latestSamples.current)
+                            if(!automaticRetryAvailable&&!cloud&&preferences.remoteAutoReconnect&&connected&&playedVideo
+                                &&hasStablePlaybackForRetry(latestSamples.current))setAutomaticRetryAvailable(true)
                         }}
                         onFailureReason={reason=>{if(mounted.current&&phaseRef.current==='playing')setFailureReason(reason)}}
+                        onIdleWarning={()=>{
+                            if(!mounted.current||phaseRef.current!=='playing'||!connected)return
+                            markConnectionStage('idle-warning')
+                            setIdleWarning(true)
+                        }}
                         keyframeRequest={keyframe}
                         guideRequest={guide}
                         onGuideUnavailable={()=>setGuideMissing(true)}

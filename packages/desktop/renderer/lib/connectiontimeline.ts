@@ -10,6 +10,7 @@ export const connectionStageLabels = {
     connected: 'Network connected',
     video: 'First video frame decoded',
     reconnecting: 'Network interrupted',
+    'idle-warning': 'Xbox warned about an idle stream',
     failed: 'Connection failed',
 } as const
 

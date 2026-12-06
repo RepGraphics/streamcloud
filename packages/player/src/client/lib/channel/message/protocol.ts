@@ -31,12 +31,17 @@ export function decodeMessageDialog(content:unknown):{title:string;body:string}|
     }catch{return}
 }
 
-export type XboxDisconnectFailure = 'server' | 'xbox-no-client-connection'
+export type XboxDisconnectFailure = 'server' | 'xbox-no-client-connection' | 'xbox-idle-timeout'
 
-export function decodeXboxDisconnect(content: unknown): XboxDisconnectFailure {
+export function decodeXboxSessionNotice(content: unknown): XboxDisconnectFailure | 'idle-warning' {
     if (typeof content === 'string') {
         if (!withinMessageBudget(content)) return 'server'
         try { content = JSON.parse(content) } catch { return 'server' }
     }
-    return record(content)?.reason === 'KickForNoClientConnection' ? 'xbox-no-client-connection' : 'server'
+    switch (record(content)?.reason) {
+        case 'WarningForBeingIdle': return 'idle-warning'
+        case 'KickForBeingIdle': return 'xbox-idle-timeout'
+        case 'KickForNoClientConnection': return 'xbox-no-client-connection'
+        default: return 'server'
+    }
 }
