@@ -23,6 +23,7 @@ import ControllerCalibration from './controllercalibration'
 import PictureInPictureControl from './pictureinpicturecontrol'
 import TouchOpacitySelect from './touchopacityselect'
 import VideoAppearance from './videoappearance'
+import VideoFramingSelect from './videoframingselect'
 import UpscalingSelect from './upscalingselect'
 import {webVideoPresentation} from '../utils/videoappearance'
 import {useStreamUpscaling} from '../utils/streamupscaling'
@@ -424,6 +425,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                     setGuide(value=>value+1)
                 }} tools={{
                     Playback:<>
+                        <label className="v3-setting">Picture framing <VideoFramingSelect id="playback-video-framing"/></label>
                         <VideoAppearance value={filters} onChange={setFilters}/>
                         <label className="v3-setting">GPU upscaling <UpscalingSelect value={videoUpscale} onChange={setVideoUpscale}/></label>
                         {upscaleStatus&&<p role="status" className="v3-muted">{upscaleStatus}</p>}
@@ -479,7 +481,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                         <button type="button" className={button} onClick={()=>void end({destination:'setup'})}>End stream and return to setup</button>
                     </>,
                 }}>
-                <div ref={playerSurface} className="web-remote-player" style={{
+                <div ref={playerSurface} className="web-remote-player" data-video-framing={preferences.videoFraming} style={{
                     '--gl-web-video-filter':presentation.filter,
                     '--gl-touch-opacity':preferences.touchOverlayOpacity/100,
                 } as CSSProperties} onLoadedDataCapture={event=>{

@@ -14,6 +14,8 @@ With the V3 on-screen controller enabled, use **L3** and **R3** in the top row t
 
 Change **On-screen controller opacity** under **Settings → Controller**, or under **Stream controls → Input** while playing. StreamCloud saves the opacity on this device.
 
+Choose **Picture framing → Fill landscape** in **Settings → Video & audio** or **Stream controls → Playback** to fill a wide screen. The picture keeps its proportions and may crop at the edges. Portrait playback fits the whole picture, and saved captures use the original video.
+
 On desktop, **Profile** shows your Xbox status, active title, and any activity details Xbox provides. In **Friends**, select **Activity** beside a friend to load their Xbox status and any details they share.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)

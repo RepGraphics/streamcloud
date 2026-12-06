@@ -22,6 +22,11 @@ export const streamLanguages = [
 ] as const
 
 export type PlaybackShortcuts = Pick<typeof shortcutDefaults, 'controls' | 'mute' | 'fullscreen' | 'screenshot'>
+export type VideoFraming = 'fit' | 'fill'
+
+export function normalizeVideoFraming(input: unknown): VideoFraming {
+    return input === 'fill' ? 'fill' : 'fit'
+}
 
 export const touchOverlayOpacities = [100, 75, 50, 35] as const
 export type TouchOverlayOpacity = typeof touchOverlayOpacities[number]
@@ -63,6 +68,7 @@ export interface StreamPreferences {
     muted: boolean
     videoFilters: VideoFilters
     videoUpscale: VideoUpscale
+    videoFraming: VideoFraming
     consolePaired: boolean
     touch: WebTouchMode
     touchOverlayOpacity: TouchOverlayOpacity
@@ -94,7 +100,7 @@ export const defaultStreamPreferences: StreamPreferences = {
     keyboard: false, keyboardControls: normalizeKeyboardController(null), ...normalizeAppearance(null,null), vibration: true, preset: 'standard', deadzone: null,
     playbackShortcuts: normalizePlaybackShortcuts(null),
     remoteResolution: null, remoteBitrate: null, remoteAutoReconnect: false, remoteAdaptiveReconnect: false, gameLanguage: '',
-    volume: 1, muted: false, videoFilters: validateVideoFilters(null), videoUpscale: 'off',
+    volume: 1, muted: false, videoFilters: validateVideoFilters(null), videoUpscale: 'off', videoFraming: 'fit',
     consolePaired: false, touch: 'off', touchOverlayOpacity: 100, invertY: null, swapSticks: null, buttonMapping: null,
     clipSeconds: 60, clipBitrate: 3000000, replaySeconds: 30, captureAudio: true,
     libraryLayout: 'grid', librarySort: 'az', showUnavailable: false, targetSetups: [], consoleAppearances: [], consolePins: [], lastPlayedConsoles: [], profileAppearances: [],
@@ -131,6 +137,7 @@ export function normalizeStreamPreferences(input: unknown): StreamPreferences {
         muted: value.muted === true,
         videoFilters: validateVideoFilters(value.videoFilters),
         videoUpscale: normalizeVideoUpscale(value.videoUpscale),
+        videoFraming: normalizeVideoFraming(value.videoFraming),
         consolePaired: value.consolePaired === true,
         touch: value.touch === 'controller' || value.touch === 'direct' ? value.touch : 'off',
         touchOverlayOpacity: normalizeTouchOverlayOpacity(value.touchOverlayOpacity),

@@ -11,6 +11,7 @@ import DashboardLayout from '../components/dashboardlayout'
 import SavedStreamSetups from '../components/savedstreamsetups'
 import TouchOpacitySelect from '../components/touchopacityselect'
 import UpscalingSelect from '../components/upscalingselect'
+import VideoFramingSelect from '../components/videoframingselect'
 import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {parseSessionBitrate, sessionBitrates, sessionBitrateLabel} from '../../../desktop/renderer/lib/sessionquality'
@@ -217,6 +218,9 @@ export default function SettingsPage() {
                 <Toggle id="playback-mute" title="Start muted" checked={preferences.muted} onChange={muted => update({muted})}/>
             </Section>
             <Section title="Video appearance">
+                <Row id="video-framing" title="Picture framing" description="Fill uses the available landscape space. Portrait playback fits the whole picture.">
+                    <VideoFramingSelect id="video-framing"/>
+                </Row>
                 <Row id="video-upscale" title="GPU upscaling" description="Reconstructs the picture locally for up to 4K playback on a supported GPU.">
                     <UpscalingSelect id="video-upscale" value={preferences.videoUpscale} onChange={videoUpscale => update({videoUpscale})}/>
                 </Row>

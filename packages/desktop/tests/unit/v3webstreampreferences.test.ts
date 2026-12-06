@@ -157,6 +157,14 @@ test('keeping the screen awake is opt-in and restores from settings backups', ()
     assert.equal(restored.keepScreenAwake, true)
 })
 
+test('picture framing defaults to fit and preserves a fill preference in settings backups', () => {
+    assert.equal(normalizeStreamPreferences({}).videoFraming, 'fit')
+    assert.equal(normalizeStreamPreferences({videoFraming:'stretch'}).videoFraming, 'fit')
+    const saved = normalizeStreamPreferences({videoFraming:'fill'})
+    const restored = normalizeStreamPreferences(JSON.parse(JSON.stringify(portableStreamPreferences(saved))))
+    assert.equal(restored.videoFraming, 'fill')
+})
+
 test('friends and achievements browse choices restore from settings backups', () => {
     const options = {
         friendsFilter: 'favorites', friendsSort: 'favorites',
