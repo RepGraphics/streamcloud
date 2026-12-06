@@ -74,6 +74,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("touchController", "Android touch controller layout and input passed");
             output.putString("touchStickClicks", "Android touch stick clicks passed");
             output.putString("touchOpacity", "Android touch opacity changed live and persisted after reopening");
+            output.putString("pictureFraming", "Android landscape picture filled the viewport and the selection persisted after reopening");
             reportProgress("Android navigation and saved preferences");
             verifyAndroidNavigation(activity, web);
             output.putString("navigation", "Android portrait and landscape navigation passed");
@@ -358,6 +359,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                         && rect('.gl-stick-right')?.right < rect('.gl-touch-abxy')?.left
                 })()
                 """)), "landscape touch buttons overlapped the sticks");
+            verifyLandscapePictureFraming(web);
             evaluate(web, """
                 window.playbackProbe = {
                     video: document.querySelector('#playerContainer video'),
@@ -407,6 +409,35 @@ public final class StandaloneInstrumentation extends Instrumentation {
         }
         await(() -> wasLandscape.equals(evaluate(web, "innerWidth > innerHeight")) && fillsSafeArea(web),
             "the player did not settle after restoring rotation");
+    }
+
+    private void verifyLandscapePictureFraming(WebView web) {
+        clickControl(web, "button[aria-label=\"Stream controls\"]", "Controls");
+        clickControl(web, ".v3-playback-sections button", "Playback");
+        require("true".equals(evaluate(web, """
+            (() => {
+                const select = document.querySelector('#playback-video-framing')
+                const video = document.querySelector('#playerContainer video')
+                if (!select || select.disabled || !video) return false
+                window.framingProbe = {video, time: video.currentTime}
+                select.value = 'fill'
+                select.dispatchEvent(new Event('change', {bubbles:true}))
+                return true
+            })()
+            """)), "the playback picture framing setting was unavailable");
+        await(() -> "true".equals(evaluate(web, """
+            (() => {
+                const video = document.querySelector('#playerContainer video')
+                const stage = document.querySelector('.v3-playback-viewport')?.getBoundingClientRect()
+                const size = video?.getBoundingClientRect()
+                return Boolean(size && stage && video === window.framingProbe.video
+                    && video.currentTime > window.framingProbe.time && getComputedStyle(video).objectFit === 'cover'
+                    && Math.abs(size.width - stage.width) < 1 && Math.abs(size.height - stage.height) < 1)
+            })()
+            """)), "landscape fill did not resize the playing video to the viewport");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback-tools[hidden]'))")),
+            "Android Back did not close the picture framing controls");
     }
 
     private boolean fullscreenWindowFocused(ViewGroup window) {
@@ -963,6 +994,11 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 location.pathname === '/consoles/' && document.querySelector('h1')?.textContent === 'My Consoles'
                 """)), "the APK did not open My Consoles after signing in again");
             clickControl(reopened, "nav a", "Settings");
+            clickControl(reopened, ".v3-android-settings-nav button", "Video & audio");
+            await(() -> "true".equals(evaluate(reopened, """
+                document.querySelector('#video-framing')?.value === 'fill'
+                """)), "the APK did not restore the saved picture framing");
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             clickControl(reopened, ".v3-android-settings-nav button", "Controller");
             await(() -> "true".equals(evaluate(reopened, """
                 document.querySelector('#touch-overlay-opacity')?.value === '50'

@@ -206,7 +206,7 @@ body {
 
 /* Shared player surface and touch controls in the experimental web client. */
 .web-remote-player { position:relative; width:100%; max-width:1280px; margin:12px auto; }
-.web-remote-player #playerContainer { aspect-ratio:16/9; width:100%; background:#000; overflow:hidden; }
+.web-remote-player #playerContainer { position:relative; aspect-ratio:16/9; width:100%; background:#000; overflow:hidden; }
 .web-remote-player .gl-performance-hud { display:flex; flex-wrap:wrap; gap:12px; padding:6px; font-size:12px; }
 .web-remote-player .gl-touch-overlay { position:absolute; inset:0; pointer-events:none; touch-action:none; }
 .web-remote-player .gl-touch-overlay button,.web-remote-player .gl-virtual-stick { pointer-events:auto; touch-action:none; user-select:none; background:#101827ba; border:1px solid #ffffff88; color:white; }
@@ -226,6 +226,6 @@ body {
 .web-remote-player .gl-stick-left { left:24%; }.web-remote-player .gl-stick-right { right:24%; }
 .web-remote-player .gl-virtual-stick span { width:48%; aspect-ratio:1; border-radius:50%; background:#ffffffaa; }
 
-/* Presentation only: leave touch coordinates, overlays and captured media unchanged. */
+/* Apply appearance filters to the picture only. */
 .web-remote-player #playerContainer :is(video, .v3-upscaled-video) { filter:var(--gl-web-video-filter,none); }
 .web-remote-player .v3-upscaled-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
