@@ -72,6 +72,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
             output.putString("playbackToolbar", "Fullscreen Android playback toolbar passed");
             output.putString("touchController", "Android touch controller layout and input passed");
+            output.putString("touchStickClicks", "Android touch stick clicks passed");
             reportProgress("Android navigation and saved preferences");
             verifyAndroidNavigation(activity, web);
             output.putString("navigation", "Android portrait and landscape navigation passed");
@@ -282,18 +283,25 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, """
                 (() => {
                     const player = document.querySelector('#playerContainer')?.getBoundingClientRect()
-                    const shoulders = document.querySelector('.gl-touch-shoulders')?.getBoundingClientRect()
+                    const upperRow = document.querySelector('.gl-touch-shoulders')
+                    const shoulders = upperRow?.getBoundingClientRect()
+                    const buttons = [...(upperRow?.querySelectorAll('button') ?? [])].map(button => button.getBoundingClientRect())
+                    const rowFits = buttons.length === 9 && buttons.every((button, index) => button.width > 0
+                        && button.left >= shoulders.left && button.right <= shoulders.right
+                        && (!index || buttons[index - 1].right <= button.left))
                     const dpad = document.querySelector('.gl-touch-dpad')?.getBoundingClientRect()
                     const stick = document.querySelector('.gl-stick-left')?.getBoundingClientRect()
                     const actionButtons = document.querySelector('.gl-touch-abxy')?.getBoundingClientRect()
                     const stage = document.querySelector('.v3-playback-viewport')?.getBoundingClientRect()
                     const roomy = stage?.height >= 500 && stage.width <= stage.height * 0.9
-                    return innerHeight > innerWidth && dpad?.right < stick?.left
+                    return innerHeight > innerWidth && rowFits && dpad?.right < stick?.left
                         && (roomy ? shoulders?.bottom <= player?.top && dpad?.top >= player?.bottom
                             && actionButtons?.top >= player?.bottom : dpad?.bottom <= player?.bottom)
                 })()
                 """)), "portrait touch controls overlapped the video or the left stick");
             tapWebControl(web, ".gl-touch-abxy button[aria-label=\"A\"]");
+            tapWebControl(web, ".gl-touch-shoulders button[aria-label=\"Left stick click\"]");
+            tapWebControl(web, ".gl-touch-shoulders button[aria-label=\"Right stick click\"]");
             int[] stick = webControlPoint(web, ".gl-stick-left");
             long now = SystemClock.uptimeMillis();
             int drag = Math.round(20 * activity.getResources().getDisplayMetrics().density);
@@ -303,6 +311,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
             sendTouch(now, MotionEvent.ACTION_UP, stick[0] + drag, stick[1]);
             await(() -> "true".equals(evaluate(web, "window.remotePlayFixture.touchInputPassed")),
                 "touch did not send A and stick motion followed by release frames");
+            await(() -> "true".equals(evaluate(web, "window.remotePlayFixture.stickClicksPassed")),
+                "touch did not send both stick clicks followed by release frames");
         } finally {
             runOnMainSync(() -> activity.setRequestedOrientation(orientation));
         }
