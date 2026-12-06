@@ -211,7 +211,9 @@ body {
 .web-remote-player .gl-touch-overlay { position:absolute; inset:0; pointer-events:none; touch-action:none; }
 .web-remote-player .gl-touch-overlay button,.web-remote-player .gl-virtual-stick { pointer-events:auto; touch-action:none; user-select:none; background:#101827ba; border:1px solid #ffffff88; color:white; }
 .web-remote-player .gl-touch-overlay button { border-radius:50%; width:clamp(30px,6vw,52px); height:clamp(30px,6vw,52px); }
-.web-remote-player .gl-touch-shoulders { position:absolute; top:5%; left:2%; right:2%; display:flex; justify-content:space-between; }
+.web-remote-player .gl-touch-overlay button:active { background:#436878; }
+.web-remote-player .gl-touch-shoulders { position:absolute; top:5%; left:2%; right:2%; display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); justify-items:center; gap:2px; }
+.web-remote-player .gl-touch-overlay .gl-touch-shoulders button { max-width:100%; height:auto; aspect-ratio:1; padding:0; }
 .web-remote-player .gl-touch-dpad,.web-remote-player .gl-touch-abxy { position:absolute; bottom:12%; display:grid; grid-template-columns:repeat(3,auto); }
 .web-remote-player .gl-touch-dpad { left:2%; }.web-remote-player .gl-touch-abxy { right:2%; }
 .web-remote-player .gl-touch-dpad button:first-child,.web-remote-player .gl-touch-abxy button:first-child { grid-column:2; }

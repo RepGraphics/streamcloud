@@ -11,6 +11,9 @@
     let buttonReleased = false
     let stickMoved = false
     let stickReleased = false
+    let stickClicksPressed = 0
+    let stickClicksReleased = 0
+    const stickClickMask = 0xc000
     let online = true
     let offlineSessionRequests = 0
     let disconnectAcknowledgements = 0
@@ -63,12 +66,15 @@
                     const first = 14 + ((flags & 1) ? 1 + 28 * packet.getUint8(14) : 0)
                     const count = packet.getUint8(first)
                     for (let frame = first + 1; frame < first + 1 + count * 23; frame += 23) {
-                        const a = (packet.getUint16(frame + 1, true) & 16) !== 0
+                        const buttons = packet.getUint16(frame + 1, true)
+                        const a = (buttons & 16) !== 0
                         const leftX = packet.getInt16(frame + 3, true)
                         buttonPressed ||= a
                         buttonReleased ||= buttonPressed && !a
                         stickMoved ||= leftX > 5000
                         stickReleased ||= stickMoved && leftX === 0
+                        stickClicksPressed |= buttons & stickClickMask
+                        stickClicksReleased |= stickClicksPressed & ~buttons
                     }
                 }
                 return
@@ -305,6 +311,7 @@
         get failure() { return failure },
         get handshake() { return handshake },
         get touchInputPassed() { return buttonPressed && buttonReleased && stickMoved && stickReleased },
+        get stickClicksPassed() { return stickClicksPressed === stickClickMask && stickClicksReleased === stickClickMask },
     }
     return window.greenlightXbox === bridge
 })()

@@ -418,7 +418,7 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
             };
         }, [communicationHandler.getSessionPath()]);
 
-        const touchButton=(button:string,label:string)=><button key={button} type="button" aria-label={button} onPointerDown={event=>{
+        const touchButton=(button:string,label:string,accessibleLabel=button)=><button key={button} type="button" aria-label={accessibleLabel} onPointerDown={event=>{
             if(event.button!==0||!controller.current||document.hidden||!document.hasFocus()||pressed.current.has(event.pointerId))return;
             event.preventDefault();
             try{event.currentTarget.setPointerCapture(event.pointerId)}catch{return}
@@ -427,7 +427,23 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
         return (
             <div ref={playerInstance}>
                 <div id="playerContainer"></div>
-                {!consoleController && touchControls && playerState === 'Connected' && <div key={touchEpoch} className="gl-touch-overlay"><div className="gl-touch-shoulders">{touchButton('LeftTrigger','LT')}{touchButton('LeftShoulder','LB')}{touchButton('View','▣')}{touchButton('Nexus','Xbox')}{touchButton('Menu','☰')}{touchButton('RightShoulder','RB')}{touchButton('RightTrigger','RT')}</div><div className="gl-touch-dpad">{touchButton('DPadUp','↑')}{touchButton('DPadLeft','←')}{touchButton('DPadRight','→')}{touchButton('DPadDown','↓')}</div><VirtualStick side="Left" onStart={id=>startStick('Left',id)} onMove={(id,x,y)=>moveStick('Left',id,x,y)} onRelease={id=>releaseStick('Left',id)}/><VirtualStick side="Right" onStart={id=>startStick('Right',id)} onMove={(id,x,y)=>moveStick('Right',id,x,y)} onRelease={id=>releaseStick('Right',id)}/><div className="gl-touch-abxy">{touchButton('Y','Y')}{touchButton('X','X')}{touchButton('B','B')}{touchButton('A','A')}</div></div>}
+                {!consoleController && touchControls && playerState === 'Connected' && <div key={touchEpoch} className="gl-touch-overlay">
+                    <div className="gl-touch-shoulders">
+                        {touchButton('LeftTrigger','LT')}{touchButton('LeftShoulder','LB')}
+                        {touchButton('LeftThumb','L3','Left stick click')}
+                        {touchButton('View','▣')}{touchButton('Nexus','Xbox')}{touchButton('Menu','☰')}
+                        {touchButton('RightThumb','R3','Right stick click')}
+                        {touchButton('RightShoulder','RB')}{touchButton('RightTrigger','RT')}
+                    </div>
+                    <div className="gl-touch-dpad">
+                        {touchButton('DPadUp','↑')}{touchButton('DPadLeft','←')}{touchButton('DPadRight','→')}{touchButton('DPadDown','↓')}
+                    </div>
+                    <VirtualStick side="Left" onStart={id=>startStick('Left',id)} onMove={(id,x,y)=>moveStick('Left',id,x,y)} onRelease={id=>releaseStick('Left',id)}/>
+                    <VirtualStick side="Right" onStart={id=>startStick('Right',id)} onMove={(id,x,y)=>moveStick('Right',id,x,y)} onRelease={id=>releaseStick('Right',id)}/>
+                    <div className="gl-touch-abxy">
+                        {touchButton('Y','Y')}{touchButton('X','X')}{touchButton('B','B')}{touchButton('A','A')}
+                    </div>
+                </div>}
                 {showStats && <div className="gl-performance-hud">{metrics.statsFresh?<><span>{metrics.width ? metrics.width + '×' + metrics.height : '—'}</span><span>{Math.round(metrics.fps)} FPS</span><span>{metrics.bitrate.toFixed(1)} Mbps</span><span>{metrics.jitter.toFixed(1)} ms jitter</span><span>{metrics.loss} packets lost</span></>:<span>Waiting for video statistics</span>}</div>}
             </div>
         );

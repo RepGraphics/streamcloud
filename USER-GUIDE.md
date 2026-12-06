@@ -10,6 +10,8 @@ For a quick overview, screenshots and downloads, see the [project README](README
 4. Select **Controller connected directly to Xbox** only for a controller paired to the console. Android also offers **On-screen controller** in the stream controls.
 5. Start with automatic bitrate and the default resolution. End the session from the playback toolbar so Xbox can acknowledge it.
 
+With the V3 on-screen controller enabled, use **L3** and **R3** in the top row to click the left and right sticks. Drag the circular stick pads to move or aim.
+
 On desktop, **Profile** shows your Xbox status, active title, and any activity details Xbox provides. In **Friends**, select **Activity** beside a friend to load their Xbox status and any details they share.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)
