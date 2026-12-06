@@ -210,6 +210,8 @@ body {
 .web-remote-player .gl-performance-hud { display:flex; flex-wrap:wrap; gap:12px; padding:6px; font-size:12px; }
 .web-remote-player .gl-touch-overlay { position:absolute; inset:0; pointer-events:none; touch-action:none; }
 .web-remote-player .gl-touch-overlay button,.web-remote-player .gl-virtual-stick { pointer-events:auto; touch-action:none; user-select:none; background:#101827ba; border:1px solid #ffffff88; color:white; }
+.web-remote-player .gl-touch-overlay :is(button,.gl-virtual-stick) { opacity:var(--gl-touch-opacity,1); }
+.web-remote-player .gl-touch-overlay :is(button,.gl-virtual-stick):is(:active,:focus-visible) { opacity:1; }
 .web-remote-player .gl-touch-overlay button { border-radius:50%; width:clamp(30px,6vw,52px); height:clamp(30px,6vw,52px); }
 .web-remote-player .gl-touch-overlay button:active { background:#436878; }
 .web-remote-player .gl-touch-shoulders { position:absolute; top:5%; left:2%; right:2%; display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); justify-items:center; gap:2px; }

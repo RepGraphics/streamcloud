@@ -73,6 +73,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("playbackToolbar", "Fullscreen Android playback toolbar passed");
             output.putString("touchController", "Android touch controller layout and input passed");
             output.putString("touchStickClicks", "Android touch stick clicks passed");
+            output.putString("touchOpacity", "Android touch opacity changed live and persisted after reopening");
             reportProgress("Android navigation and saved preferences");
             verifyAndroidNavigation(activity, web);
             output.putString("navigation", "Android portrait and landscape navigation passed");
@@ -190,6 +191,29 @@ public final class StandaloneInstrumentation extends Instrumentation {
             clickControl(web, "button[aria-label=\"Stream controls\"]", "Controls");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback-tools:not([hidden])'))")),
                 "stream controls did not open");
+            clickControl(web, ".v3-playback-sections button", "Input");
+            require("true".equals(evaluate(web, """
+                (() => {
+                    const select = document.querySelector('#playback-touch-opacity')
+                    const video = document.querySelector('#playerContainer video')
+                    if (!select || select.disabled || !video) return false
+                    window.opacityProbe = {video, time: video.currentTime}
+                    select.value = '50'
+                    select.dispatchEvent(new Event('change', {bubbles:true}))
+                    return true
+                })()
+                """)), "the on-screen controller opacity could not be adjusted during playback");
+            await(() -> "true".equals(evaluate(web, """
+                (() => {
+                    const video = document.querySelector('#playerContainer video')
+                    const stick = document.querySelector('.gl-stick-left')
+                    const button = document.querySelector('.gl-touch-abxy button')
+                    return Boolean(stick && button && getComputedStyle(stick).opacity === '0.5'
+                        && getComputedStyle(button).opacity === '0.5' && video === window.opacityProbe.video
+                        && video.currentTime > window.opacityProbe.time
+                        && JSON.parse(localStorage.getItem('greenlight.v3.stream-preferences'))?.touchOverlayOpacity === 50)
+                })()
+                """)), "touch opacity did not apply live or persist");
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             await(() -> "true".equals(evaluate(web, """
                 Boolean(document.querySelector('.v3-playback-tools[hidden]'))
@@ -938,6 +962,11 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(reopened, """
                 location.pathname === '/consoles/' && document.querySelector('h1')?.textContent === 'My Consoles'
                 """)), "the APK did not open My Consoles after signing in again");
+            clickControl(reopened, "nav a", "Settings");
+            clickControl(reopened, ".v3-android-settings-nav button", "Controller");
+            await(() -> "true".equals(evaluate(reopened, """
+                document.querySelector('#touch-overlay-opacity')?.value === '50'
+                """)), "the APK did not restore the saved touch opacity");
         } finally {
             String restore = "null".equals(previous) ? "localStorage.removeItem(" + key + ")"
                 : "localStorage.setItem(" + key + ", " + previous + ")";

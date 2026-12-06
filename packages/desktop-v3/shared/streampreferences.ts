@@ -23,6 +23,13 @@ export const streamLanguages = [
 
 export type PlaybackShortcuts = Pick<typeof shortcutDefaults, 'controls' | 'mute' | 'fullscreen' | 'screenshot'>
 
+export const touchOverlayOpacities = [100, 75, 50, 35] as const
+export type TouchOverlayOpacity = typeof touchOverlayOpacities[number]
+
+export function normalizeTouchOverlayOpacity(input: unknown): TouchOverlayOpacity {
+    return touchOverlayOpacities.find(opacity => opacity === input) ?? 100
+}
+
 function normalizePlaybackShortcuts(input: unknown): PlaybackShortcuts {
     const value = input && typeof input === 'object' ? input as Partial<PlaybackShortcuts> : {}
     const {controls, mute, fullscreen, screenshot} = validateShortcuts({
@@ -58,6 +65,7 @@ export interface StreamPreferences {
     videoUpscale: VideoUpscale
     consolePaired: boolean
     touch: WebTouchMode
+    touchOverlayOpacity: TouchOverlayOpacity
     invertY: boolean | null
     swapSticks: boolean | null
     buttonMapping: Record<string, string> | null
@@ -87,7 +95,7 @@ export const defaultStreamPreferences: StreamPreferences = {
     playbackShortcuts: normalizePlaybackShortcuts(null),
     remoteResolution: null, remoteBitrate: null, remoteAutoReconnect: false, remoteAdaptiveReconnect: false, gameLanguage: '',
     volume: 1, muted: false, videoFilters: validateVideoFilters(null), videoUpscale: 'off',
-    consolePaired: false, touch: 'off', invertY: null, swapSticks: null, buttonMapping: null,
+    consolePaired: false, touch: 'off', touchOverlayOpacity: 100, invertY: null, swapSticks: null, buttonMapping: null,
     clipSeconds: 60, clipBitrate: 3000000, replaySeconds: 30, captureAudio: true,
     libraryLayout: 'grid', librarySort: 'az', showUnavailable: false, targetSetups: [], consoleAppearances: [], consolePins: [], lastPlayedConsoles: [], profileAppearances: [],
     friendsFilter: 'all', friendsSort: 'online',
@@ -125,6 +133,7 @@ export function normalizeStreamPreferences(input: unknown): StreamPreferences {
         videoUpscale: normalizeVideoUpscale(value.videoUpscale),
         consolePaired: value.consolePaired === true,
         touch: value.touch === 'controller' || value.touch === 'direct' ? value.touch : 'off',
+        touchOverlayOpacity: normalizeTouchOverlayOpacity(value.touchOverlayOpacity),
         invertY: booleanOrNull(value.invertY),
         swapSticks: booleanOrNull(value.swapSticks),
         buttonMapping: value.buttonMapping && typeof value.buttonMapping === 'object' && !Array.isArray(value.buttonMapping)
