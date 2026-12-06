@@ -5,8 +5,40 @@ import {parseDiagnostics} from '../../renderer/lib/diagnosticsimport'
 import {graphData} from '../../renderer/lib/networkgraph'
 import type {DiagnosticRequest,DiagnosticSample} from '../../renderer/lib/streamdiagnostics'
 import {appendConnectionEvent,type ConnectionEvent} from '../../renderer/lib/connectiontimeline'
+import {clearLatestStreamFailure,latestStreamFailure,rememberStreamFailure} from '../../../desktop-v3/renderer/utils/lateststreamfailure'
 
 const metrics={width:1920,height:1080,fps:60,bitrate:12,jitter:4,loss:2,rtt:35,statsFresh:true,statsAgeMs:100,peerState:'connected',iceState:'completed',signalingState:'stable'}
+
+test('keepalive outcomes round-trip current and previous attempts without arbitrary fields',()=>{
+    const heartbeat={sent:4,acknowledged:3,rejected:0,timedOut:0,lastAckAgeMs:4567,token:'omitted'}
+    const timeout={sent:1,acknowledged:0,rejected:0,timedOut:1}
+    const report=webDiagnosticReport([],'home','Error','xbox-no-client-connection',[
+        {state:'Error',reason:'heartbeat',samples:[],keepalive:timeout},
+    ],undefined,undefined,undefined,heartbeat)
+    const exportText=JSON.stringify(report)
+    assert.equal(exportText.includes('omitted'),false)
+    assert.deepEqual(parseDiagnostics(exportText).attempts.map(attempt=>attempt.keepalive),[
+        timeout,{sent:4,acknowledged:3,rejected:0,timedOut:0,lastAckAgeMs:4567},
+    ])
+    const invalid={...timeout,acknowledged:3}
+    assert.equal(parseDiagnostics(JSON.stringify({...report,keepalive:invalid})).attempts.at(-1)?.keepalive,undefined)
+})
+
+test('the latest failure remains available for the same sign-in only until replaced or cleared',()=>{
+    const first=webDiagnosticReport([],'home','Error','transport')
+    const second=webDiagnosticReport([],'cloud','Error','heartbeat')
+    try{
+        rememberStreamFailure('first',first)
+        assert.equal(latestStreamFailure('first')?.report,first)
+        assert.equal(latestStreamFailure('second'),undefined)
+        rememberStreamFailure('first',webDiagnosticReport([],'home','Connected',''))
+        assert.equal(latestStreamFailure('first')?.report,first)
+        rememberStreamFailure('second',second)
+        assert.equal(latestStreamFailure('first'),undefined)
+        assert.equal(latestStreamFailure('second')?.report,second)
+    }finally{clearLatestStreamFailure()}
+    assert.equal(latestStreamFailure('second'),undefined)
+})
 test('web diagnostics retain at most 300 samples and five minutes of history',()=>{
     let samples:DiagnosticSample[]=[]
     for(let time=0;time<=400;time++)samples=appendWebDiagnostic(samples,metrics,time)

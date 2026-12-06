@@ -7,12 +7,14 @@ import {diagnosticFileLimit,parseDiagnostics} from '../../../desktop/renderer/li
 import {sessionBitrateLabel} from '../../../desktop/renderer/lib/sessionquality'
 import {summarizeDiagnostics,type DiagnosticRequest} from '../../../desktop/renderer/lib/streamdiagnostics'
 import DashboardLayout from '../components/dashboardlayout'
-import {StreamDiagnosticGraph} from '../components/streamdiagnostics'
+import {KeepaliveSummary,StreamDiagnosticGraph} from '../components/streamdiagnostics'
 import ConnectionTimeline from '../components/connectiontimeline'
 import AndroidConnectionRequests from '../components/androidconnectionrequests'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
+import {useAuth} from '../contexts/AuthContext'
 import {readSavedDiagnostics,removeSavedDiagnostic,savedDiagnosticLimit} from '../utils/saveddiagnostics'
 import {saveWebFile} from '../utils/savefile'
+import {latestStreamFailure} from '../utils/lateststreamfailure'
 
 const secondary='v3-button v3-button-secondary'
 const modes={home:'Remote Play',cloud:'Cloud Gaming',unknown:'Unknown mode'}
@@ -151,6 +153,8 @@ function SessionHistory(){
 }
 
 function DiagnosticReports(){
+    const {getWebToken}=useAuth()
+    const latest=latestStreamFailure(getWebToken().uhs)
     const [reportFile,setReportFile]=useState<DiagnosticsFile|null>(null)
     const [baselineFile,setBaselineFile]=useState<DiagnosticsFile|null>(null)
     const [attemptIndex,setAttemptIndex]=useState(0)
@@ -159,6 +163,8 @@ function DiagnosticReports(){
     const [loadError,setLoadError]=useState<{source:ReportSource;message:string}|null>(null)
     const [savedReports,setSavedReports]=useState<ReturnType<typeof readSavedDiagnostics>>([])
     const [savedError,setSavedError]=useState('')
+    const [latestExporting,setLatestExporting]=useState(false)
+    const [latestError,setLatestError]=useState(false)
     useEffect(()=>{
         try{setSavedReports(readSavedDiagnostics())}
         catch{setSavedError('Couldn’t load saved reports from this device.')}
@@ -200,6 +206,15 @@ function DiagnosticReports(){
             setSavedReports(reports=>reports.filter(report=>report.id!==id))
         }catch{setSavedError('Couldn’t remove this saved report.')}
     }
+    const exportLatest=async()=>{
+        if (!latest) return
+        setLatestExporting(true)
+        setLatestError(false)
+        try{
+            await saveWebFile(new Blob([JSON.stringify(latest.report,null,2)],{type:'application/json'}),'streamcloud-v3-diagnostics.json')
+        }catch{setLatestError(true)}
+        finally{setLatestExporting(false)}
+    }
     const clearBaseline=()=>{
         setBaselineFile(null)
         setBaselineIndex(null)
@@ -232,6 +247,17 @@ function DiagnosticReports(){
                 {reportFile&&filePicker('baseline','Baseline diagnostics JSON',baselineFile,'Remove baseline',clearBaseline)}
             </div>
         </section>
+        {latest&&<section className="v3-panel v3-settings-panel" aria-labelledby="latest-diagnostics-heading">
+            <h2 id="latest-diagnostics-heading">Latest connection failure</h2>
+            <p className="v3-muted">{modes[latest.report.type]} · {dateFormat.format(latest.time)} · Available while StreamCloud is open</p>
+            <div className="v3-actions">
+                <button type="button" className={secondary} onClick={()=>showReport({
+                    name:'Latest connection failure',report:parseDiagnostics(JSON.stringify(latest.report)),
+                },'report')}>Open latest failure</button>
+                <button type="button" className={secondary} disabled={latestExporting} onClick={()=>void exportLatest()}><Download size={16} aria-hidden="true"/> Export latest failure</button>
+            </div>
+            {latestError&&<p role="alert">Couldn’t export the latest connection failure.</p>}
+        </section>}
         {(savedReports.length>0||savedError)&&<section className="v3-panel v3-settings-panel" aria-labelledby="saved-diagnostics-heading">
             <h2 id="saved-diagnostics-heading">Saved reports</h2>
             {savedReports.length>0&&<>
@@ -274,6 +300,7 @@ function DiagnosticReports(){
             {attempt.reason&&<p className="v3-muted">Failure reason <code>{attempt.reason}</code></p>}
             {attempt.timeline&&<ConnectionTimeline events={attempt.timeline}/>}
             <AndroidConnectionRequests requests={attempt.androidRequests}/>
+            <KeepaliveSummary keepalive={attempt.keepalive}/>
             <dl className="v3-activity-metrics">
                 <div><dt>Connection quality</dt><dd>{qualityLabel(summary.quality)}</dd></div>
                 <div><dt>Valid samples</dt><dd>{summary.sampleCount} / {attempt.samples.length}</dd></div>

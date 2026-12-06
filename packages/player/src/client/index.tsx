@@ -7,7 +7,7 @@ export type { xStreamToken, startStreamResponse, xCloudStreamConfig };
 import xCloudPlayer from './lib/player';
 import { videoStatsFresh, VisibleVideoWatchdog } from './lib/statsfreshness';
 import { StreamConnectionWatchdog } from './lib/connectionwatchdog';
-import { StreamHeartbeat } from './lib/heartbeat';
+import { StreamHeartbeat, type KeepaliveDiagnostics } from './lib/heartbeat';
 
 // Proxy inputs
 import Gamepad from './lib/input/gamepad';
@@ -50,7 +50,7 @@ export interface StreamPlayerProps {
     keyframeRequest?: number;
     guideRequest?: number;
     onGuideUnavailable?: ()=>void;
-    onFailureReason?: (reason: string) => void;
+    onFailureReason?: (reason: string, keepalive?: KeepaliveDiagnostics) => void;
     onIdleWarning?: () => void;
     onMicrophoneStatus?: (active: boolean, error?: boolean) => void;
 }
@@ -305,7 +305,7 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
                 if(!active())return;
                 terminal=true;clearTimers();
                 const failure = reason === 'transport' ? handshake ?? instance?.serverDisconnect ?? reason : reason;
-                failureCallback.current?.(failure);setPlayerState('Error');
+                failureCallback.current?.(failure, heartbeat.diagnostics());setPlayerState('Error');
             };
             const watchdog=new StreamConnectionWatchdog(fail);
             watchdog.beginProvisioning(current.getStreamConfig().type);

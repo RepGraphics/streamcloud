@@ -19,10 +19,12 @@ function fixture(){
 test('a hung V3 heartbeat fails once without overlapping requests',async()=>{
     const f=fixture();f.heartbeat.start();f.heartbeat.start()
     assert.equal(f.calls(),1)
+    assert.deepEqual(f.heartbeat.diagnostics(),{sent:1,acknowledged:0,rejected:0,timedOut:0})
     f.fire(heartbeatTimeoutMs)
     assert.equal(f.failures(),1);assert.equal(f.timers.size,0)
     f.requests[0].resolve();await flush()
     assert.equal(f.calls(),1);assert.equal(f.timers.size,0)
+    assert.deepEqual(f.heartbeat.diagnostics(),{sent:1,acknowledged:0,rejected:0,timedOut:1})
 })
 
 test('successful heartbeats schedule the normal interval after settlement',async()=>{
@@ -32,6 +34,9 @@ test('successful heartbeats schedule the normal interval after settlement',async
     f.fire(heartbeatIntervalMs);assert.equal(f.calls(),2)
     f.heartbeat.dispose();f.requests[1].resolve();await flush()
     assert.equal(f.timers.size,0);assert.equal(f.failures(),0)
+    const {lastAckAgeMs,...counts}=f.heartbeat.diagnostics()!
+    assert.deepEqual(counts,{sent:2,acknowledged:1,rejected:0,timedOut:0})
+    assert.ok(typeof lastAckAgeMs==='number'&&lastAckAgeMs>=0)
 })
 
 test('three consecutive heartbeat rejections terminate with bounded retry intervals',async()=>{
@@ -41,6 +46,7 @@ test('three consecutive heartbeat rejections terminate with bounded retry interv
         if(i<2)f.fire(heartbeatRetryMs)
     }
     assert.equal(f.calls(),3);assert.equal(f.failures(),1);assert.equal(f.timers.size,0)
+    assert.deepEqual(f.heartbeat.diagnostics(),{sent:3,acknowledged:0,rejected:3,timedOut:0})
 })
 
 test('a successful request resets consecutive failures',async()=>{
