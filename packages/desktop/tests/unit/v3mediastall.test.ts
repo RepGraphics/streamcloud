@@ -16,6 +16,20 @@ test('backgrounding or a gap in samples resets the stall history',()=>{
     assert.equal(monitor.sample(60000,[{id:'video',bytes:100}],true),false)
 })
 
+test('recent playback requires advancing frames even when samples and bytes are fresh',()=>{
+    const monitor=new MediaStallMonitor()
+    assert.equal(monitor.hasRecentProgress(0),false)
+    monitor.sample(1000,[{id:'video',bytes:100,frames:2}],true)
+    assert.equal(monitor.hasRecentProgress(1000),true)
+    monitor.sample(4000,[{id:'video',bytes:200,frames:2}],true)
+    assert.equal(monitor.hasRecentProgress(5999),true)
+    assert.equal(monitor.hasRecentProgress(6000),false)
+    monitor.sample(6000,[{id:'video',bytes:300,frames:3}],true)
+    assert.equal(monitor.hasRecentProgress(6000),true)
+    monitor.reset()
+    assert.equal(monitor.hasRecentProgress(6001),false)
+})
+
 import {VisibleVideoWatchdog,statsExpired} from '../../../player/src/client/lib/statsfreshness'
 test('initial video with zero bytes cannot remain stalled indefinitely',()=>{
     const monitor=new MediaStallMonitor()

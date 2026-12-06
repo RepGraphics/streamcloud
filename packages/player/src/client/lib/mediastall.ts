@@ -12,6 +12,10 @@ export class MediaStallMonitor {
         this.previous.clear();this.lastProgress=null;this.lastSample=null;this.activeSince=null
     }
 
+    hasRecentProgress(now:number){
+        return this.lastProgress!==null&&now>=this.lastProgress&&now-this.lastProgress<5000
+    }
+
     sample(now:number,reports:ReadonlyArray<VideoProgress>,active:boolean){
         if(!active||!Number.isFinite(now)||now<0){this.reset();return false}
         if(this.lastSample!==null&&(now<this.lastSample||now-this.lastSample>5000))this.reset()

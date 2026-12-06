@@ -19,7 +19,13 @@ export class StreamHeartbeat{
     private failures=0
     private counts={sent:0,acknowledged:0,rejected:0,timedOut:0}
     private lastAckAt?: number
-    constructor(private send:()=>Promise<unknown>,private fail:()=>void,private schedule=setTimeout.bind(globalThis),private cancel=clearTimeout.bind(globalThis)){}
+    constructor(
+        private send:()=>Promise<unknown>,
+        private fail:()=>void,
+        private hasRecentVideoProgress:()=>boolean,
+        private schedule=setTimeout.bind(globalThis),
+        private cancel=clearTimeout.bind(globalThis),
+    ){}
     start(){
         if(this.started||this.disposed)return
         this.started=true
@@ -53,12 +59,16 @@ export class StreamHeartbeat{
         }catch{
             if(this.disposed)return
             this.counts.rejected++
-            if(++this.failures>=3){this.terminate();return}
+            this.failures++
+            // The media connection can keep working when the separate Xbox
+            // keepalive service rejects requests. Resume normal polling while it does.
+            if(this.failures>=3&&!this.hasRecentVideoProgress()){this.terminate();return}
         }finally{
             if(this.deadline!==undefined)this.cancel(this.deadline)
             this.deadline=undefined
         }
-        if(!this.disposed)this.timer=this.schedule(()=>{void this.run()},this.failures?heartbeatRetryMs:heartbeatIntervalMs)
+        const delay=this.failures>0&&this.failures<3?heartbeatRetryMs:heartbeatIntervalMs
+        if(!this.disposed)this.timer=this.schedule(()=>{void this.run()},delay)
     }
     dispose(){
         this.disposed=true

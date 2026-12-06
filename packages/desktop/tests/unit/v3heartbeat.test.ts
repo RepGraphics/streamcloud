@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {StreamHeartbeat,heartbeatTimeoutMs,heartbeatIntervalMs,heartbeatRetryMs} from '../../../player/src/client/lib/heartbeat'
 
 const flush=()=>new Promise<void>(resolve=>setImmediate(resolve))
-function fixture(){
+function fixture(hasRecentVideoProgress=()=>false){
     let id=0,failures=0,calls=0
     const timers=new Map<number,{fn:()=>void;delay:number}>()
     const requests:Array<{resolve:()=>void;reject:()=>void}>=[]
-    const heartbeat=new StreamHeartbeat(()=>{calls++;return new Promise<void>((resolve,reject)=>requests.push({resolve,reject:()=>reject(Error('network'))}))},()=>{failures++},((fn:()=>void,delay:number)=>{timers.set(++id,{fn,delay});return id}) as any,((id:number)=>timers.delete(id)) as any)
+    const heartbeat=new StreamHeartbeat(()=>{calls++;return new Promise<void>((resolve,reject)=>requests.push({resolve,reject:()=>reject(Error('network'))}))},()=>{failures++},hasRecentVideoProgress,((fn:()=>void,delay:number)=>{timers.set(++id,{fn,delay});return id}) as any,((id:number)=>timers.delete(id)) as any)
     function fire(delay:number){
         const entry=[...timers.entries()].find(([,value])=>value.delay===delay)
         assert.ok(entry,'expected timer '+delay)
@@ -47,6 +47,29 @@ test('three consecutive heartbeat rejections terminate with bounded retry interv
     }
     assert.equal(f.calls(),3);assert.equal(f.failures(),1);assert.equal(f.timers.size,0)
     assert.deepEqual(f.heartbeat.diagnostics(),{sent:3,acknowledged:0,rejected:3,timedOut:0})
+})
+
+test('keepalive rejections preserve playing video and fail when video stops progressing',async()=>{
+    let videoProgressing=true
+    const f=fixture(()=>videoProgressing)
+    f.heartbeat.start()
+    for(let index=0;index<3;index++){
+        f.requests[index].reject();await flush()
+        f.fire(index<2?heartbeatRetryMs:heartbeatIntervalMs)
+    }
+    assert.equal(f.failures(),0)
+    f.requests[3].resolve();await flush();f.fire(heartbeatIntervalMs)
+    for(let index=4;index<7;index++){
+        f.requests[index].reject();await flush()
+        f.fire(index<6?heartbeatRetryMs:heartbeatIntervalMs)
+    }
+    videoProgressing=false
+    f.requests[7].reject();await flush()
+    assert.equal(f.failures(),1)
+    assert.equal(f.timers.size,0)
+    const {lastAckAgeMs,...counts}=f.heartbeat.diagnostics()!
+    assert.deepEqual(counts,{sent:8,acknowledged:1,rejected:7,timedOut:0})
+    assert.ok(typeof lastAckAgeMs==='number'&&lastAckAgeMs>=0)
 })
 
 test('a successful request resets consecutive failures',async()=>{

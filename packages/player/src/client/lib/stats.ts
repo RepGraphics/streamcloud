@@ -45,6 +45,7 @@ export default class Stats {
     loop(){this.poller.tick()}
 
     resetVideoProgress(){this.mediaMonitor.reset();this.mediaStalled=false}
+    hasRecentVideoProgress(now:number){return this.mediaMonitor.hasRecentProgress(now)}
 
     private consume(stats:RTCStatsReport,now:number){
         const reports=Array.from(stats.values())

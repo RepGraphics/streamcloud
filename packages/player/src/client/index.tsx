@@ -309,7 +309,12 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
             };
             const watchdog=new StreamConnectionWatchdog(fail);
             watchdog.beginProvisioning(current.getStreamConfig().type);
-            const heartbeat = new StreamHeartbeat(()=>current.sendKeepalive(),()=>fail('heartbeat'));
+            const heartbeat = new StreamHeartbeat(
+                ()=>current.sendKeepalive(),
+                ()=>fail(instance?.serverDisconnect??'heartbeat'),
+                ()=>!document.hidden&&instance?._peerConnection.connectionState==='connected'
+                    &&instance.getStats().hasRecentVideoProgress(performance.now()),
+            );
             const connect = async () => {
                 if(!active())return;
                 handshake='sdp-offer';
