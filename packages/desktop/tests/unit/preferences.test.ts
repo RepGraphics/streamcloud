@@ -90,17 +90,36 @@ test('recording uses bounded clip targets and portable filenames',()=>{assert.eq
 import { requestedDisplay } from '../../main/helpers/streamresolution'
 test('requested display sizes accept only supported presets',()=>{assert.deepEqual(requestedDisplay(720),{widthInPixels:1280,heightInPixels:720});assert.deepEqual(requestedDisplay(1080),{widthInPixels:1920,heightInPixels:1080});assert.deepEqual(requestedDisplay(2160),requestedDisplay(1080));assert.deepEqual(requestedDisplay('720'),requestedDisplay(1080))})
 
-import { playbackRecoveryDelay, recoveryDelay } from '../../renderer/lib/sessionrecovery'
+import { hasStablePlaybackForRetry, playbackRecoveryDelay, recoveryDelay, stablePlaybackForRetrySeconds } from '../../renderer/lib/sessionrecovery'
+import type {DiagnosticSample} from '../../renderer/lib/streamdiagnostics'
 test('automatic recovery is opt-in, limited to established Remote Play and bounded',()=>{assert.equal(recoveryDelay(true,false,true,0),3000);assert.equal(recoveryDelay(true,false,true,1),8000);assert.equal(recoveryDelay(true,false,true,2),null);assert.equal(recoveryDelay(true,true,true,0),null);assert.equal(recoveryDelay(false,false,true,0),null);assert.equal(recoveryDelay(true,false,false,0),null)})
 
 test('V3 playback recovery requires displayed video and a recoverable Remote Play failure',()=>{
     for(const reason of ['transport','media','stats','heartbeat','xbox-no-client-connection'])assert.equal(playbackRecoveryDelay(true,false,true,reason),3000)
-    for(const reason of ['server','start-busy','sdp-offer','ice-connect',''])assert.equal(playbackRecoveryDelay(true,false,true,reason),null)
+    for(const reason of ['server','xbox-idle-timeout','start-busy','sdp-offer','ice-connect',''])assert.equal(playbackRecoveryDelay(true,false,true,reason),null)
     for (const reason of ['media','xbox-no-client-connection']) {
         assert.equal(playbackRecoveryDelay(false,false,true,reason),null)
         assert.equal(playbackRecoveryDelay(true,true,true,reason),null)
         assert.equal(playbackRecoveryDelay(true,false,false,reason),null)
     }
+})
+
+test('another retry requires two minutes of fresh connected video without substantial gaps',()=>{
+    const sample=(elapsedSeconds:number):DiagnosticSample=>({
+        elapsedSeconds, width:1920, height:1080, fps:60, bitrate:12, jitter:2, loss:0, rtt:6,
+        statsFresh:true, peerState:'connected',
+    })
+    const samples=Array.from({length:stablePlaybackForRetrySeconds+1},(_,index)=>sample(index))
+    assert.equal(hasStablePlaybackForRetry(samples.slice(1)),false)
+    assert.equal(hasStablePlaybackForRetry(samples),true)
+    for(const update of [{statsFresh:false},{peerState:'disconnected'},{fps:0},{width:0}]){
+        const interrupted=samples.map((value,index)=>index===20?{...value,...update}:value)
+        assert.equal(hasStablePlaybackForRetry(interrupted),false)
+        const continuation=Array.from({length:21},(_,index)=>sample(stablePlaybackForRetrySeconds+1+index))
+        assert.equal(hasStablePlaybackForRetry([...interrupted,...continuation]),true)
+    }
+    assert.equal(hasStablePlaybackForRetry(samples.filter(value=>value.elapsedSeconds<20||value.elapsedSeconds>30)),false)
+    assert.equal(hasStablePlaybackForRetry([sample(0),sample(stablePlaybackForRetrySeconds)]),false)
 })
 
 import { MediaStallMonitor } from '../../../player/src/client/lib/mediastall'

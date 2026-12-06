@@ -14,6 +14,8 @@
     let online = true
     let offlineSessionRequests = 0
     let disconnectAcknowledgements = 0
+    let idleWarningAcknowledgements = 0
+    let noticeSequence = 0
     Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => online})
     const setOnline = value => {
         online = value
@@ -48,7 +50,7 @@
         const peer = new NativePeer()
         const candidates = []
         let messageChannel
-        let disconnectId
+        let sessionNotice
         peer.onicecandidate = ({candidate}) => { if (candidate) candidates.push(candidate.toJSON()) }
         peer.ondatachannel = ({channel}) => {
             channel.binaryType = 'arraybuffer'
@@ -78,9 +80,10 @@
                 if (message.type === 'Handshake') {
                     channel.send(JSON.stringify({type: 'HandshakeAck'}))
                     handshake = true
-                } else if (disconnectId && message.type === 'TransactionComplete' && message.id === disconnectId && message.content === '""') {
-                    disconnectAcknowledgements++
-                    disconnectId = undefined
+                } else if (sessionNotice && message.type === 'TransactionComplete' && message.id === sessionNotice.id && message.content === '""') {
+                    if (sessionNotice.reason === 'WarningForBeingIdle') idleWarningAcknowledgements++
+                    else disconnectAcknowledgements++
+                    sessionNotice = undefined
                 }
             }
         }
@@ -102,13 +105,14 @@
             get canNotifyClientDisconnected() {
                 return peer.connectionState === 'connected' && messageChannel?.readyState === 'open'
             },
-            notifyClientDisconnected() {
+            notifySessionNotice(reason) {
                 check(this.canNotifyClientDisconnected, 'Xbox must send the disconnect notice over an active peer')
-                disconnectId = 'disconnect-' + attempts.length
+                const id = 'session-notice-' + ++noticeSequence
+                sessionNotice = {id, reason}
                 messageChannel.send(JSON.stringify({
-                    type: 'TransactionStart', id: disconnectId,
+                    type: 'TransactionStart', id,
                     target: '/streaming/sessionLifetimeManagement/serverInitiatedDisconnect',
-                    content: JSON.stringify({reason: 'KickForNoClientConnection'}),
+                    content: JSON.stringify({reason}),
                 }))
             },
             close() {
@@ -291,9 +295,11 @@
     window.remotePlayFixture = {
         attempts,
         setOnline,
-        notifyClientDisconnected() { remote.notifyClientDisconnected() },
+        notifyClientDisconnected() { remote.notifySessionNotice('KickForNoClientConnection') },
+        notifyIdleWarning() { remote.notifySessionNotice('WarningForBeingIdle') },
         get canNotifyClientDisconnected() { return remote?.canNotifyClientDisconnected ?? false },
         get disconnectAcknowledgements() { return disconnectAcknowledgements },
+        get idleWarningAcknowledgements() { return idleWarningAcknowledgements },
         get offlineSessionRequests() { return offlineSessionRequests },
         get handshakeDeadlines() { return [...handshakeDeadlines] },
         get failure() { return failure },

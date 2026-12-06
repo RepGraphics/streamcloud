@@ -51,6 +51,7 @@ export interface StreamPlayerProps {
     guideRequest?: number;
     onGuideUnavailable?: ()=>void;
     onFailureReason?: (reason: string) => void;
+    onIdleWarning?: () => void;
     onMicrophoneStatus?: (active: boolean, error?: boolean) => void;
 }
 export interface StreamPlayerHandle {
@@ -75,7 +76,7 @@ export interface communicationHandler {
 export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
     ({
         onStatusChanged,
-        communicationHandler, useWebGpu = true, autoGamepad = false, multiController = false, consoleController = false, vibration = true, videoBitrate = 0, showStats = false, volume = 1, muted = false, codecProfiles = [], touchControls = false, directTouch = false, keyboardMapping, keyboardController, microphone = false, onMicrophoneStatus, nativeMouseKeyboard = false, deadzone = 0.08, invertY = false, swapSticks = false, mouseSensitivity = 1, buttonMapping, onMetrics, keyframeRequest = 0, guideRequest = 0, onGuideUnavailable, onFailureReason
+        communicationHandler, useWebGpu = true, autoGamepad = false, multiController = false, consoleController = false, vibration = true, videoBitrate = 0, showStats = false, volume = 1, muted = false, codecProfiles = [], touchControls = false, directTouch = false, keyboardMapping, keyboardController, microphone = false, onMicrophoneStatus, nativeMouseKeyboard = false, deadzone = 0.08, invertY = false, swapSticks = false, mouseSensitivity = 1, buttonMapping, onMetrics, keyframeRequest = 0, guideRequest = 0, onGuideUnavailable, onFailureReason, onIdleWarning
     }, ref): ReactElement => {
         const playback=useRef({volume,muted});
         playback.current={volume,muted};
@@ -83,6 +84,8 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
         handler.current = communicationHandler;
         const failureCallback=useRef(onFailureReason);
         failureCallback.current=onFailureReason;
+        const idleWarningCallback=useRef(onIdleWarning);
+        idleWarningCallback.current=onIdleWarning;
         const statusCallback = useRef(onStatusChanged);
         statusCallback.current = onStatusChanged;
         const controller = useRef<Gamepad | undefined>(undefined);
@@ -312,6 +315,7 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
                 handshake='sdp-offer';
                 watchdog.beginHandshake();
                 instance = new xCloudPlayer('playerContainer', useWebGpu, videoBitrate, codecProfiles, consoleController,playback.current.volume,playback.current.muted,current.getStreamConfig().resolution===720?720:1080);
+                instance.onIdleWarning = () => { if (active()) idleWarningCallback.current?.() };
                 instance.init();
                 setPlayer(instance);
                 status('Connecting');

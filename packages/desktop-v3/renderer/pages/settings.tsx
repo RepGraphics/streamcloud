@@ -185,7 +185,7 @@ export default function SettingsPage() {
                     </select>
                 </Row>
                 <Toggle id="remote-auto-reconnect" title="Automatically reconnect Remote Play" checked={preferences.remoteAutoReconnect}
-                    description="Retry once after an interrupted stream that was already playing video."
+                    description="Retry once after playback is interrupted. Another retry becomes available after two minutes of stable video."
                     onChange={remoteAutoReconnect => update({remoteAutoReconnect})}/>
                 <Toggle id="remote-adaptive-reconnect" title="Lower bitrate during automatic reconnect"
                     description="Use a lower bitrate for the retry when recent measurements show sustained latency or jitter."

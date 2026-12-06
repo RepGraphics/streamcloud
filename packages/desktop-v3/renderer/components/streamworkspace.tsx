@@ -19,6 +19,7 @@ type Props = {
     mode: string
     status: string
     connectingSince?: number
+    onDismissIdleWarning?: () => void
     muted: boolean
     volume: number
     microphoneActive: boolean
@@ -38,7 +39,7 @@ type Props = {
 const shortcutTitle = (title: string, key: string) => key ? `${title} (${key})` : title
 const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 
-export default function StreamWorkspace({name,mode,status,connectingSince,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
+export default function StreamWorkspace({name,mode,status,connectingSince,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
     const [open,setOpen]=useState(false)
     const [showFullscreenBars,setShowFullscreenBars]=useState(false)
     const [section,setSection]=useState<Section>('Playback')
@@ -115,9 +116,13 @@ export default function StreamWorkspace({name,mode,status,connectingSince,muted,
                 </div>
             </aside>
         </div>
-        {(fullscreen.error||guideUnavailable)&&<div className="v3-playback-notices">
+        {(fullscreen.error||guideUnavailable||onDismissIdleWarning)&&<div className="v3-playback-notices">
             {fullscreen.error&&<p className="v3-playback-notice" role="alert">Couldn’t change fullscreen mode.</p>}
             {guideUnavailable&&<p className="v3-playback-notice" role="status">Connect a controller or enable the on-screen or keyboard controller in Input to open the Xbox guide.</p>}
+            {onDismissIdleWarning&&<div className="v3-playback-notice flex items-center gap-3">
+                <p role="status">Xbox will end the stream if it stays idle. Use your controller to keep playing.</p>
+                <button type="button" className="v3-playback-button" aria-label="Dismiss Xbox idle warning" onClick={onDismissIdleWarning}><X size={16} aria-hidden="true"/></button>
+            </div>}
         </div>}
         <footer className="v3-playback-bar v3-playback-footer">
             <div className="v3-playback-audio">

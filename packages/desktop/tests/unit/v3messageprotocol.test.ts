@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {decodeStreamMessage,decodeMessageDialog,messageLimit} from '../../../player/src/client/lib/channel/message/protocol'
+import {decodeStreamMessage,decodeMessageDialog,messageLimit,type XboxDisconnectFailure} from '../../../player/src/client/lib/channel/message/protocol'
 import MessageHandler from '../../../player/src/client/lib/channel/message/handler'
 
 const target='/streaming/systemUi/messages/ShowMessageDialog'
@@ -29,7 +29,7 @@ test('dialog parsing accepts only bounded string fields',()=>{
 })
 function fixture(){
     const sent:string[]=[]
-    const player={serverDisconnect:undefined}
+    const player:{serverDisconnect?:XboxDisconnectFailure;onIdleWarning?:()=>void}={}
     const channel={send:(data:string)=>sent.push(data),getPlayer:()=>player} as unknown as ConstructorParameters<typeof MessageHandler>[0]
     return {channel,sent,player}
 }
@@ -66,11 +66,29 @@ test('the Xbox no-client notice preserves its specific reason and is acknowledge
             type:'TransactionComplete',content:'""',id:'id-1',cv:'',
         }))
     }
-    for (const content of [{reason:'KickByNewSession'}, {reason:'KickForBeingIdle'}, 'KickForNoClientConnection']) {
+    for (const content of [{reason:'KickByNewSession'}, 'KickForNoClientConnection']) {
         const f=fixture()
         new MessageHandler(f.channel,transaction(content,disconnect))
         assert.equal(f.player.serverDisconnect,'server')
     }
+})
+
+test('an Xbox idle warning is acknowledged without ending playback',()=>{
+    const f=fixture()
+    let warnings=0
+    f.player.onIdleWarning=()=>{warnings++}
+    const warning=transaction(JSON.stringify({reason:'WarningForBeingIdle'}),disconnect)
+    new MessageHandler(f.channel,warning)
+    assert.equal(warnings,1)
+    assert.equal(f.player.serverDisconnect,undefined)
+    assert.deepEqual(JSON.parse(f.sent[0]),{type:'TransactionComplete',content:'""',id:'id-1',cv:''})
+
+    new MessageHandler(f.channel,transaction({reason:'KickForBeingIdle'},disconnect))
+    assert.equal(f.player.serverDisconnect,'xbox-idle-timeout')
+    new MessageHandler(f.channel,warning)
+    assert.equal(warnings,1)
+    assert.equal(f.player.serverDisconnect,'xbox-idle-timeout')
+    assert.equal(f.sent.length,3)
 })
 
 test('text and binary envelopes enforce identical UTF-8 byte budgets',()=>{

@@ -1,5 +1,5 @@
 import type Channel from '../channel'
-import {decodeMessageDialog,decodeXboxDisconnect,type StreamMessage} from './protocol'
+import {decodeMessageDialog,decodeXboxSessionNotice,type StreamMessage} from './protocol'
 
 type TransactionMessage=Exclude<StreamMessage,{type:'HandshakeAck'}>
 
@@ -12,9 +12,13 @@ export default class MessageHandler {
         switch(data.target){
             case '/streaming/sessionLifetimeManagement/serverInitiatedDisconnect': {
                 const player = this.channel.getPlayer()
-                const reason = decodeXboxDisconnect(data.content)
-                if (!player.serverDisconnect || reason !== 'server') player.serverDisconnect = reason
+                const notice = decodeXboxSessionNotice(data.content)
                 this.completeTransaction(data.id,'')
+                if (notice === 'idle-warning') {
+                    if (!player.serverDisconnect) player.onIdleWarning?.()
+                } else if (!player.serverDisconnect || notice !== 'server') {
+                    player.serverDisconnect = notice
+                }
                 break
             }
             case '/streaming/systemUi/messages/ShowMessageDialog':

@@ -27,7 +27,7 @@ DLSS Super Resolution requires motion and depth data from the game engine. Xbox 
 | Console missing | Use the Microsoft account associated with the Xbox, enable remote features, then refresh the console list. |
 | Xbox stays asleep | Check its Sleep schedule and remote features. Test with the Xbox fully on, then try again from standby. |
 | Failure before video | Open **Connection history and diagnostics**. Export the JSON and compare the last completed stage in awake and standby attempts. |
-| Video stalls after playing | Check video, transport and keepalive events. Compare a lower bitrate and disable upscaling temporarily. Optional Remote Play recovery can retry once after video has played. |
+| Video stalls after playing | Check video, transport and keepalive events. Compare a lower bitrate and disable upscaling temporarily. With automatic Remote Play recovery enabled, V3 tries once after an interruption and makes another retry available after two minutes of stable video. |
 | Buttons or mouse do not respond | Check which device the controller is paired to. Test bindings in **Settings → Controller** and press Escape to release mouse capture. |
 
 Use **Settings → Backup** to export device preferences. Activity can reopen diagnostics and keep optional local session history. Review diagnostic files before sharing. Include the device, console power state and approximate time of the failure.
