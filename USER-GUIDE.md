@@ -32,6 +32,8 @@ DLSS Super Resolution requires motion and depth data from the game engine. Xbox 
 
 Use **Settings → Backup** to export device preferences. Activity can reopen diagnostics and keep optional local session history. Review diagnostic files before sharing. Include the device, console power state and approximate time of the failure.
 
+After a disconnect, open **Activity → Diagnostics reports → Latest connection failure** to review or export the latest report while signed in. The report includes Xbox keepalive outcomes when available. Closing the app or signing out clears the temporary report.
+
 [![Desktop installers](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml/badge.svg?branch=main-v2)](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml)
 [![CodeQL](https://github.com/RepGraphics/streamcloud/actions/workflows/codeql-analysis.yml/badge.svg?branch=main-v2)](https://github.com/RepGraphics/streamcloud/actions/workflows/codeql-analysis.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTRPCClient, RouterOutputs } from "../utils/trpc";
 import {AuthAttempt,clearLegacyUserToken} from "./authattempt";
 import type {DesktopSession, DeviceCodePrompt, XboxAccount} from '../../shared/desktopcontracts';
+import {clearLatestStreamFailure} from '../utils/lateststreamfailure';
 
 import {emptyLibraryCollections,toggleFavorite,openLibraryTitle,type LibraryCollections} from '../../shared/librarycollections';
 
@@ -200,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    clearLatestStreamFailure();
     attempts.current.cancel();
     active.current=null;
     verifying.current=false;

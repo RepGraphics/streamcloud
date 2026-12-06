@@ -12,7 +12,9 @@ import useAndroidBack from '../hooks/useandroidback'
 import ScreenWakeControl from './screenwakecontrol'
 import StreamDiagnostics from './streamdiagnostics'
 import {webQualityAdvice,webRecoveryBitrate} from '../utils/webqualityadvice'
-import {appendWebDiagnostic,type WebDiagnosticAttempt} from '../utils/webdiagnostics'
+import {appendWebDiagnostic,webDiagnosticReport,type WebDiagnosticAttempt} from '../utils/webdiagnostics'
+import {rememberStreamFailure} from '../utils/lateststreamfailure'
+import type {KeepaliveDiagnostics} from '../../../desktop/renderer/lib/keepalivediagnostics'
 import {beginAndroidConnectionTrace} from '../utils/androidconnectiontrace'
 import type {DiagnosticRequest,DiagnosticSample} from '../../../desktop/renderer/lib/streamdiagnostics'
 import {appendConnectionEvent,connectionStageLabels,type ConnectionEvent,type ConnectionStage} from '../../../desktop/renderer/lib/connectiontimeline'
@@ -72,7 +74,7 @@ export default function RemotePlay(props:RemotePlayProps){
 }
 
 function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,consoleCheck,prepareConsole}:RemotePlayProps){
-    const {getxHomeToken,getxCloudToken,getUserRefreshToken,authState,desktop,setupPresets,rememberSetup,forgetSetup}=useAuth()
+    const {getxHomeToken,getxCloudToken,getUserRefreshToken,getWebToken,authState,desktop,setupPresets,rememberSetup,forgetSetup}=useAuth()
     const {preferences,savePreferences,storageAvailable}=useStreamPreferences()
     const cloud=target.type==='cloud'
     const savedTarget=findTargetSetup(preferences.targetSetups,target.type,target.id)
@@ -101,6 +103,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     const [attemptRequest,setAttemptRequest]=useState<DiagnosticRequest>()
     const [previousAttempts,setPreviousAttempts]=useState<WebDiagnosticAttempt[]>([])
     const [failureReason,setFailureReason]=useState('')
+    const [failureKeepalive,setFailureKeepalive]=useState<KeepaliveDiagnostics>()
     const [startupFailure,setStartupFailure]=useState<StartFailureReason>('start-unconfirmed')
     const [defaultsUpdated,setDefaultsUpdated]=useState(false)
     const [setupMessage,setSetupMessage]=useState('')
@@ -209,6 +212,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         latestSamples.current=[]
         latestTimeline.current=[]
         diagnosticStart.current=performance.now();setSamples([]);setFailureReason('')
+        setFailureKeepalive(undefined)
         androidTrace.current?.close()
         if(process.env.NEXT_PUBLIC_BUILD_TARGET==='android')androidTrace.current=beginAndroidConnectionTrace(diagnosticStart.current)
         markConnectionStage('starting')
@@ -300,7 +304,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         if(destination==='browse'){onExit();return}
         if(attemptRequest){
             const ended={state:status,reason:failureReason,samples:latestSamples.current,timeline:latestTimeline.current,request:attemptRequest,
-                androidRequests:androidTrace.current?.read()}
+                androidRequests:androidTrace.current?.read(),keepalive:failureKeepalive}
             setPreviousAttempts(attempts=>[...attempts.slice(-2),ended])
         }
         if(quality){setResolution(quality.resolution);setBitrate(quality.bitrate)}
@@ -377,7 +381,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         onCheckConsole()
     }}><Stethoscope size={16} aria-hidden="true"/> Check this Xbox</button>
     const completedAttempt=phase==='idle'?previousAttempts.at(-1):undefined
-    const diagnosticAttempt=completedAttempt??{samples,timeline,state:status,reason:failureReason,request:attemptRequest}
+    const diagnosticAttempt=completedAttempt??{samples,timeline,state:status,reason:failureReason,request:attemptRequest,keepalive:failureKeepalive}
     const diagnostics={
         ...diagnosticAttempt,timeline:diagnosticAttempt.timeline??[],type:target.type,status:diagnosticAttempt.state,
         readAndroidRequests:()=>completedAttempt ? completedAttempt.androidRequests : androidTrace.current?.read(),
@@ -510,7 +514,14 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                             if(!automaticRetryAvailable&&!cloud&&preferences.remoteAutoReconnect&&connected&&playedVideo
                                 &&hasStablePlaybackForRetry(latestSamples.current))setAutomaticRetryAvailable(true)
                         }}
-                        onFailureReason={reason=>{if(mounted.current&&phaseRef.current==='playing')setFailureReason(reason)}}
+                        onFailureReason={(reason,keepalive)=>{
+                            if(!mounted.current||phaseRef.current!=='playing')return
+                            setFailureReason(reason)
+                            setFailureKeepalive(keepalive)
+                            markConnectionStage('failed')
+                            rememberStreamFailure(getWebToken().uhs,webDiagnosticReport(latestSamples.current,target.type,'Error',reason,
+                                previousAttempts,latestTimeline.current,attemptRequest,androidTrace.current?.read(),keepalive))
+                        }}
                         onIdleWarning={()=>{
                             if(!mounted.current||phaseRef.current!=='playing'||!connected)return
                             markConnectionStage('idle-warning')
