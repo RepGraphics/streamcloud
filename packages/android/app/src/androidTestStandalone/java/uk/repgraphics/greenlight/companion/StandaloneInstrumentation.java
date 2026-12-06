@@ -71,7 +71,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("idleWarning", "Xbox idle warning was acknowledged without ending playback");
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
             output.putString("playbackToolbar", "Fullscreen Android playback toolbar passed");
-            output.putString("touchController", "Android touch controller layout, stick motion, and stick clicks passed");
+            output.putString("touchController", "Android touch controller layout and input passed");
+            output.putString("touchStickClicks", "Android touch stick clicks passed");
             reportProgress("Android navigation and saved preferences");
             verifyAndroidNavigation(activity, web);
             output.putString("navigation", "Android portrait and landscape navigation passed");
