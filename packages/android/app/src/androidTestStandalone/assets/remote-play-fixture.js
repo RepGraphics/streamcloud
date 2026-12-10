@@ -38,10 +38,15 @@
     }
     const delayAnswer = () => new Promise(resolve => schedule(resolve, 1500))
     const NativePeer = window.RTCPeerConnection
+    let clientPeer
     // Keep the actual WebView peer and codecs but avoid public STUN in the emulator.
     window.RTCPeerConnection = class extends NativePeer {
         constructor(config) {
             super({...config, iceServers: []})
+            clientPeer = this
+        }
+        get connectionState() {
+            return this.interrupted ? 'disconnected' : super.connectionState
         }
     }
 
@@ -301,6 +306,11 @@
     window.remotePlayFixture = {
         attempts,
         setOnline,
+        interruptClientPeer(interrupted) {
+            if (!clientPeer) throw Error('The test player has no peer connection')
+            clientPeer.interrupted = interrupted
+            clientPeer.dispatchEvent(new Event('connectionstatechange'))
+        },
         notifyClientDisconnected() { remote.notifySessionNotice('KickForNoClientConnection') },
         notifyIdleWarning() { remote.notifySessionNotice('WarningForBeingIdle') },
         get canNotifyClientDisconnected() { return remote?.canNotifyClientDisconnected ?? false },

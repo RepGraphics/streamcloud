@@ -16,6 +16,8 @@ Change **On-screen controller opacity** under **Settings → Controller**, or un
 
 Choose **Picture framing → Fill landscape** in **Settings → Video & audio** or **Stream controls → Playback** to fill a wide screen. The picture keeps its proportions and may crop at the edges. Portrait playback fits the whole picture, and saved captures use the original video.
 
+Fullscreen stays open during a brief network interruption while V3 waits for the current stream to recover. The fullscreen exit control remains available.
+
 On desktop, **Profile** shows your Xbox status, active title, and any activity details Xbox provides. In **Friends**, select **Activity** beside a friend to load their Xbox status and any details they share.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)
