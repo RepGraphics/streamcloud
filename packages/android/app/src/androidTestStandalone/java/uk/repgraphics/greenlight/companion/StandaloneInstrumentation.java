@@ -71,6 +71,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("idleWarning", "Xbox idle warning was acknowledged without ending playback");
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
             output.putString("playbackToolbar", "Fullscreen Android playback toolbar passed");
+            output.putString("fullscreenRecovery", "Android kept native fullscreen during a brief transport interruption");
             output.putString("touchController", "Android touch controller layout and input passed");
             output.putString("touchStickClicks", "Android touch stick clicks passed");
             output.putString("touchOpacity", "Android touch opacity changed live and persisted after reopening");
@@ -384,6 +385,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 Boolean(document.querySelector('button[aria-label="Exit fullscreen"]')?.getBoundingClientRect().height)
                     && Boolean(document.querySelector('.v3-playback-end')?.getBoundingClientRect().height)
                 """)), "the revealed fullscreen toolbar did not expose both exit actions");
+            verifyFullscreenRecovery(web, playerWindow.get());
             tapWebControl(web, "button[aria-label=\"Hide playback toolbar\"]");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback[data-compact]'))")),
                 "the fullscreen toolbar could not be collapsed again");
@@ -409,6 +411,26 @@ public final class StandaloneInstrumentation extends Instrumentation {
         }
         await(() -> wasLandscape.equals(evaluate(web, "innerWidth > innerHeight")) && fillsSafeArea(web),
             "the player did not settle after restoring rotation");
+    }
+
+    private void verifyFullscreenRecovery(WebView web, ViewGroup window) {
+        evaluate(web, """
+            window.fullscreenProbe = {element: document.fullscreenElement, frames: false}
+            window.remotePlayFixture.interruptClientPeer(true)
+            requestAnimationFrame(() => requestAnimationFrame(() => { window.fullscreenProbe.frames = true }))
+            """);
+        await(() -> fullscreenVisible(window) && "true".equals(evaluate(web, """
+            Boolean(window.fullscreenProbe.frames
+                && document.fullscreenElement === window.fullscreenProbe.element
+                && document.querySelector('.v3-playback-loading')?.textContent.includes('Network interrupted')
+                && document.querySelector('button[aria-label="Exit fullscreen"]:enabled'))
+            """)), "the interruption did not keep native fullscreen and its exit control available");
+        evaluate(web, "window.remotePlayFixture.interruptClientPeer(false)");
+        await(() -> fullscreenVisible(window) && "true".equals(evaluate(web, """
+            document.fullscreenElement === window.fullscreenProbe.element
+                && document.querySelector('.v3-playback-state')?.dataset.connected === 'true'
+                && document.querySelector('#playerContainer video') === window.playbackProbe.video
+            """)), "the same video did not recover in fullscreen");
     }
 
     private void verifyLandscapePictureFraming(WebView web) {

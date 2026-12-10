@@ -410,6 +410,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             <Head><title>{target.name} · StreamCloud V3</title></Head>
             <StreamWorkspace name={target.name} mode={mode} status={displayStatus} muted={muted} volume={volume} microphoneActive={mic==='active'} captureStatus={captureStatus}
                 connectingSince={playedVideo?undefined:diagnosticStart.current}
+                reconnecting={playedVideo&&status==='Reconnecting'}
                 onDismissIdleWarning={idleWarning&&connected?()=>setIdleWarning(false):undefined}
                 onMute={()=>setMuted(value=>!value)} onVolume={setVolume} onEnd={()=>void end()}
                 shortcuts={preferences.playbackShortcuts}

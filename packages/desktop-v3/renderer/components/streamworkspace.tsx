@@ -19,6 +19,7 @@ type Props = {
     mode: string
     status: string
     connectingSince?: number
+    reconnecting: boolean
     onDismissIdleWarning?: () => void
     muted: boolean
     volume: number
@@ -39,7 +40,7 @@ type Props = {
 const shortcutTitle = (title: string, key: string) => key ? `${title} (${key})` : title
 const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 
-export default function StreamWorkspace({name,mode,status,connectingSince,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
+export default function StreamWorkspace({name,mode,status,connectingSince,reconnecting,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
     const [open,setOpen]=useState(false)
     const [showFullscreenBars,setShowFullscreenBars]=useState(false)
     const [section,setSection]=useState<Section>('Playback')
@@ -86,7 +87,7 @@ export default function StreamWorkspace({name,mode,status,connectingSince,onDism
         window.addEventListener('keydown', onShortcut)
         return () => window.removeEventListener('keydown', onShortcut)
     }, [shortcuts])
-    return <FullscreenSurface enabled={connected}>{fullscreen=>{
+    return <FullscreenSurface enabled={connected||reconnecting}>{fullscreen=>{
         const androidFullscreen=android&&fullscreen.active
         const compact=androidFullscreen&&!showFullscreenBars&&!open
         const toolbarLabel=compact?'Show playback toolbar':'Hide playback toolbar'
@@ -145,7 +146,8 @@ export default function StreamWorkspace({name,mode,status,connectingSince,onDism
                     else setOpen(true)
                 }}><Camera size={19} aria-hidden="true"/></button>
                 <button ref={fullscreenButton} type="button" className="v3-playback-button" title={fullscreen.available?shortcutTitle(fullscreen.active?'Exit fullscreen':'Fullscreen', shortcuts.fullscreen):'Fullscreen unavailable'}
-                    aria-label={fullscreen.active?'Exit fullscreen':'Fullscreen'} aria-pressed={fullscreen.active} aria-keyshortcuts={shortcuts.fullscreen||undefined} disabled={!fullscreen.available||fullscreen.busy}
+                    aria-label={fullscreen.active?'Exit fullscreen':'Fullscreen'} aria-pressed={fullscreen.active} aria-keyshortcuts={shortcuts.fullscreen||undefined}
+                    disabled={!fullscreen.available||fullscreen.busy||(!connected&&!fullscreen.active)}
                     onClick={event=>{
                         event.currentTarget.blur()
                         if(!fullscreen.active)setShowFullscreenBars(false)
