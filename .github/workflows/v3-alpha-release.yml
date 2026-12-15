@@ -101,6 +101,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            adb shell svc wifi enable
             adb install packages/android/app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
             adb install packages/android/app/build/outputs/apk/androidTest/standalone/debug/app-standalone-debug-androidTest.apk
             adb shell am instrument -w -r uk.repgraphics.greenlight.android.test/uk.repgraphics.greenlight.companion.StandaloneInstrumentation > "$RUNNER_TEMP/android.txt"
