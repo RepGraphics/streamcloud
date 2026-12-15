@@ -1,6 +1,7 @@
 package uk.repgraphics.greenlight.companion;
 
 import android.Manifest;
+import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
@@ -392,7 +393,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             tapWebControl(web, "button[aria-label=\"Hide playback toolbar\"]");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback[data-compact]'))")),
                 "the fullscreen toolbar could not be collapsed again");
-            require(getUiAutomation().performGlobalAction(UiAutomation.GLOBAL_ACTION_BACK),
+            require(getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK),
                 "Android system Back action was unavailable");
             awaitPlaybackRestored(web, "Android Back");
 
