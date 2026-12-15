@@ -5,10 +5,10 @@ StreamCloud V3 3.0.0-alpha.2 is a preview release for desktop, Android and priva
 | Windows x64 | EXE installer or portable ZIP |
 | Linux x86_64 | AppImage or DEB |
 | Apple silicon | arm64 DMG |
-| Android | Standalone release-signed APK |
+| Android | Standalone APK, signed with a temporary CI debug key |
 | Self-host | Node.js 24 archive |
 
-Verify downloads against `SHA256SUMS.txt`. Desktop packages are unsigned preview builds. The Android APK is signed with the project's release key. Since alpha.1 used a temporary debug certificate, Android users moving from alpha.1 must export settings, uninstall it, install alpha.2 and sign in again. Later versions using the same release key can update in place.
+Verify downloads against `SHA256SUMS.txt`. Desktop packages are unsigned preview builds. Android requires APK signatures to install; this preview uses the CI debug key, not a maintained release key. Its signature is not compatible with alpha.1 or later releases, so export settings, uninstall the previous APK, install alpha.2 and sign in again. Future preview APKs may also require reinstalling.
 
 - The self-hosted web bundle uses a branded site-password page and short-lived HttpOnly sessions. Microsoft device-code sign-in remains separate.
 - Android stores the refresh token encrypted with Android Keystore and can restore sign-in after the app restarts.
