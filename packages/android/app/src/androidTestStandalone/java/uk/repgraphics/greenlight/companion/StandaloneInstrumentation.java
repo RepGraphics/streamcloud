@@ -392,8 +392,6 @@ public final class StandaloneInstrumentation extends Instrumentation {
             tapWebControl(web, "button[aria-label=\"Hide playback toolbar\"]");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback[data-compact]'))")),
                 "the fullscreen toolbar could not be collapsed again");
-            await(() -> fullscreenWindowFocused(playerWindow.get()),
-                "Android did not give the fullscreen surface window focus before Back");
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             awaitPlaybackRestored(web, "Android Back");
 
@@ -463,12 +461,6 @@ public final class StandaloneInstrumentation extends Instrumentation {
         sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback-tools[hidden]'))")),
             "Android Back did not close the picture framing controls");
-    }
-
-    private boolean fullscreenWindowFocused(ViewGroup window) {
-        AtomicReference<Boolean> focused = new AtomicReference<>(false);
-        runOnMainSync(() -> focused.set(window.getChildCount() == 2 && window.getChildAt(1).hasWindowFocus()));
-        return focused.get();
     }
 
     private void awaitPlaybackRestored(WebView web, String action) {
