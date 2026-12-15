@@ -392,7 +392,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
             tapWebControl(web, "button[aria-label=\"Hide playback toolbar\"]");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback[data-compact]'))")),
                 "the fullscreen toolbar could not be collapsed again");
-            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            require(getUiAutomation().performGlobalAction(UiAutomation.GLOBAL_ACTION_BACK),
+                "Android system Back action was unavailable");
             awaitPlaybackRestored(web, "Android Back");
 
             tapWebControl(web, "button[aria-label=\"Fullscreen\"]:enabled");
