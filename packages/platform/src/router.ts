@@ -139,7 +139,10 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             try {return await startStream(input.token, input.xCloudStreamConfig)}
             catch (cause) {throw provisionError(cause)}
         }),
-        streaming_get_status: publicProcedure.input(z.object({ token: zodXhomeToken, xCloudStreamConfig: xCloudStreamConfig, sessionPath: z.string().max(256) })).mutation(async ({ input }) => await getStreamStatus(input.token, input.xCloudStreamConfig, input.sessionPath)),
+        streaming_get_status: publicProcedure.input(z.object({ token: zodXhomeToken, xCloudStreamConfig: xCloudStreamConfig, sessionPath: z.string().max(256) })).mutation(async ({ input }) => {
+            try {return await getStreamStatus(input.token, input.xCloudStreamConfig, input.sessionPath)}
+            catch (cause) {throw provisionError(cause)}
+        }),
         streaming_send_sdp_offer: publicProcedure.input(z.object({ token: zodXhomeToken, xCloudStreamConfig: xCloudStreamConfig, sessionPath: z.string().max(256), sdpOffer: z.any() })).mutation(async ({ input }) => await sendSDPOffer(input.token, input.xCloudStreamConfig, input.sessionPath, input.sdpOffer)),
         streaming_send_chat_sdp: publicProcedure.input(z.object({ token: zodXhomeToken, xCloudStreamConfig: xCloudStreamConfig, sessionPath: z.string().max(256), offer: z.object({type:z.literal('offer'),sdp:z.string().min(1).max(262144)}) })).mutation(async ({input})=>await sendChatSDP(input.token,input.xCloudStreamConfig,input.sessionPath,input.offer)),
         streaming_send_ice_candidates: publicProcedure.input(z.object({ token: zodXhomeToken, xCloudStreamConfig: xCloudStreamConfig, sessionPath: z.string().max(256), candidates: z.array(z.any()).max(256) })).mutation(async ({ input }) => await sendICECandidates(input.token, input.xCloudStreamConfig, input.sessionPath, input.candidates)),

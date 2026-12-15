@@ -5,6 +5,7 @@
     let awake = false
     let active
     let remote
+    let statusRetries = 0
     let handshake = false
     let failure = ''
     let buttonPressed = false
@@ -171,7 +172,9 @@
                     verification_uri: 'https://microsoft.com/devicelogin',
                 })
             case 'login.microsoftonline.com/consumers/oauth2/v2.0/token':
-                check(form().get('device_code') === 'fixture-code', 'device code exchange')
+                if (form().get('grant_type') === 'refresh_token') {
+                    check(form().get('refresh_token') === 'fixture-refresh', 'saved refresh token exchange')
+                } else check(form().get('device_code') === 'fixture-code', 'device code exchange')
                 return reply(200, {
                     access_token: 'fixture-access', refresh_token: 'fixture-refresh', id_token: 'fixture-id',
                     scope: 'xboxlive.signin', token_type: 'Bearer', expires_in: 3600, ext_expires_in: 3600,
@@ -226,6 +229,10 @@
                 return reply(202, {sessionPath: session})
             }
             case 'GET ' + session + '/state':
+                if (active?.at(-1) === 'play' && statusRetries === 0) {
+                    statusRetries++
+                    return reply(503)
+                }
                 if (active?.at(-1) === 'play') active.push('ready')
                 if (active?.at(-1) === 'ready') return reply(200, {state: 'ReadyToConnect'})
                 check(active?.at(-1) === 'connect', 'provisioning requires console transfer')
@@ -318,6 +325,7 @@
         get idleWarningAcknowledgements() { return idleWarningAcknowledgements },
         get offlineSessionRequests() { return offlineSessionRequests },
         get handshakeDeadlines() { return [...handshakeDeadlines] },
+        get statusRetries() { return statusRetries },
         get failure() { return failure },
         get handshake() { return handshake },
         get touchInputPassed() { return buttonPressed && buttonReleased && stickMoved && stickReleased },

@@ -4,7 +4,7 @@ The standalone APK opens directly to Microsoft sign-in. It bundles the V3 interf
 
 ## Install and use
 
-Download the **StreamCloud Android** APK from the [V3 releases](https://github.com/RepGraphics/streamcloud/releases). Use Android 8.0 or later with an up-to-date Android System WebView. Open the APK and, if Android asks, allow your browser or file manager to install it. Preview APKs use debug signing. Android updates the existing installation in place when the signing certificate matches. Export a settings backup before removing an installation signed with a different key.
+Download the **StreamCloud Android** APK from the [V3 releases](https://github.com/RepGraphics/streamcloud/releases). Use Android 8.0 or later with an up-to-date Android System WebView. Open the APK and, if Android asks, allow your browser or file manager to install it. V3 alpha.1 is debug-signed; alpha.2 uses the maintained release key. Moving from alpha.1 requires exporting settings, uninstalling the old APK, installing alpha.2 and signing in again. Later versions using the same release key can update in place. Android does not allow an APK signed with a different key to replace an installed app.
 
 1. Open **StreamCloud Android** and select **Sign in with Microsoft**.
 2. Copy the device code and open the Microsoft sign-in link. Enter the code in your browser and return to StreamCloud.
@@ -19,7 +19,7 @@ In a connected stream, tap **Fullscreen** to give the game more room. The button
 
 Choose **On-screen controller** under **Touch input** to use the Android screen as a gamepad. On taller portrait screens, the shoulder buttons sit above the video and the sticks and action buttons sit below it. In landscape, the controls scale to fit over the video.
 
-Sign-in credentials stay in memory for the current app session, and streaming and controller preferences stay on this device. Capture downloads, diagnostics JSON, settings backups, and CSV session history open Android’s file picker. Use **Profile → Activity** to reopen saved diagnostics, compare attempts, or export session history. To restore preferences, use **Settings → Backup → Import settings**.
+Android encrypts the Microsoft refresh token with the Android Keystore so sign-in can be restored after closing and reopening the app. Short-lived Microsoft and Xbox session tokens remain in memory. **Sign out** removes the saved refresh token. Streaming and controller preferences stay on this device. Capture downloads, diagnostics JSON, settings backups, and CSV session history open Android’s file picker. Use **Profile → Activity** to reopen saved diagnostics, compare attempts, or export session history. To restore preferences, use **Settings → Backup → Import settings**.
 
 ## Diagnose a connection that ends before video
 
@@ -47,6 +47,17 @@ gradle :app:assembleStandaloneDebug :app:lintStandaloneDebug
 ```
 
 The APK is `app/build/outputs/apk/standalone/debug/app-standalone-debug.apk`. This is a debug-signed build. CI checks that the standalone app opens to sign-in in an Android emulator with Wi-Fi and mobile data disabled. Xbox sign-in, playback, and controller compatibility require live device testing.
+
+### Versioned release signing
+
+The V3 release workflow requires repository Actions secrets named `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Create one long-lived upload key and back it up securely:
+
+```sh
+keytool -genkeypair -keystore streamcloud-release.jks -alias streamcloud -keyalg RSA -keysize 2048 -validity 10000
+node -e "process.stdout.write(require('node:fs').readFileSync('streamcloud-release.jks').toString('base64'))"
+```
+
+Save the Base64 output and passwords directly as repository Actions secrets; do not commit or share the keystore or secret values. Keep a secure backup: replacing or losing the key prevents existing Android installs from accepting future updates. The release workflow fails rather than publishing an unsigned standalone APK when the secrets are missing.
 
 ## Companion APK
 

@@ -129,11 +129,13 @@ test('new preferences round-trip, apply per-mode quality and preserve explicit c
     assert.equal(normalizeStreamPreferences({gameLanguage:'arbitrary',volume:4,touch:'bogus',clipSeconds:600,replaySeconds:40}).gameLanguage,'')
 })
 
-test('automatic Remote Play reconnect defaults off and preserves an explicit opt-in',()=>{
-    assert.equal(defaultStreamPreferences.remoteAutoReconnect,false)
+test('automatic Remote Play reconnect defaults on and preserves an explicit opt-out',()=>{
+    assert.equal(defaultStreamPreferences.remoteAutoReconnect,true)
     assert.equal(defaultStreamPreferences.remoteAdaptiveReconnect,false)
-    assert.equal(normalizeStreamPreferences({remoteAutoReconnect:'true'}).remoteAutoReconnect,false)
+    assert.equal(normalizeStreamPreferences({remoteAutoReconnect:'true'}).remoteAutoReconnect,true)
     assert.equal(normalizeStreamPreferences({remoteAdaptiveReconnect:'true'}).remoteAdaptiveReconnect,false)
+    assert.equal(normalizeStreamPreferences({remoteAutoReconnect:false}).remoteAutoReconnect,false)
+    assert.equal(normalizeStreamPreferences({}).remoteAutoReconnect,true)
     const enabled=normalizeStreamPreferences({remoteAutoReconnect:true,remoteAdaptiveReconnect:true})
     assert.equal(normalizeStreamPreferences(JSON.parse(JSON.stringify(enabled))).remoteAutoReconnect,true)
     assert.equal(portableStreamPreferences(enabled).remoteAutoReconnect,true)

@@ -74,6 +74,7 @@ function androidFetch(bridge: Bridge): typeof fetch {
 }
 
 const origin = 'https://appassets.androidplatform.net'
+let localBridge: Bridge | undefined
 let localFetch: typeof fetch | undefined
 
 export function fetchAndroidRpc(input: RequestInfo | URL, init?: RequestInit) {
@@ -81,14 +82,17 @@ export function fetchAndroidRpc(input: RequestInfo | URL, init?: RequestInit) {
     if (window.location.origin !== origin || !webView.greenlightXbox) {
         return Promise.reject(new Error('The Android client requires an updated Android System WebView'))
     }
-    if (!localFetch) {
-        const router = createOnDeviceRouter(androidFetch(webView.greenlightXbox))
+    const bridge = webView.greenlightXbox
+    if (bridge !== localBridge) {
+        const router = createOnDeviceRouter(androidFetch(bridge))
         localFetch = (resource, options) => fetchRequestHandler({
             req: new Request(resource, options),
             endpoint: '/trpc',
             allowMethodOverride: true,
             router,
         })
+        localBridge = bridge
     }
+    if (!localFetch) return Promise.reject(new Error('The Android RPC bridge could not be initialized'))
     return localFetch(input, init)
 }

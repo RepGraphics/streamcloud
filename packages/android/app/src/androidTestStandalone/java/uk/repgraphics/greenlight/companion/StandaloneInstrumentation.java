@@ -44,6 +44,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle output = new Bundle();
         try {
+            new AndroidAuthStore(getTargetContext()).clear();
             Activity activity = openStandalone();
             WebView web = loadedWebView(activity);
             await(() -> fillsSafeArea(web), "the app left extra space between the WebView and the system bars");
@@ -90,7 +91,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("storage", "Saved V3 appearance restored after reopening");
             output.putString("startup", "Android restored the chosen startup page after sign-in");
             finish(Activity.RESULT_OK, output);
-        } catch (AssertionError | RuntimeException error) {
+        } catch (AssertionError | Exception error) {
             output.putString("failure", error.getMessage());
             finish(Activity.RESULT_CANCELED, output);
         }
@@ -185,6 +186,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
                         && video.videoHeight === 180 && video.currentTime > 0
                 })()
                 """)), "the powered-on Remote Play session did not render the fixture video");
+            require("true".equals(evaluate(web, "window.remotePlayFixture.statusRetries === 1")),
+                "a transient Xbox provisioning status failure was not retried");
             await(() -> "true".equals(evaluate(web, """
                 JSON.stringify(window.remotePlayFixture.handshakeDeadlines) ===
                     '["provisioned:90000","answer:90000","ice-answer:45000"]'
@@ -755,7 +758,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 const data = JSON.parse(report)
                 const requests = data.androidRequests?.map(({step, status}) => step + ':' + status).join(',')
                 window.remotePlayFixture.lastReport = {requests, reason: data.failureReason, state: data.state}
-                if (requests !== 'wake:202,play:202,state:200,transfer:200,connect:204,sdp-send:503'
+                if (requests !== 'wake:202,play:202,state:503,state:200,transfer:200,connect:204,sdp-send:503'
                     || data.failureReason !== 'sdp-exchange' || report.includes('fixture-')) return false
                 localStorage.removeItem(key)
                 return true
@@ -996,25 +999,34 @@ public final class StandaloneInstrumentation extends Instrumentation {
         }
     }
 
-    private void verifyPreferencesReopen(Activity activity, WebView web) {
+    private void verifyPreferencesReopen(Activity activity, WebView web) throws Exception {
         String key = "'greenlight.v3.stream-preferences'";
         String previous = evaluate(web, "localStorage.getItem(" + key + ")");
         evaluate(web, "localStorage.setItem(" + key + ", JSON.stringify({"
             + " ...JSON.parse(localStorage.getItem(" + key + ")), theme: 'midnight', accent: 'violet'}))");
+        require("fixture-refresh".equals(new AndroidAuthStore(getTargetContext()).read()),
+            "the Android refresh token was not persisted securely");
         runOnMainSync(activity::finish);
         waitForIdleSync();
         await(activity::isDestroyed, "the original standalone activity did not close");
-        WebView reopened = loadedWebView(openStandalone());
+        Activity reopenedActivity = openStandalone();
+        WebView reopened = loadedWebView(reopenedActivity);
         try {
             await(() -> "true".equals(evaluate(reopened, """
                 document.querySelector('.v3-appearance[data-theme="midnight"][data-accent="violet"]') !== null
                 """)), "the renderer did not restore the saved appearance after reopening");
             require("true".equals(evaluate(reopened, "location.pathname === '/app/'")), "the APK did not reopen at the startup route");
             installRemotePlayFixture(reopened);
-            clickControl(reopened, "button", "Sign in with Microsoft");
+            await(() -> "true".equals(evaluate(reopened, """
+                location.pathname === '/consoles/' || [...document.querySelectorAll('button')]
+                    .some(node => node.textContent.trim() === 'Retry saved sign-in')
+                """)), "the APK did not offer saved Xbox sign-in restoration", 30000);
+            if (!"true".equals(evaluate(reopened, "location.pathname === '/consoles/'"))) {
+                clickControl(reopened, "button", "Retry saved sign-in");
+            }
             await(() -> "true".equals(evaluate(reopened, """
                 location.pathname === '/consoles/' && document.querySelector('h1')?.textContent === 'My Consoles'
-                """)), "the APK did not open My Consoles after signing in again");
+                """)), "the APK did not restore the saved Xbox sign-in after reopening");
             clickControl(reopened, "nav a", "Settings");
             clickControl(reopened, ".v3-android-settings-nav button", "Video & audio");
             await(() -> "true".equals(evaluate(reopened, """
@@ -1030,6 +1042,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 : "localStorage.setItem(" + key + ", " + previous + ")";
             evaluate(reopened, restore);
         }
+        clickControl(reopened, "nav a", "Profile");
+        clickControl(reopened, "button", "Sign out");
+        clickControl(reopened, "button", "Confirm sign out");
+        await(() -> "true".equals(evaluate(reopened, """
+            [...document.querySelectorAll('button')].some(node => node.textContent.trim() === 'Sign in with Microsoft')
+            """)), "sign-out did not clear the Android account");
+        runOnMainSync(reopenedActivity::finish);
+        waitForIdleSync();
+        await(reopenedActivity::isDestroyed, "the reopened standalone activity did not close");
+        Activity signedOutActivity = openStandalone();
+        WebView signedOut = loadedWebView(signedOutActivity);
+        require("true".equals(evaluate(signedOut, """
+            [...document.querySelectorAll('button')].some(node => node.textContent.trim() === 'Sign in with Microsoft')
+            """)), "the signed-out Android account was restored after reopening");
     }
 
     private void verifySettingsImport(WebView web) {
@@ -1145,13 +1171,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
 
     private String evaluate(WebView web, String script) {
         AtomicReference<String> result = new AtomicReference<>();
+        AtomicReference<String> url = new AtomicReference<>();
         CountDownLatch finished = new CountDownLatch(1);
-        runOnMainSync(() -> web.evaluateJavascript(script, value -> {
-            result.set(value);
-            finished.countDown();
-        }));
+        runOnMainSync(() -> {
+            url.set(web.getUrl());
+            web.evaluateJavascript(script, value -> {
+                result.set(value);
+                finished.countDown();
+            });
+        });
         try {
-            require(finished.await(3, TimeUnit.SECONDS), "WebView did not answer JavaScript");
+            String expression = script.replaceAll("\\s+", " ");
+            if (expression.length() > 100) expression = expression.substring(0, 100);
+            require(finished.await(3, TimeUnit.SECONDS),
+                "WebView did not answer JavaScript at " + url.get() + " for " + expression);
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             throw new AssertionError("WebView verification interrupted", error);
@@ -1171,7 +1204,11 @@ public final class StandaloneInstrumentation extends Instrumentation {
     }
 
     private static void await(BooleanSupplier accepted, String failure) {
-        long deadline = SystemClock.elapsedRealtime() + 10000;
+        await(accepted, failure, 10000);
+    }
+
+    private static void await(BooleanSupplier accepted, String failure, long timeoutMs) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutMs;
         do {
             if (accepted.getAsBoolean()) return;
             SystemClock.sleep(100);

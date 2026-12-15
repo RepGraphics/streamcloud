@@ -8,7 +8,6 @@ const {test} = require('node:test')
 const server = resolve(__dirname, '../dist/self-host/server.cjs')
 const username = 'preview'
 const password = 'test-fixture-only'
-const auth = 'Basic ' + Buffer.from(username + ':' + password).toString('base64')
 
 test('self-host with missing credentials exits before serving', () => {
     const env = {...process.env, STREAMCLOUD_USERNAME: '', STREAMCLOUD_PASSWORD: ''}
@@ -17,14 +16,20 @@ test('self-host with missing credentials exits before serving', () => {
     assert.match(result.stderr, /Set STREAMCLOUD_USERNAME/)
 })
 
-test('site credentials protect the HTML, bundled assets and Xbox RPC', {timeout: 15000}, async t => {
+test('site credentials protect pages, assets and Xbox RPC with an expiring session', {timeout: 15000}, async t => {
     const portFinder = createServer()
     portFinder.listen(0, '127.0.0.1')
     await once(portFinder, 'listening')
     const port = portFinder.address().port
     await new Promise(resolve => portFinder.close(resolve))
 
-    const env = {...process.env, STREAMCLOUD_USERNAME: username, STREAMCLOUD_PASSWORD: password, STREAMCLOUD_PORT: String(port)}
+    const env = {
+        ...process.env,
+        STREAMCLOUD_USERNAME: username,
+        STREAMCLOUD_PASSWORD: password,
+        STREAMCLOUD_COOKIE_SECURE: 'true',
+        STREAMCLOUD_PORT: String(port),
+    }
     const child = spawn(process.execPath, [server], {env, stdio: ['ignore', 'pipe', 'inherit']})
     t.after(() => child.kill())
     await Promise.race([
@@ -33,29 +38,86 @@ test('site credentials protect the HTML, bundled assets and Xbox RPC', {timeout:
     ])
 
     const root = 'http://127.0.0.1:' + port
-    const get = (route, authorization) => fetch(root + route, {redirect:'manual', headers:authorization ? {authorization} : {}})
-    const denied = await get('/home/')
-    assert.equal(denied.status, 401)
-    assert.match(denied.headers.get('www-authenticate'), /^Basic realm="StreamCloud"/)
-    assert.match(denied.headers.get('cache-control'), /no-store/)
-    assert.equal((await get('/home/', 'Basic ' + Buffer.from(username + ':mistyped').toString('base64'))).status, 401)
+    const get = (route, cookie) => fetch(root + route, {
+        redirect:'manual',
+        headers:{...cookie && {cookie}, ...(route === '/home/' && {accept:'text/html'})},
+    })
+    const login = (user, pass, origin = root) => fetch(root + '/login', {
+        method:'POST',
+        redirect:'manual',
+        headers:{
+            'Content-Type':'application/x-www-form-urlencoded',
+            ...origin && {origin},
+        },
+        body:new URLSearchParams({username:user, password:pass}),
+    })
+    const loginPage = await get('/home/')
+    assert.equal(loginPage.status, 200)
+    assert.match(loginPage.headers.get('content-security-policy'), /form-action 'self'/)
+    assert.match(loginPage.headers.get('cache-control'), /no-store/)
+    assert.match(await loginPage.text(), /Sign in to this private StreamCloud server/)
+    assert.equal(loginPage.headers.get('www-authenticate'), null)
 
-    const home = await get('/', auth)
+    const assetDenied = await get('/images/streamcloud.svg')
+    assert.equal(assetDenied.status, 401)
+    assert.equal((await login(username, 'mistyped')).status, 401)
+    assert.equal((await login(username, 'mistyped')).headers.get('set-cookie'), null)
+    assert.equal((await login(username, password, 'https://other.example')).status, 403)
+
+    const signedIn = await login(username, password)
+    assert.equal(signedIn.status, 303)
+    assert.equal(signedIn.headers.get('location'), '/home/')
+    const setCookie = signedIn.headers.get('set-cookie')
+    assert.match(setCookie, /^streamcloud_session=[A-Za-z0-9_-]{43};/)
+    assert.match(setCookie, /HttpOnly/)
+    assert.match(setCookie, /SameSite=Strict/)
+    assert.match(setCookie, /Secure/)
+    assert.match(setCookie, /Max-Age=43200/)
+    const cookie = setCookie.split(';', 1)[0]
+
+    const home = await get('/', cookie)
     assert.equal(home.status, 302)
     assert.equal(home.headers.get('location'), '/home/')
-    const page = await get('/home/', auth)
+    const page = await get('/home/', cookie)
     assert.equal(page.status, 200)
     assert.match(await page.text(), /StreamCloud/)
-    assert.equal((await get('/images/streamcloud.svg')).status, 401)
-    assert.equal((await get('/images/streamcloud.svg', auth)).status, 200)
+    assert.equal((await get('/images/streamcloud.svg', cookie)).status, 200)
 
-    const rpc = authorization => fetch(root + '/trpc/ping', {
+    const rpc = cookie => fetch(root + '/trpc/ping', {
         method:'POST',
-        headers:{'Content-Type':'application/json', ...authorization && {authorization}},
+        headers:{'Content-Type':'application/json', ...cookie && {cookie}},
         body:'null',
     })
-    assert.equal((await rpc()).status, 401)
-    const ping = await rpc(auth)
+    const deniedRpc = await rpc()
+    assert.equal(deniedRpc.status, 401)
+    assert.equal(deniedRpc.headers.get('www-authenticate'), null)
+    const ping = await rpc(cookie)
     assert.equal(ping.status, 200)
     assert.equal((await ping.json()).result.data, 'pong')
+
+    const logoutPage = await get('/logout', cookie)
+    assert.equal(logoutPage.status, 200)
+    assert.match(await logoutPage.text(), /Sign out of StreamCloud/)
+    assert.equal((await fetch(root + '/logout', {
+        method:'POST',
+        headers:{cookie, origin:'https://other.example'},
+    })).status, 403)
+    const signedOut = await fetch(root + '/logout', {
+        method:'POST',
+        redirect:'manual',
+        headers:{cookie, origin:root},
+    })
+    assert.equal(signedOut.status, 303)
+    assert.equal(signedOut.headers.get('location'), '/login')
+    assert.match(signedOut.headers.get('set-cookie'), /Max-Age=0/)
+    const loggedOut = await get('/home/', cookie)
+    assert.equal(loggedOut.status, 200)
+    assert.match(await loggedOut.text(), /Sign in to this private StreamCloud server/)
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+        assert.equal((await login(username, 'mistyped-again')).status, 401)
+    }
+    const rateLimited = await login(username, 'mistyped-again')
+    assert.equal(rateLimited.status, 429)
+    assert.match(rateLimited.headers.get('retry-after'), /^\d+$/)
 })

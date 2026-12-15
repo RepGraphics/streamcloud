@@ -30,7 +30,9 @@ interface AuthContextType {
   accountSaved: boolean;
   desktop: boolean;
   canSaveAccounts: boolean;
-  logout: () => void;
+  logout: (clearSaved?: boolean) => Promise<void>;
+  retrySavedAndroidSignIn: () => void;
+  savedAndroidSignIn: boolean;
   getWebToken: () => { uhs: string; token: string };
   getxHomeToken: () => { market: string; language: string; token: string };
   getxCloudToken: () => { market: string; language: string; token: string };
@@ -40,11 +42,13 @@ interface AuthContextType {
     webToken: RouterOutputs["auth_get_webtoken"] | null;
     streamingTokens: RouterOutputs["auth_get_streamingtokens"] | null;
   };
+  persistenceError: string | null;
   isAuthenticated: boolean;
   isAuthenticating: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const androidRestoreTimeoutMs = 10_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPCClient();
@@ -68,6 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recentAccountId,setRecentAccountId]=useState<string|null>(null);
   const [activeAccount,setActiveAccount]=useState<XboxAccount|null>(null);
   const [accountSaved,setAccountSaved]=useState(false);
+  const [persistenceError,setPersistenceError]=useState<string|null>(null);
+  const [savedAndroidSignIn,setSavedAndroidSignIn]=useState(false);
+  const [restoreAttempt,setRestoreAttempt]=useState(0);
   const [libraryCollections,setLibraryCollections]=useState(emptyLibraryCollections);
   const [librarySaveFailed,setLibrarySaveFailed]=useState(false);
   const currentLibrary=useRef(libraryCollections);
@@ -81,8 +88,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearLegacyUserToken(()=>window.localStorage);
     const native=window.greenlightDesktop;
     let current=true;
+    const restoreController=new AbortController();
+    let restoreTimeout:ReturnType<typeof setTimeout>|undefined;
     setDesktop(Boolean(native));
-    if (native) {
+    if (process.env.NEXT_PUBLIC_BUILD_TARGET === 'android') {
+      void (async () => {
+        try {
+          const {readAndroidRefreshToken,saveAndroidRefreshToken}=await import('../utils/android-auth');
+          const refreshToken=await readAndroidRefreshToken();
+          if (!current || !refreshToken) return;
+          setSavedAndroidSignIn(true);
+          restoreTimeout=setTimeout(()=>restoreController.abort(),androidRestoreTimeoutMs);
+          const refreshed=await trpc.auth_msal_refresh.query({
+            token_type:'Bearer',scope:'xboxlive.signin openid profile offline_access',
+            expires_in:0,ext_expires_in:0,access_token:'',refresh_token:refreshToken,id_token:'',
+          },{signal:restoreController.signal});
+          if (!current) return;
+          const userToken:RouterOutputs["auth_msal_verify"]={
+            token_type:refreshed.data.token_type,
+            scope:refreshed.data.scope,
+            expires_in:refreshed.data.expires_in,
+            ext_expires_in:refreshed.data.ext_expires_in??refreshed.data.expires_in,
+            access_token:refreshed.data.access_token,
+            refresh_token:refreshed.data.refresh_token,
+            id_token:refreshed.data.id_token??'',
+          };
+          const [webToken,streamingTokens]=await Promise.all([
+            trpc.auth_get_webtoken.query(userToken,{signal:restoreController.signal}),
+            trpc.auth_get_streamingtokens.query(userToken,{signal:restoreController.signal}),
+          ]);
+          if (!current) return;
+          try {
+            await saveAndroidRefreshToken(userToken.refresh_token);
+            if (current) {
+              setSavedAndroidSignIn(true);
+              setPersistenceError(null);
+            }
+          } catch {
+            if (current) setPersistenceError('Couldn’t update your encrypted Xbox sign-in. You may need to sign in again after closing the app.');
+          }
+          if (!current) return;
+          setAuthState({userToken,webToken,streamingTokens});
+          setIsAuthenticated(true);
+        } catch {
+          if (current) setPersistenceError('Couldn’t restore your saved Xbox sign-in. Check your connection; the encrypted sign-in is still saved on this device.');
+        } finally {
+          if (restoreTimeout!==undefined) clearTimeout(restoreTimeout);
+          if (current) setIsAuthenticating(false);
+        }
+      })();
+    } else if (native) {
       void native.accounts.cancel().then(()=>native.accounts.list()).then(result=>{
         if(current){
           setSavedAccounts(result.accounts);
@@ -91,8 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }).catch(()=>{}).finally(()=>{if(current)setIsAuthenticating(false)});
     } else setIsAuthenticating(false);
-    return () => { current=false; attempts.current.cancel(); active.current=null; };
-  }, []);
+    return () => { current=false; restoreController.abort(); if(restoreTimeout!==undefined)clearTimeout(restoreTimeout); attempts.current.cancel(); active.current=null; };
+  }, [restoreAttempt]);
 
   const syncSavedAccounts=async (isCurrent:()=>boolean)=>{
     const native=window.greenlightDesktop;
@@ -173,6 +228,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         trpc.auth_get_streamingtokens.query(userToken,{signal:attempt.signal}),
       ]);
       if(!attempt.current())return false;
+      if(process.env.NEXT_PUBLIC_BUILD_TARGET==='android'){
+        try {
+          const {saveAndroidRefreshToken}=await import('../utils/android-auth');
+          await saveAndroidRefreshToken(userToken.refresh_token);
+          setSavedAndroidSignIn(true);
+          setPersistenceError(null);
+        } catch {
+          setSavedAndroidSignIn(false);
+          setPersistenceError('Couldn’t save your Xbox sign-in securely. You can play now, but will need to sign in again after closing the app.');
+        }
+      }
       resetLibrary();
       setSetupPresets(emptyWebSetupPresets());
       setAuthState({userToken,webToken,streamingTokens});
@@ -200,7 +266,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await syncSavedAccounts(attempt.current);
   };
 
-  const logout = () => {
+  const logout = async (clearSaved=true) => {
+    if(process.env.NEXT_PUBLIC_BUILD_TARGET==='android'&&clearSaved){
+      try {
+        const {clearAndroidRefreshToken}=await import('../utils/android-auth');
+        await clearAndroidRefreshToken();
+        setSavedAndroidSignIn(false);
+        setPersistenceError(null);
+      } catch {
+        setSavedAndroidSignIn(true);
+        setPersistenceError('Couldn’t remove the encrypted Xbox sign-in. It may be restored the next time you open StreamCloud.');
+      }
+    } else setPersistenceError(null);
     clearLatestStreamFailure();
     attempts.current.cancel();
     active.current=null;
@@ -225,6 +302,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     )?.toLowerCase() || `${primaryLang}-us`;
 
     return regionalVariant
+  }
+
+  const retrySavedAndroidSignIn=()=>{
+    if(process.env.NEXT_PUBLIC_BUILD_TARGET!=='android'||!savedAndroidSignIn||isAuthenticating)return;
+    setPersistenceError(null);
+    setIsAuthenticating(true);
+    setRestoreAttempt(value=>value+1);
   }
 
   const getWebToken = () => {
@@ -277,7 +361,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         desktop,
         canSaveAccounts,
         logout,
+        retrySavedAndroidSignIn,
+        savedAndroidSignIn,
         authState,
+        persistenceError,
         isAuthenticated,
         isAuthenticating,
         getWebToken,

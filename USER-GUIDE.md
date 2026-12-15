@@ -92,11 +92,30 @@ Some features depend on Xbox service capabilities and platform support. Requeste
 
 Open a successful workflow run and download the artifact for your platform. GitHub may require you to sign in. Extract the artifact archive before launching the installer.
 
-| Platform | Package |
+| Platform | Packages currently produced |
 | --- | --- |
-| Windows | NSIS installer (.exe) or ZIP |
-| Linux | AppImage or Debian package (.deb) |
-| macOS | Universal DMG |
+| Windows x64 | NSIS installer (.exe) or ZIP |
+| Linux x86_64 | AppImage or Debian package (.deb) |
+| macOS | Classic universal DMG; V3 Apple silicon DMG |
+| Android | Standalone V3 APK |
+| Web | Self-host archive for a Node.js 24 server |
+
+Not every release contains every package. Check that release's assets and notes for the exact build and architecture.
+
+### Install by platform
+
+- **Windows:** Run the downloaded `.exe` installer, or extract the ZIP and launch `StreamCloud.exe`.
+- **Debian or Ubuntu (x86_64):** Install the downloaded package from a terminal with `sudo apt install ./<downloaded-file>.deb`.
+- **Other supported x86_64 Linux distributions:** Make the AppImage executable and launch it:
+
+  ```sh
+  chmod +x ./<downloaded-file>.AppImage
+  ./<downloaded-file>.AppImage
+  ```
+
+- **macOS:** Open the DMG and drag StreamCloud into Applications. Classic's universal DMG supports Intel and Apple silicon Macs; the current V3 DMG is for Apple silicon.
+- **Android:** Install the standalone APK on Android 8.0 or later with an up-to-date Android System WebView. If prompted, allow APK installation for the browser or file manager that opened it. V3 alpha.1 is debug-signed; alpha.2 uses the maintained release key. Moving from alpha.1 requires exporting settings, uninstalling the old APK, installing alpha.2 and signing in again. Later versions using the same release key can update in place.
+- **Self-hosted web:** Extract the archive on a host with Node.js 24, configure `STREAMCLOUD_USERNAME` and `STREAMCLOUD_PASSWORD`, then run `node server.cjs`. Set `STREAMCLOUD_COOKIE_SECURE=true` behind an HTTPS proxy. Follow [Self-host StreamCloud V3](packages/pages/SELF-HOSTING.md) for private-network setup.
 
 Maintainers can manually run the installer workflow with **draft_release** enabled to prepare an unpublished development prerelease containing all three platform artifacts, SHA-256 checksums and recent commit notes. Review the draft before publishing.
 
@@ -151,7 +170,7 @@ Enable Instant replay in the streaming toolbar to keep recent standalone WebM se
 
 ## Troubleshooting
 
-- **Black screen or frozen stream:** compare Classic and V3 with the same console and quality settings. V3 has media and statistics stall detection and an optional persistent auto-reconnect setting. A recurring failure should still be reported.
+- **Black screen or frozen stream:** compare Classic and V3 with the same console and quality settings. V3 has media and statistics stall detection and retries Remote Play once by default after interrupted playback. A recurring failure should still be reported.
 - **Console controller stops responding:** enable console-connected controller mode before starting Classic or V3 and reconnect the stream.
 - **WebGPU or capture problems:** use standard video rendering. Screenshot, picture-in-picture and recording support depends on the platform.
 - **Handheld controls:** enable the handheld layout in settings and configure the device's controller mapping as needed.

@@ -6,6 +6,14 @@ Changes on `main-v2` are development changes, not a new numbered release. See [c
 
 ### Added
 
+- A branded self-host login with short-lived server-side sessions, same-origin sign-in and sign-out, and rate-limited password attempts.
+
+- Keystore-encrypted Android refresh-token persistence, with sign-in restoration and an explicit retry path.
+
+- Bounded retries for transient Xbox stream-provisioning failures and default one-time Remote Play recovery after interruption.
+
+- Linux x86_64 installation commands and an updated cross-platform package matrix.
+
 - V3 application themes and accent colours, StreamCloud display branding, and configurable keyboard or mouse bindings for the Xbox controller.
 
 - V3 console display names, icons and local images, a customizable Xbox profile backdrop, and expanded Cloud Gaming, Achievements and Friends filters.

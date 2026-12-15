@@ -8,6 +8,7 @@ import xCloudPlayer from './lib/player';
 import { videoStatsFresh, VisibleVideoWatchdog } from './lib/statsfreshness';
 import { StreamConnectionWatchdog } from './lib/connectionwatchdog';
 import { StreamHeartbeat, type KeepaliveDiagnostics } from './lib/heartbeat';
+import { maxProvisioningStatusRetries, provisioningRetryDelay, retryableProvisioningError } from './lib/provisioningretry';
 
 // Proxy inputs
 import Gamepad from './lib/input/gamepad';
@@ -397,14 +398,14 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
                     checkingAuthorization = false;
                     failures = 0;
                     if (active()) timer = setTimeout(poll, 1000);
-                } catch {
+                } catch (cause) {
                     if (!active()) return;
-                    if (handshake || ++failures >= 5) {
+                    if (handshake || !retryableProvisioningError(cause) || ++failures >= maxProvisioningStatusRetries) {
                         fail(handshake ? 'transport' : checkingAuthorization ? 'console-authorization' : 'session-status');
                         return;
                     }
                     checkingAuthorization = false;
-                    timer = setTimeout(poll, 1500);
+                    timer = setTimeout(poll, provisioningRetryDelay(failures));
                 }
             };
             void poll();

@@ -5,12 +5,14 @@ import AuthLoading from '../pages/auth/loading'
 import AccountPicker from './accountpicker'
 
 export default function SignInGate({children}: {children: ReactNode}) {
-    const {isAuthenticated, isAuthenticating, desktop, savedAccounts} = useAuth()
+    const {isAuthenticated, isAuthenticating, desktop, savedAccounts, persistenceError, retrySavedAndroidSignIn, savedAndroidSignIn} = useAuth()
     const [adding, setAdding] = useState(false)
     useEffect(() => {if (isAuthenticated) setAdding(false)}, [isAuthenticated])
-    if (isAuthenticated) return <>{children}</>
+    const notice=persistenceError&&<p className="v3-notice" role="alert">{persistenceError}</p>
+    if (isAuthenticated) return <>{notice}{children}</>
     if (isAuthenticating) return <AuthLoading/>
     const hasAccounts = desktop && savedAccounts.length > 0
-    if (hasAccounts && !adding) return <AccountPicker onAdd={() => setAdding(true)}/>
-    return <AuthHome onBack={hasAccounts ? () => setAdding(false) : undefined}/>
+    if (hasAccounts && !adding) return <>{notice}<AccountPicker onAdd={() => setAdding(true)}/></>
+    return <>{notice}<AuthHome onBack={hasAccounts ? () => setAdding(false) : undefined}
+        onRetrySavedSignIn={savedAndroidSignIn ? retrySavedAndroidSignIn : undefined}/></>
 }

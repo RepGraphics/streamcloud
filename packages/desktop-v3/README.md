@@ -90,7 +90,7 @@ Completed captures, requested replay saves, and local trims can survive ending a
 
 The V3 watchdog monitors video report freshness and decoded-frame progress independently of audio. It uses inbound video bytes when the browser omits decoded-frame counters. Hidden pages and reconnecting transports receive a fresh recovery window. Diagnostics distinguish stale statistics from stalled video.
 
-Enable **Automatically reconnect Remote Play** in **Settings → Streaming** to allow one automatic retry after a session has played video and then loses transport, video, statistics or the Xbox keepalive. Cancel the retry from the error screen or while Xbox is closing the old session. A new attempt starts after Xbox confirms teardown, with captures and diagnostics available on the stream page. Use **Reconnect** to retry Cloud Gaming.
+**Automatically reconnect Remote Play** is enabled by default in **Settings → Streaming**. It allows one automatic retry after a session has played video and then loses transport, video, statistics or the Xbox keepalive. Turn it off to disable automatic retries. Cancel the retry from the error screen or while Xbox is closing the old session. A new attempt starts after Xbox confirms teardown, with captures and diagnostics available on the stream page. Use **Reconnect** to retry Cloud Gaming.
 
 ## Development
 

@@ -57,6 +57,7 @@ public final class MainActivity extends Activity {
     private WebView browser;
     private boolean backDispatchPending;
     private XboxTransport xboxTransport;
+    private AndroidAuthBridge authBridge;
     private FileExport fileExport;
     private ValueCallback<Uri[]> settingsImport;
     private LinearLayout clientControls;
@@ -360,6 +361,7 @@ public final class MainActivity extends Activity {
         final PackagedClient packaged = BuildConfig.STANDALONE ? new PackagedClient(getAssets()) : null;
         if (packaged != null) {
             xboxTransport = new XboxTransport(web);
+            authBridge = new AndroidAuthBridge(web, new AndroidAuthStore(this));
             fileExport = new FileExport(this, web, selectedOrigin);
         }
         web.setWebViewClient(new WebViewClient() {
@@ -676,6 +678,10 @@ public final class MainActivity extends Activity {
             xboxTransport.close();
             xboxTransport = null;
         }
+        if (authBridge != null) {
+            authBridge.close();
+            authBridge = null;
+        }
         if (fileExport != null) {
             fileExport.close();
             fileExport = null;
@@ -704,8 +710,8 @@ public final class MainActivity extends Activity {
         clearingCookies = true;
         if (connectButton != null) connectButton.setEnabled(false);
         WebViewDatabase.getInstance(this).clearHttpAuthUsernamePassword();
-        // Standalone signs in with in-memory tokens. Its separate app ID
-        // isolates its saved streaming preferences from companion WebViews.
+        // Standalone keeps encrypted credentials outside WebView site storage.
+        // Its separate app ID isolates saved streaming preferences from companion WebViews.
         if (!BuildConfig.STANDALONE) WebStorage.getInstance().deleteAllData();
         CookieManager.getInstance().removeAllCookies(removed -> {
             CookieManager.getInstance().flush();

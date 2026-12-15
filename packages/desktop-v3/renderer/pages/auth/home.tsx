@@ -6,7 +6,7 @@ import {useAuth} from '../../contexts/AuthContext'
 
 type SignInState = {phase: 'idle' | 'requesting' | 'failed'} | {phase: 'code'; code: string; url: string}
 
-export default function AuthHome({onBack}: {onBack?: () => void}) {
+export default function AuthHome({onBack,onRetrySavedSignIn}: {onBack?: () => void;onRetrySavedSignIn?:()=>void}) {
     const {startAuth, verifyCode, logout, desktop, canSaveAccounts} = useAuth()
     const [state, setState] = useState<SignInState>({phase: 'idle'})
     const [copyStatus, setCopyStatus] = useState('')
@@ -29,7 +29,7 @@ export default function AuthHome({onBack}: {onBack?: () => void}) {
     }, [state.phase])
 
     const fail=()=>{
-        generation.current++;locked.current=false;clearTimer();logout();setRemaining(0)
+        generation.current++;locked.current=false;clearTimer();void logout(false);setRemaining(0)
         setState({phase:'failed'});setCopyStatus('')
     }
     const start = async () => {
@@ -64,7 +64,7 @@ export default function AuthHome({onBack}: {onBack?: () => void}) {
         locked.current = false
         clearTimer();setRemaining(0)
         restoreFocus.current = true
-        logout()
+        void logout(false)
         setState({phase: 'idle'})
         setCopyStatus('')
     }
@@ -112,6 +112,7 @@ export default function AuthHome({onBack}: {onBack?: () => void}) {
             </> : <>
                 <p>{onBack ? 'Use the Microsoft account for the Xbox profile you want to add.' : 'Use the Microsoft account you use for Xbox.'}</p>
                 {state.phase === 'failed' && <p className="auth-error" role="alert">Sign-in couldn’t finish. Request a new code to try again.</p>}
+                {onRetrySavedSignIn && <button type="button" className="v3-button v3-button-secondary auth-primary" onClick={onRetrySavedSignIn}>Retry saved sign-in</button>}
                 <button ref={primaryButton} type="button" className="v3-button v3-button-primary auth-primary" onClick={() => void start()}>
                     {state.phase === 'failed' ? 'Try again' : 'Sign in with Microsoft'}
                 </button>

@@ -20,7 +20,7 @@ V3 runs on desktop, Android and the web. The standalone Android APK connects dir
   <img src="images/streamcloud-android-signin.png" alt="StreamCloud V3 standalone Android sign-in screen" width="23%" />
 </p>
 
-V3 alpha.1 desktop **My Consoles** with example devices and the standalone Android sign-in screen.
+V3 desktop **My Consoles** with example devices and the standalone Android sign-in screen.
 
 ## Features
 
