@@ -328,7 +328,11 @@ public final class StandaloneInstrumentation extends Instrumentation {
                             && actionButtons?.top >= player?.bottom : dpad?.bottom <= player?.bottom)
                 })()
                 """)), "portrait touch controls overlapped the video or the left stick");
-            tapWebControl(web, ".gl-touch-abxy button[aria-label=\"A\"]");
+            int[] actionButton = webControlPoint(web, ".gl-touch-abxy button[aria-label=\"A\"]");
+            long buttonDown = SystemClock.uptimeMillis();
+            sendTouch(buttonDown, MotionEvent.ACTION_DOWN, actionButton[0], actionButton[1]);
+            SystemClock.sleep(150);
+            sendTouch(buttonDown, MotionEvent.ACTION_UP, actionButton[0], actionButton[1]);
             tapWebControl(web, ".gl-touch-shoulders button[aria-label=\"Left stick click\"]");
             tapWebControl(web, ".gl-touch-shoulders button[aria-label=\"Right stick click\"]");
             int[] stick = webControlPoint(web, ".gl-stick-left");
