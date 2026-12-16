@@ -791,7 +791,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onPictureInPictureModeChanged(boolean inPictureInPictureMode, Configuration newConfig) {
+    @Override public void onPictureInPictureModeChanged(boolean inPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(inPictureInPictureMode, newConfig);
         if (clientControls != null) {
             clientControls.setVisibility(inPictureInPictureMode || fullscreenView != null || display.isImmersive()
