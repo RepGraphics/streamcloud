@@ -645,7 +645,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
         clickControl(web, "nav a", "Friends");
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "the friends fixture did not load");
-        require("2".equals(evaluate(web, "String(document.querySelectorAll('.v3-friend-activity-button').length)")),
+        await(() -> "2".equals(evaluate(web, "String(document.querySelectorAll('.v3-friend-activity-button').length)")),
             "Xbox activity controls were not available on Android");
         clickControl(web, "button", "Activity");
         await(() -> "true".equals(evaluate(web, """
