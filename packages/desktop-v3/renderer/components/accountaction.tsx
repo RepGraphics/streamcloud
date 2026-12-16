@@ -17,9 +17,9 @@ export default function AccountAction({compact = false}: {compact?: boolean}) {
         return () => {if (element?.open) element.close()}
     }, [confirming])
 
-    function finishSignOut() {
+    async function finishSignOut() {
         dialog.current?.close()
-        logout()
+        await logout()
         if ((desktop || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android') && router.pathname !== '/app') void router.replace('/app/')
     }
 
