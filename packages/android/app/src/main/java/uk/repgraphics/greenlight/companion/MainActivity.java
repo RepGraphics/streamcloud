@@ -2,7 +2,9 @@ package uk.repgraphics.greenlight.companion;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PictureInPictureParams;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -20,6 +22,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.util.Rational;
 import android.webkit.CookieManager;
 import android.webkit.HttpAuthHandler;
 import android.webkit.PermissionRequest;
@@ -59,6 +62,7 @@ public final class MainActivity extends Activity {
     private XboxTransport xboxTransport;
     private AndroidAuthBridge authBridge;
     private FileExport fileExport;
+    private PictureInPictureBridge pictureInPictureBridge;
     private ValueCallback<Uri[]> settingsImport;
     private LinearLayout clientControls;
     private final PlaybackDisplay display = new PlaybackDisplay();
@@ -363,6 +367,9 @@ public final class MainActivity extends Activity {
             xboxTransport = new XboxTransport(web);
             authBridge = new AndroidAuthBridge(web, new AndroidAuthStore(this));
             fileExport = new FileExport(this, web, selectedOrigin);
+        }
+        if (PictureInPictureBridge.supported()) {
+            pictureInPictureBridge = new PictureInPictureBridge(this, web, selectedOrigin.webOrigin());
         }
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -686,6 +693,10 @@ public final class MainActivity extends Activity {
             fileExport.close();
             fileExport = null;
         }
+        if (pictureInPictureBridge != null) {
+            pictureInPictureBridge.close();
+            pictureInPictureBridge = null;
+        }
         closeFullscreenView();
         if (display.disconnected()) applyDisplay();
         clientControls = null;
@@ -767,10 +778,35 @@ public final class MainActivity extends Activity {
             if (!"false".equals(result) && hasWindowFocus() && !isFinishing()) confirmDisconnect();
         });
     }
+
+    void enterPictureInPictureFromWeb(WebView requestedBrowser, String allowedOrigin) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || requestedBrowser != browser
+            || isFinishing() || isDestroyed() || origin == null
+            || !allowedOrigin.equals(origin.webOrigin()) || !origin.allows(requestedBrowser.getUrl())
+            || isInPictureInPictureMode()) return;
+        PictureInPictureParams params = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9)).build();
+        if (!enterPictureInPictureMode(params)) {
+            requestedBrowser.evaluateJavascript("window.dispatchEvent(new Event('greenlight:android-pip-error'))", null);
+        }
+    }
+
+    @Override protected void onPictureInPictureModeChanged(boolean inPictureInPictureMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(inPictureInPictureMode, newConfig);
+        if (clientControls != null) {
+            clientControls.setVisibility(inPictureInPictureMode || fullscreenView != null || display.isImmersive()
+                ? View.GONE : View.VISIBLE);
+        }
+        if (browser != null) {
+            browser.evaluateJavascript("window.dispatchEvent(new CustomEvent('greenlight:android-pip',{detail:"
+                + inPictureInPictureMode + "}))", null);
+        }
+    }
+
     @Override protected void onPause() {
         resumed = false;
         denyPendingMicrophone();
-        if (browser != null) browser.onPause();
+        if (browser != null && !isInPictureInPictureMode()) browser.onPause();
         super.onPause();
     }
     @Override protected void onResume() {

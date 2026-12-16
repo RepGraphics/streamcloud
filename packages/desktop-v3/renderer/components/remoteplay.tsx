@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useEffectEvent,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
-import {ArrowLeft, LoaderCircle, Play, RotateCcw, Stethoscope} from 'lucide-react'
+import {ArrowLeft, ExternalLink, LoaderCircle, Play, RotateCcw, Stethoscope} from 'lucide-react'
 import DashboardInput from '../../../desktop/renderer/components/ui/dashboardinput'
 import CaptureControls from './capturecontrols'
 import {WebCaptureSession,webCaptureMedia,type WebCaptureState} from '../utils/webcapture'
@@ -109,6 +109,8 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     const [startupFailure,setStartupFailure]=useState<StartFailureReason>('start-unconfirmed')
     const [defaultsUpdated,setDefaultsUpdated]=useState(false)
     const [setupMessage,setSetupMessage]=useState('')
+    const [streamWindowMessage,setStreamWindowMessage]=useState<{message:string;error:boolean}|null>(null)
+    const [streamWindowSupported,setStreamWindowSupported]=useState(false)
     const savingTarget=useRef(false)
     const [targetPending,setTargetPending]=useState(false)
     const endAction=useRef<EndAction>({destination:'browse'})
@@ -145,10 +147,24 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     const [touch,setTouch]=useState<WebTouchMode>(initial.touch)
     const [keyboard,setKeyboard]=useState(initial.keyboard)
     const [keyboardControls,setKeyboardControls]=useState(initial.keyboardControls??preferences.keyboardControls)
+    useEffect(()=>{
+        const inStreamWindow=new URLSearchParams(window.location.search).has('handoff')
+            &&window.location.pathname.replace(/\/+$/,'')==='/stream-window'
+        if(!inStreamWindow||phase!=='playing')return
+        const warnBeforeClose=(event:BeforeUnloadEvent)=>{
+            event.preventDefault()
+            event.returnValue=''
+        }
+        window.addEventListener('beforeunload',warnBeforeClose)
+        return()=>window.removeEventListener('beforeunload',warnBeforeClose)
+    },[phase])
     const inputOptions=webSessionInputOptions(target.type,consolePaired,multipleControllers,touch,keyboard,keyboardControls)
     const controllerOptions=webControllerOptions(profile,vibration,inputOptions.consoleController)
     const [guide,setGuide]=useState(0)
     const [guideMissing,setGuideMissing]=useState(false)
+    useEffect(()=>{
+        setStreamWindowSupported(process.env.NEXT_PUBLIC_BUILD_TARGET==='web'&&!window.greenlightPictureInPicture)
+    },[])
     const transition=(value:Phase)=>{phaseRef.current=value;if(mounted.current)setPhase(value)}
     const setEndAction=(action:EndAction)=>{
         endAction.current=action
@@ -362,6 +378,57 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         forgetSetup(target.type)
         setSetupMessage('Device defaults applied to this session.')
     }
+    const openStreamWindow=()=>{
+        if(process.env.NEXT_PUBLIC_BUILD_TARGET!=='web'||window.greenlightPictureInPicture){
+            setStreamWindowMessage({message:'Use this device’s picture-in-picture control to keep the stream visible outside the app.',error:true})
+            return
+        }
+        const session=authState
+        if(!session?.userToken?.refresh_token||!session.webToken?.data.Token||!session.streamingTokens?.xHomeToken?.data.gsToken
+            ||(target.type==='cloud'&&!session.streamingTokens.xCloudToken?.data.gsToken)){
+            setStreamWindowMessage({message:'Your Xbox sign-in is unavailable. Sign in again before opening a separate stream window.',error:true})
+            return
+        }
+        const handoff=window.crypto.randomUUID()
+        const url=new URL('/stream-window/',window.location.origin)
+        url.searchParams.set('handoff',handoff)
+        url.searchParams.set('type',target.type)
+        url.searchParams.set('id',target.id)
+        url.searchParams.set('name',target.name)
+        if(target.type==='cloud')url.searchParams.set('entitled',String(target.entitled))
+        let popup:Window|null=null
+        let timeout:ReturnType<typeof setTimeout>|undefined
+        const cleanup=()=>{
+            window.removeEventListener('message',receive)
+            if(timeout!==undefined)clearTimeout(timeout)
+        }
+        const receive=(event:MessageEvent)=>{
+            if(event.origin!==window.location.origin||event.source!==popup||!event.data||typeof event.data!=='object')return
+            const message=event.data as {type?:unknown;handoff?:unknown}
+            if(message.type!=='streamcloud:stream-window-ready'||message.handoff!==handoff)return
+            cleanup()
+            try{
+                popup?.postMessage({type:'streamcloud:stream-window-session',handoff,authState:session},window.location.origin)
+            }catch{
+                setStreamWindowMessage({message:'The browser could not securely share your Xbox sign-in with the new window. Keep this page open and try again.',error:true})
+                return
+            }
+            setStreamWindowMessage({message:'Stream window ready. Start the session there; it will stay active if you leave or close this tab while the stream window remains open.',error:false})
+        }
+        window.addEventListener('message',receive)
+        popup=window.open(url.href,'streamcloud-'+handoff,'popup,width=1200,height=800')
+        if(!popup){
+            cleanup()
+            setStreamWindowMessage({message:'The browser blocked the stream window. Allow pop-ups for StreamCloud and try again.',error:true})
+            return
+        }
+        timeout=setTimeout(()=>{
+            cleanup()
+            if(popup&&!popup.closed)popup.close()
+            setStreamWindowMessage({message:'The separate stream window could not connect securely. Keep this page open and try again.',error:true})
+        },15_000)
+        setStreamWindowMessage({message:'Connecting the separate stream window…',error:false})
+    }
     const saveTargetSetup=async(remove=false)=>{
         if(savingTarget.current)return
         savingTarget.current=true
@@ -430,7 +497,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                         <VideoAppearance value={filters} onChange={setFilters}/>
                         <label className="v3-setting">GPU upscaling <UpscalingSelect value={videoUpscale} onChange={setVideoUpscale}/></label>
                         {upscaleStatus&&<p role="status" className="v3-muted">{upscaleStatus}</p>}
-                        <PictureInPictureControl surface={()=>playerSurface.current}/>
+                        <PictureInPictureControl surface={()=>playerSurface.current} enabled={connected&&videoReady}/>
                         <ScreenWakeControl playing={connected&&videoReady}/>
                         <button type="button" className={button} disabled={targetPending} onClick={()=>void saveTargetSetup()}>Save setup for {targetLabel}</button>
                         <button type="button" className={button} onClick={rememberCurrentSetup}>Remember current setup for this sign-in</button>
@@ -584,10 +651,15 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             {!inputOptions.consoleController&&<ControllerCalibration deadzone={profile.v3_deadzone} onApply={value=>{setProfile(previous=>({...previous,v3_deadzone:value}));setPreset('custom')}}/>}
             <div className="v3-actions">
                 <button type="button" className="v3-button v3-button-primary" onClick={()=>start()}><Play size={17} aria-hidden="true"/> Start {mode}</button>
+                {streamWindowSupported&&<button type="button" className={button} onClick={openStreamWindow}>
+                    <ExternalLink size={17} aria-hidden="true"/> Open in separate window
+                </button>}
                 {checkConsole}
                 <button type="button" className={button} disabled={targetPending} onClick={()=>void saveTargetSetup()}>Save setup for {targetLabel}</button>
                 {savedTarget&&<button type="button" className={button} disabled={targetPending} onClick={()=>void saveTargetSetup(true)}>Clear saved setup</button>}
             </div>
+            {streamWindowMessage&&<p role={streamWindowMessage.error?'alert':'status'}>{streamWindowMessage.message}</p>}
+            {streamWindowSupported&&<p className="v3-muted">Start the stream in its own window, then you can leave the main StreamCloud tab without ending playback.</p>}
             <details className="v3-setup-options">
                 <summary>More setup options</summary>
                 <p className="v3-muted">A saved console or game setup takes priority over sign-in and device defaults. Microphone and mute follow the usual session and device settings.</p>

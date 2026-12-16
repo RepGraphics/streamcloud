@@ -43,6 +43,7 @@ const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 export default function StreamWorkspace({name,mode,status,connectingSince,reconnecting,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
     const [open,setOpen]=useState(false)
     const [showFullscreenBars,setShowFullscreenBars]=useState(false)
+    const [nativePip,setNativePip]=useState(false)
     const [section,setSection]=useState<Section>('Playback')
     const toolsId=useId()
     const workspace=useRef<HTMLDivElement>(null)
@@ -69,6 +70,12 @@ export default function StreamWorkspace({name,mode,status,connectingSince,reconn
         surface?.addEventListener('keydown',onEscape)
         return()=>surface?.removeEventListener('keydown',onEscape)
     },[open,close])
+    useEffect(()=>{
+        if(!android&&!window.greenlightPictureInPicture)return
+        const change=(event:Event)=>setNativePip((event as CustomEvent<boolean>).detail===true)
+        window.addEventListener('greenlight:android-pip',change)
+        return()=>window.removeEventListener('greenlight:android-pip',change)
+    },[])
     useEffect(() => {
         const buttons: Partial<Record<StreamAction, RefObject<HTMLButtonElement | null>>> = {
             controls: toolsButton, mute: muteButton, fullscreen: fullscreenButton, screenshot: screenshotButton,
@@ -91,7 +98,7 @@ export default function StreamWorkspace({name,mode,status,connectingSince,reconn
         const androidFullscreen=android&&fullscreen.active
         const compact=androidFullscreen&&!showFullscreenBars&&!open
         const toolbarLabel=compact?'Show playback toolbar':'Hide playback toolbar'
-        return <div className="v3-playback" data-compact={compact||undefined} ref={workspace}>
+        return <div className="v3-playback" data-compact={compact||undefined} data-native-pip={nativePip||undefined} ref={workspace}>
         <header className="v3-playback-bar v3-playback-header">
             <div className="v3-playback-identity">
                 <span className="v3-playback-icon"><Gamepad2 size={21} aria-hidden="true"/></span>

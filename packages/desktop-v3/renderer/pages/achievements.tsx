@@ -148,7 +148,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
                 const max = game.maxGamerscore
                 const score = game.currentGamerscore
                 return <li key={game.titleId}>
-                    <Link className="v3-achievement-tile v3-panel" href={{pathname: '/achievements/', query: {title: game.titleId}}} shallow>
+                    <Link className="v3-achievement-tile v3-achievement-game-tile v3-panel" href={{pathname: '/achievements/', query: {title: game.titleId}}} shallow>
                         <span className="v3-achievement-icon" aria-hidden="true"><GameArt sources={images} revision={artwork.dataUpdatedAt}/></span>
                         <div className="v3-achievement-copy">
                             <h2>{game.name}</h2>
@@ -232,7 +232,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
         {query.data && items.length > 0 && (term || filter !== 'all') && <p role="status" className="v3-browse-count">{visible.length} of {items.length} achievements{query.hasNextPage ? ' loaded so far' : ''}</p>}
         {query.data && visible.length === 0 && (!query.hasNextPage || query.isFetchNextPageError) && <p className="v3-notice">No matching achievements in the retrieved history.</p>}
         <ul className="v3-achievement-grid">
-            {visible.map(item => <li className="v3-achievement-tile v3-panel" key={item.id}>
+            {visible.map(item => <li className="v3-achievement-tile v3-achievement-unlock-tile v3-panel" key={item.id}>
                 <span className="v3-achievement-icon" aria-hidden="true">{item.unlocked ? <Trophy size={22}/> : <LockKeyhole size={22}/>}</span>
                 <div className="v3-achievement-copy">
                     <h2>{item.name}</h2>

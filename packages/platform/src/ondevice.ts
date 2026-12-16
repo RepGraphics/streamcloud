@@ -25,6 +25,7 @@ export function createOnDeviceRouter(request: typeof fetch) {
     }
     const getConsolesList = (token: WebToken, signal?: AbortSignal) => xboxGet(
         management + '/lists/devices?queryCurrentDevice=false&includeStorageDevices=true', token, '4', managementHeaders, signal)
+    const pendingPowerOff = new Set<string>()
 
     return createPlatformRouter({
         request,
@@ -57,6 +58,36 @@ export function createOnDeviceRouter(request: typeof fetch) {
                 await response.body?.cancel().catch(() => {})
                 if (!response.ok) throw Error('Xbox rejected the wake request')
                 return 'sent'
+            },
+            async powerOffConsole(token, id, signal) {
+                const key = token.uhs + ':' + id
+                if (pendingPowerOff.has(key)) throw Error('Xbox power request already pending')
+                pendingPowerOff.add(key)
+                try {
+                    const {data} = await getConsolesList(token, signal)
+                    const consoles = (data as {result?: unknown} | null)?.result
+                    if (!Array.isArray(consoles)) throw Error('Xbox console list is unavailable')
+                    const target = consoles.find(console => console?.id === id)
+                    if (target?.remoteManagementEnabled !== true) return 'unavailable'
+                    if (typeof target.powerState === 'string' && target.powerState.trim().toLowerCase() === 'off') return 'already-off'
+
+                    const response = await request(management + '/commands', {
+                        method: 'POST', redirect: 'error', cache: 'no-store', signal: deadline(signal),
+                        headers: {
+                            ...managementHeaders, 'x-xbl-contract-version': '4', 'Content-Type': 'application/json',
+                            'Accept-Language': 'en-US', Accept: 'application/json', Authorization: authorization(token),
+                        },
+                        body: JSON.stringify({
+                            destination: 'Xbox', type: 'Power', command: 'TurnOff', sessionId: crypto.randomUUID(),
+                            sourceId: 'com.microsoft.smartglass', parameters: [], linkedXboxId: id,
+                        }),
+                    })
+                    await response.body?.cancel().catch(() => {})
+                    if (!response.ok) throw Error('Xbox rejected the power-off request')
+                    return 'sent'
+                } finally {
+                    pendingPowerOff.delete(key)
+                }
             },
         },
     })

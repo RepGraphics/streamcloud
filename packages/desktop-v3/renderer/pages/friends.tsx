@@ -39,6 +39,9 @@ export default function FriendsPage() {
         if (sort === 'xbox' && a.online !== b.online) return Number(b.online)-Number(a.online)
         return (sort === 'reverse' ? -1 : 1) * a.name.localeCompare(b.name)
     })
+    const onlineCount = friends.data?.filter(person => person.online).length ?? 0
+    const favoriteCount = friends.data?.filter(person => person.favorite).length ?? 0
+    const onlinePreview = visible.filter(person => person.online).slice(0, 6)
     const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
     const expandedFriend = expandedActivity?.account === uhs
         ? visible.find(person => person.id === expandedActivity.friend) : undefined
@@ -49,8 +52,16 @@ export default function FriendsPage() {
             <div><h1>Friends</h1><p>See who’s online on Xbox.</p></div>
             <button className="v3-button v3-button-secondary" type="button" disabled={friends.isFetching || !signedIn} onClick={() => {void friends.refetch();void profile.refetch()}}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
         </header>
-        {account && <section className="v3-panel v3-profile v3-section-spacing" aria-label="Your Xbox profile">
-            <Avatar name={account.name} image={account.avatar}/><div><h2>{account.name}</h2>{account.gamerscore!==undefined&&<p>{account.gamerscore.toLocaleString()} Gamerscore</p>}</div>
+        {account && <section className="v3-friends-overview v3-section-spacing" aria-label="Your Xbox friends overview">
+            <div className="v3-friends-overview-account">
+                <Avatar name={account.name} image={account.avatar}/>
+                <div><p>Xbox account</p><h2>{account.name}</h2>{account.gamerscore!==undefined&&<small>{account.gamerscore.toLocaleString()} Gamerscore</small>}</div>
+            </div>
+            <dl>
+                <div><dt>Friends</dt><dd>{friends.isSuccess ? friends.data.length.toLocaleString() : '—'}</dd></div>
+                <div><dt>Online</dt><dd>{friends.isSuccess ? onlineCount.toLocaleString() : '—'}</dd></div>
+                <div><dt>Favourites</dt><dd>{friends.isSuccess ? favoriteCount.toLocaleString() : '—'}</dd></div>
+            </dl>
         </section>}
         <div className="v3-filters v3-section-spacing v3-browse-filters">
             <label className="v3-search"><Search size={17} aria-hidden="true"/><input className="v3-field" type="search" maxLength={100} placeholder="Search friends" aria-label="Search friends" value={search} onChange={event=>setSearch(event.target.value)}/></label>
@@ -78,13 +89,21 @@ export default function FriendsPage() {
         {!storageAvailable && <p className="v3-notice" role="status">Device storage is unavailable. Friends preferences apply until this window closes.</p>}
         {signedIn && friends.isPending && <p role="status">Loading Xbox friends…</p>}
         {(!signedIn || friends.isError) && <p className="v3-notice v3-section-spacing" role="alert">Couldn’t load Xbox friends. {signedIn ? 'Refresh to try again.' : 'Sign in again.'}</p>}
+        {friends.isSuccess && onlinePreview.length > 0 && <section className="v3-online-friends v3-section-spacing" aria-labelledby="v3-online-friends-title">
+            <header><div><h2 id="v3-online-friends-title">Online now</h2><p>Friends available on Xbox</p></div><span>{onlineCount} online</span></header>
+            <ul>{onlinePreview.map(person=><li key={person.id}>
+                <Avatar name={person.name} image={person.image} lazy/>
+                <div><strong title={person.name}>{person.name}</strong><small title={person.status || 'Online'}>{person.status || 'Online'}</small></div>
+                <span className="v3-friends-online-dot" aria-label="Online"/>
+            </li>)}</ul>
+        </section>}
         {friends.isSuccess && <p className="v3-browse-count" role="status">{visible.length} of {friends.data.length} friends</p>}
         {friends.isSuccess && visible.length === 0 && <section className="v3-panel v3-empty v3-section-spacing"><Users size={30} aria-hidden="true"/><h2>{searchTerm || filter!=='all' ? 'No matching friends' : 'No friends to show'}</h2></section>}
-        {visible.length > 0 && <ul className="v3-panel v3-people v3-section-spacing" aria-label="Xbox friends">
+        {visible.length > 0 && <ul className="v3-people v3-friend-grid v3-section-spacing" aria-label="Xbox friends">
             {visible.map((person, index) => <Fragment key={person.id}>
                 {groupFavorites && person.favorite && (index === 0 || !visible[index - 1].favorite) && <li className="v3-people-group-heading" key="favorites-heading"><h2>Favourites</h2><span>{visible.filter(friend => friend.favorite).length}</span></li>}
                 {groupFavorites && !person.favorite && (index === 0 || visible[index - 1].favorite) && <li className="v3-people-group-heading" key="friends-heading"><h2>Other friends</h2><span>{visible.filter(friend => !friend.favorite).length}</span></li>}
-                <li key={person.id}>
+                <li key={person.id} data-online={person.online} data-favorite={person.favorite}>
                 <Avatar name={person.name} image={person.image} lazy/>
                 <div><strong>{person.name}{person.favorite&&<Star size={13} aria-label="Favourite" className="v3-friend-star"/>}</strong><p className="v3-friend-presence" data-online={person.online}>{person.status || (person.online ? 'Online' : 'Offline')}</p></div>
                 <div className="v3-friend-actions">

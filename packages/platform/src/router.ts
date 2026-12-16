@@ -31,6 +31,7 @@ interface PlatformServices<DeviceCode, UserToken, RefreshedToken, StreamingToken
     smartglass: {
         getConsolesList(token: WebToken, signal?: AbortSignal): Promise<Consoles>;
         wakeConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-on' | 'unavailable'>;
+        powerOffConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-off' | 'unavailable'>;
     };
     request?: typeof fetch;
 }
@@ -128,6 +129,13 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
         })).mutation(({input, signal}) => {
             if (!smartglass.wakeConsole) throw new TRPCError({code:'METHOD_NOT_SUPPORTED',message:'Xbox wake is unavailable here.'})
             return smartglass.wakeConsole(input.token,input.id,signal)
+        }),
+        smartglass_power_off_console: publicProcedure.input(z.object({
+            token: xboxAccountToken,
+            id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
+        })).mutation(({input, signal}) => {
+            if (!smartglass.powerOffConsole) throw new TRPCError({code:'METHOD_NOT_SUPPORTED',message:'Xbox power off is unavailable here.'})
+            return smartglass.powerOffConsole(input.token,input.id,signal)
         }),
 
         gamepass_get_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getTitles(input)),

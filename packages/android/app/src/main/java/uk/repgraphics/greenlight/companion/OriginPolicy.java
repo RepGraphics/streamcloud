@@ -27,6 +27,7 @@ public final class OriginPolicy {
     }
 
     public String home() { return "https://" + host + "/"; }
+    public String webOrigin() { return "https://" + host; }
 
     public boolean allows(String value) {
         URI uri = uri(value);

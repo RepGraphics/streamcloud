@@ -137,6 +137,38 @@ describe('On-device Xbox RPC', () => {
         assert.equal(commands, 1)
     })
 
+    it('powers off only a discovered Xbox with remote management enabled and skips an already-off Xbox', async () => {
+        let commands = 0
+        const caller = createOnDeviceRouter(async (input, init) => {
+            const request = new Request(input, init)
+            assert.equal(request.headers.get('authorization'), 'XBL3.0 x=42;fixture-token')
+            assert.equal(request.headers.get('skillplatform'), 'RemoteManagement')
+            if (request.url.startsWith('https://xccs.xboxlive.com/lists/devices?')) {
+                return Response.json({result: [
+                    {id: 'on', remoteManagementEnabled: true, powerState: 'On'},
+                    {id: 'off', remoteManagementEnabled: true, powerState: 'Off'},
+                    {id: 'disabled', remoteManagementEnabled: false, powerState: 'On'},
+                ]})
+            }
+            assert.equal(request.url, 'https://xccs.xboxlive.com/commands')
+            assert.equal(request.method, 'POST')
+            const {sessionId, ...command} = await request.json()
+            assert.match(sessionId, /^[0-9a-f-]{36}$/)
+            assert.deepEqual(command, {
+                destination: 'Xbox', type: 'Power', command: 'TurnOff', sourceId: 'com.microsoft.smartglass',
+                parameters: [], linkedXboxId: 'on',
+            })
+            commands++
+            return new Response(null, {status: 202})
+        }).createCaller({})
+        const token = {uhs: '42', token: 'fixture-token'}
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'on'}), 'sent')
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'off'}), 'already-off')
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'disabled'}), 'unavailable')
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'missing'}), 'unavailable')
+        assert.equal(commands, 1)
+    })
+
     it('cancels local device-code polling when the renderer aborts the RPC', async () => {
         let calls = 0
         const router = createOnDeviceRouter(async () => {

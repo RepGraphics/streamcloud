@@ -31,8 +31,13 @@ export default function ConsolesPage(){
     const [editing,setEditing]=useState<ConsoleSummary|null>(null)
     const [selected,setSelected]=useState<ConsoleSummary|null>(null)
     const [checking,setChecking]=useState<ConsoleSummary|null>(null)
+    const [powerOffTarget,setPowerOffTarget]=useState<ConsoleSummary|null>(null)
+    const [poweringOff,setPoweringOff]=useState(false)
+    const [powerFeedback,setPowerFeedback]=useState<{message:string;error:boolean}|null>(null)
     const attempts=useRef(new AuthAttempt())
     const locked=useRef(false)
+    const powerOffDialog=useRef<HTMLDialogElement|null>(null)
+    const powerOffPending=useRef(false)
     const pinFocus=useRef<HTMLButtonElement|null>(null)
     const pinFilter=useRef<HTMLButtonElement>(null)
     const consoleSearch=useRef<HTMLInputElement>(null)
@@ -61,6 +66,7 @@ export default function ConsolesPage(){
     },[client,isAuthenticated,uhs,token])
     useEffect(()=>{
         setItems([]);setFailed(false);setEditing(null);setSelected(null);setChecking(null)
+        setPowerOffTarget(null);setPowerFeedback(null)
         if(isAuthenticated&&token&&uhs)void load()
         else setLoading(false)
         return()=>{attempts.current.cancel();locked.current=false}
@@ -72,6 +78,11 @@ export default function ConsolesPage(){
         if(button.isConnected)button.focus()
         else pinFilter.current?.focus()
     },[preferences.consolePins])
+    useEffect(()=>{
+        const dialog=powerOffDialog.current
+        if(powerOffTarget)dialog?.showModal()
+        return()=>{if(dialog?.open)dialog.close()}
+    },[powerOffTarget])
 
     const togglePin=(id:string,button:HTMLButtonElement)=>{
         if(!preferencesReady)return
@@ -102,6 +113,30 @@ export default function ConsolesPage(){
         })
     }
     const openCheck=(target:ConsoleSummary)=>{setChecking(target);void load()}
+    const requestPowerOff=async()=>{
+        const target=powerOffTarget
+        if(!target||!token||!uhs||powerOffPending.current)return
+        powerOffPending.current=true
+        setPoweringOff(true)
+        setPowerFeedback(null)
+        try{
+            const result=await client.smartglass_power_off_console.mutate({token:{uhs,token},id:target.id})
+            if(result==='sent'){
+                setPowerFeedback({message:'Power-off request sent to '+target.name+'.',error:false})
+                powerOffDialog.current?.close()
+            }else if(result==='already-off'){
+                setPowerFeedback({message:target.name+' is already off.',error:false})
+                powerOffDialog.current?.close()
+            }else{
+                setPowerFeedback({message:target.name+' is unavailable for remote management. Refresh the console list and try again.',error:true})
+            }
+        }catch{
+            setPowerFeedback({message:'Xbox could not accept the power-off request. Check the console connection and try again.',error:true})
+        }finally{
+            powerOffPending.current=false
+            setPoweringOff(false)
+        }
+    }
     const nativeWake=desktop?window.greenlightDesktop?.consoles?.wake:undefined
     const wakeConsole=nativeWake??(process.env.NEXT_PUBLIC_BUILD_TARGET==='android'&&uhs&&token
         ? (id:string,signal?:AbortSignal)=>client.smartglass_wake_console.mutate({token:{uhs,token},id},{signal})
@@ -153,6 +188,7 @@ export default function ConsolesPage(){
         </div>
         <section aria-busy={loading} aria-label="Xbox consoles" className="v3-section-spacing">
             {!storageAvailable&&<p className="v3-notice" role="status">Preference storage is unavailable. Changes apply until this window closes.</p>}
+            {powerFeedback&&<p className="v3-notice" role={powerFeedback.error?'alert':'status'}>{powerFeedback.message}</p>}
             {loading&&<p role="status">{items.length?'Refreshing consoles…':'Loading consoles…'}</p>}
             {(!token||!uhs)&&<p className="v3-notice" role="alert">Xbox account authorization is unavailable. Sign in again.</p>}
             {token&&uhs&&(!authorized||!region)&&<p className="v3-notice" role="status">{authorized?'Xbox returned no usable streaming region. Reopen your Xbox account to refresh it.':'Remote Play authorization is unavailable. Reopen your Xbox account to refresh it.'}</p>}
@@ -186,6 +222,9 @@ export default function ConsolesPage(){
                                 <button type="button" disabled={!ready||!canStart} className="v3-button v3-button-primary" onClick={()=>setSelected(item)}>Remote Play <ArrowRight size={16} aria-hidden="true"/></button>
                                 <button type="button" className="v3-button v3-button-secondary" aria-label={'Check Remote Play for '+item.name} onClick={()=>openCheck(item)}><Stethoscope size={16} aria-hidden="true"/> Check Remote Play</button>
                                 <button type="button" disabled={!preferencesReady} className="v3-button v3-button-secondary" aria-label={'Personalize '+item.name} onClick={()=>setEditing({...item,name:item.originalName})}><Palette size={16} aria-hidden="true"/> Personalize</button>
+                                {item.remoteManagementEnabled===true&&['on','connectedstandby'].includes(item.powerState.trim().toLowerCase())&&
+                                    <button type="button" className="v3-button v3-button-secondary" aria-label={'Power off '+item.name}
+                                        onClick={()=>{setPowerFeedback(null);setPowerOffTarget(item)}}><Power size={16} aria-hidden="true"/> Power off</button>}
                             </div>
                         </div>
                     </article>
@@ -199,5 +238,20 @@ export default function ConsolesPage(){
             onSave={value=>savePreferences(previous=>({...previous,consoleAppearances:[
                 value,...previous.consoleAppearances.filter(entry=>entry.account!==uhs||entry.id!==editing.id),
             ]}))}/>}
+        <dialog className="v3-game-dialog" ref={powerOffDialog} aria-labelledby="v3-console-power-title"
+            onCancel={event=>{event.preventDefault();powerOffDialog.current?.close()}}
+            onClose={()=>setPowerOffTarget(null)}>
+            <div className="v3-game-dialog-body">
+                <h2 id="v3-console-power-title">Power off {powerOffTarget?.name ?? 'Xbox'}?</h2>
+                <p>This shuts down the console and ends any Remote Play session currently using it.</p>
+                <div className="v3-actions">
+                    <button className="v3-button v3-button-secondary" type="button" disabled={poweringOff}
+                        onClick={()=>powerOffDialog.current?.close()}>Cancel</button>
+                    <button className="v3-button v3-button-primary" type="button" disabled={poweringOff||!token||!uhs}
+                        onClick={()=>void requestPowerOff()}>{poweringOff?'Sending request…':'Power off Xbox'}</button>
+                </div>
+                {powerFeedback?.error&&<p role="alert">{powerFeedback.message}</p>}
+            </div>
+        </dialog>
     </DashboardLayout>
 }

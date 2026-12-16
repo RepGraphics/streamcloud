@@ -37,14 +37,29 @@ interface AuthContextType {
   getxHomeToken: () => { market: string; language: string; token: string };
   getxCloudToken: () => { market: string; language: string; token: string };
   getUserRefreshToken: () => string | undefined;
-  authState?: {
-    userToken: RouterOutputs["auth_msal_verify"] | null;
-    webToken: RouterOutputs["auth_get_webtoken"] | null;
-    streamingTokens: RouterOutputs["auth_get_streamingtokens"] | null;
-  };
+  authState?: AuthState;
   persistenceError: string | null;
   isAuthenticated: boolean;
   isAuthenticating: boolean;
+}
+
+type AuthState = {
+  userToken: RouterOutputs["auth_msal_verify"] | null;
+  webToken: RouterOutputs["auth_get_webtoken"] | null;
+  streamingTokens: RouterOutputs["auth_get_streamingtokens"] | null;
+};
+
+function isTransferredAuthState(value: unknown): value is AuthState {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as {
+    userToken?: {refresh_token?: unknown};
+    webToken?: {data?: {Token?: unknown; DisplayClaims?: {xui?: {uhs?: unknown}[]}}};
+    streamingTokens?: {xHomeToken?: {data?: {gsToken?: unknown}}};
+  };
+  return typeof candidate.userToken?.refresh_token === 'string'
+    && typeof candidate.webToken?.data?.Token === 'string'
+    && typeof candidate.webToken.data.DisplayClaims?.xui?.[0]?.uhs === 'string'
+    && typeof candidate.streamingTokens?.xHomeToken?.data?.gsToken === 'string';
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -54,11 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPCClient();
   const queryClient = useQueryClient();
 
-  const [authState, setAuthState] = useState<{
-    userToken: RouterOutputs["auth_msal_verify"] | null;
-    webToken: RouterOutputs["auth_get_webtoken"] | null;
-    streamingTokens: RouterOutputs["auth_get_streamingtokens"] | null;
-  }>({
+  const [authState, setAuthState] = useState<AuthState>({
     userToken: null,
     webToken: null,
     streamingTokens: null,
@@ -87,6 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     clearLegacyUserToken(()=>window.localStorage);
     const native=window.greenlightDesktop;
+    const streamWindow=new URLSearchParams(window.location.search).has('handoff')
+      && window.location.pathname.replace(/\/+$/,'')==='/stream-window';
     let current=true;
     const restoreController=new AbortController();
     let restoreTimeout:ReturnType<typeof setTimeout>|undefined;
@@ -145,9 +158,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setRecentAccountId(result.recentAccountId);
         }
       }).catch(()=>{}).finally(()=>{if(current)setIsAuthenticating(false)});
-    } else setIsAuthenticating(false);
+    } else if (!streamWindow) setIsAuthenticating(false);
     return () => { current=false; restoreController.abort(); if(restoreTimeout!==undefined)clearTimeout(restoreTimeout); attempts.current.cancel(); active.current=null; };
   }, [restoreAttempt]);
+
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search)
+    const handoff=params.get('handoff')
+    if(window.location.pathname.replace(/\/+$/,'')!=='/stream-window'||!handoff)return
+    const opener=window.opener
+    if(!opener||!/^[a-f0-9-]{36}$/i.test(handoff)){
+      setIsAuthenticating(false)
+      return
+    }
+    let active=true
+    const timeout=setTimeout(()=>{
+      if(!active)return
+      active=false
+      window.removeEventListener('message',receive)
+      setPersistenceError('The separate stream window could not receive your Xbox sign-in. Keep the main StreamCloud window open and try again.')
+      setIsAuthenticating(false)
+    },15_000)
+    const receive=(event:MessageEvent)=>{
+      if(!active||event.origin!==window.location.origin||event.source!==opener||!event.data||typeof event.data!=='object')return
+      const message=event.data as {type?:unknown;handoff?:unknown;authState?:unknown}
+      if(message.type!=='streamcloud:stream-window-session'||message.handoff!==handoff)return
+      if(!isTransferredAuthState(message.authState)){
+        active=false
+        clearTimeout(timeout)
+        window.removeEventListener('message',receive)
+        setPersistenceError('The separate stream window received an invalid Xbox sign-in. Close it and open a new stream window.')
+        setIsAuthenticating(false)
+        return
+      }
+      active=false
+      clearTimeout(timeout)
+      window.removeEventListener('message',receive)
+      setPersistenceError(null)
+      setAuthState(message.authState)
+      setIsAuthenticated(true)
+      setIsAuthenticating(false)
+    }
+    window.addEventListener('message',receive)
+    try{
+      opener.postMessage({type:'streamcloud:stream-window-ready',handoff},window.location.origin)
+    }catch{
+      active=false
+      clearTimeout(timeout)
+      window.removeEventListener('message',receive)
+      setPersistenceError('The main StreamCloud window is no longer available. Close this window and open a new stream window.')
+      setIsAuthenticating(false)
+    }
+    return()=>{
+      active=false
+      clearTimeout(timeout)
+      window.removeEventListener('message',receive)
+    }
+  },[])
 
   const syncSavedAccounts=async (isCurrent:()=>boolean)=>{
     const native=window.greenlightDesktop;

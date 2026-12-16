@@ -5,5 +5,6 @@ declare global {
   interface Window {
     trpcIpc: TrpcIpcHandler
     greenlightDesktop?: DesktopBridge
+    greenlightPictureInPicture?: {postMessage(message:string):void}
   }
 }
