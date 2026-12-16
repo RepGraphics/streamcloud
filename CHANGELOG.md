@@ -2,6 +2,8 @@
 
 Changes on `main-v2` are development changes, not a new numbered release. See [commit history](https://github.com/RepGraphics/greenlight/commits/main-v2/) for individual changes and [upstream Greenlight](https://github.com/unknownskl/greenlight) for original release history.
 
+For the published StreamCloud V3 preview history, see the [V3 changelog](packages/docs/content/docs/desktop/changelog.md#streamcloud-v3-preview-releases).
+
 ## Unreleased
 
 ### Added

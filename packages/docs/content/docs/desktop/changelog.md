@@ -5,6 +5,74 @@ description: Changelogs
 
 ### Changelog
 
+## StreamCloud V3 preview releases
+
+StreamCloud V3 is a separate experimental client for desktop, Android and private self-hosted web. The entries below cover published previews only; alpha numbers for builds that were not published are omitted. See each release for downloads and platform-specific notes.
+
+### V3 development highlights
+
+- Built separate Electron desktop, standalone Android and self-hosted web clients for Xbox Remote Play and Cloud Gaming, with console discovery, a cloud library, Microsoft device-code sign-in and local streaming preferences.
+- Added Xbox profile, Gamerscore, achievement history, presence and friend features, including automatic achievement loading, consistent ordering and filters.
+- Expanded streaming controls with resolution and bitrate preferences, video filters, optional GPU upscaling, fullscreen, browser picture-in-picture and Android picture-in-picture.
+- Added physical, touch, keyboard and mouse controller options, remapping, calibration, profiles, console-paired input and multi-controller support.
+- Added local screenshots, bounded video clips, instant replay, trimming and a persistent capture library, along with stream history, diagnostics, exports and performance graphs.
+- Improved session lifecycle handling with bounded provisioning retries, explicit teardown, Remote Play recovery and stream-health monitoring.
+- Added a password-protected self-hosting flow with short-lived sessions and encrypted Android sign-in persistence; documented Linux installation and platform packages.
+
+### 3.0.0-alpha.10 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.10)
+
+- Added Android picture-in-picture controls and a separate browser stream window, so web playback can continue after leaving the original tab.
+- Added a confirmed remote power-off action for supported Xbox consoles.
+- Refreshed Friends and Achievements views with clearer presence, artwork and unlock states.
+- Published Windows, Linux, macOS, Android and self-hosted web packages.
+
+### 3.0.0-alpha.8 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.8)
+
+- Introduced Xbox-inspired desktop navigation with a redesigned Home view, persistent friends rail, global game search and recently opened games.
+- Improved Android navigation and landscape playback.
+
+### 3.0.0-alpha.5 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.5)
+
+- Redesigned the Xbox profile around the player's avatar, presence, Gamerscore, friends and recent achievement activity.
+- Added an achievements overview for Gamerscore and unlocked achievements. Mythic achievement status is reported as unavailable when Xbox data cannot verify it.
+
+### 3.0.0-alpha.4 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.4)
+
+- Automatically load available achievement pages and sort the combined results consistently, removing the need to repeatedly load more.
+- Added Xbox presence, activity and friend filters to Android.
+
+### 3.0.0-alpha.3 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.3)
+
+- Improved achievement progress and recent-unlock summaries, including unlock dates.
+- Added friend filters, presence indicators and favourites.
+
+### 3.0.0-alpha.2 — 2026-12-16
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.2)
+
+- Added a branded, password-protected self-hosted web sign-in with short-lived sessions, separate from Microsoft sign-in.
+- Persisted Android sign-in using refresh tokens encrypted with Android Keystore.
+- Added bounded retries for transient stream-provisioning failures and one automatic Remote Play recovery attempt.
+- Documented Linux installation and cross-platform packages.
+
+### 3.0.0-alpha.1 — 2026-12-04
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.1)
+
+- Launched the separate V3 preview for desktop, standalone Android and private self-hosting.
+- Added Microsoft device-code sign-in, console discovery, Cloud Gaming and Remote Play, streaming controls and persistent settings.
+- Added a password gate to the self-hosted web bundle.
+
 ## v2.4.2 - 2026-04-24
 - Fix frontend error message when token was expired #1581
 - Added German language (credits to @crt0mega) #1567
