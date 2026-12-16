@@ -645,13 +645,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
         clickControl(web, "nav a", "Friends");
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "the friends fixture did not load");
-        String activityButtonCount = evaluate(web, "String(document.querySelectorAll('.v3-friend-activity-button').length)");
-        if (!"2".equals(activityButtonCount)) {
-            String platform = evaluate(web, "document.querySelector('.v3-platform-android') ? 'android' : 'other'");
-            String friendActions = evaluate(web, "document.querySelector('.v3-friend-actions')?.innerHTML || 'missing'");
-            require(false, "Xbox activity controls were not available on Android (buttons=" + activityButtonCount
-                + ", platform=" + platform + ", actions=" + friendActions + ")");
-        }
+        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-friend-activity-button').length === 2")),
+            "Xbox activity controls were not available on Android");
         clickControl(web, "button", "Activity");
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-friend-activity .v3-xbox-presence-title')?.textContent === 'Fixture Game'
