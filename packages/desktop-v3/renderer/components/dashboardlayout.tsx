@@ -55,11 +55,13 @@ export default function DashboardLayout({children, onAndroidBack}: {children: Re
     return <div className={android ? 'v3-dashboard v3-dashboard-android' : 'v3-dashboard'} ref={scope}>
         <DashboardInput enabled scope={scope} keyboardNavigation={false} onBack={goHome}/>
         <Sidebar/>
-        <div className="v3-dashboard-workspace">
-            {!android && <DashboardTopbar/>}
+        {android ? <main id="dashboard-content" className="v3-dashboard-content">
+            <div className="v3-dashboard-inner">{children}</div>
+        </main> : <div className="v3-dashboard-workspace">
+            <DashboardTopbar/>
             <main id="dashboard-content" className="v3-dashboard-content">
                 <div className="v3-dashboard-inner">{children}</div>
             </main>
-        </div>
+        </div>}
     </div>
 }
