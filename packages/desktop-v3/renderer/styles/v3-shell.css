@@ -1022,7 +1022,7 @@ a.v3-achievement-tile { align-items: center; }
 .v3-home-recent-card .v3-button { min-height: 30px; padding: 4px 8px; font-size: .74rem; }
 
 @media (max-width: 730px) {
-  .v3-dashboard { flex-direction: column; }
+  .v3-dashboard:not(.v3-dashboard-android) { flex-direction: column; }
   .v3-sidebar { max-height: 146px; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; overflow: hidden; padding: 7px 10px 6px; border-right: 0; border-bottom: 1px solid #292c2e; }
   .v3-sidebar nav { order: 1; display: flex; flex: 1 0 100%; flex-direction: row; gap: 5px; overflow-x: auto; }
   .v3-sidebar-group { display: contents; }
