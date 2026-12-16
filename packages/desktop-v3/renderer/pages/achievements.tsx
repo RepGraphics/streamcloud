@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useRouter} from 'next/router'
@@ -33,9 +33,9 @@ function Refresh({pending, refresh}: {pending: boolean; refresh: () => void}) {
     </button>
 }
 
-function LoadMore({pending, load}: {pending: boolean; load: () => void}) {
-    return <button type="button" onClick={load} disabled={pending} className="v3-button v3-button-secondary v3-achievement-more">
-        {pending ? 'Loading…' : 'Load more'}
+function RetryRemaining({pending, retry}: {pending: boolean; retry: () => void}) {
+    return <button type="button" onClick={retry} disabled={pending} className="v3-button v3-button-secondary v3-achievement-retry">
+        {pending ? 'Retrying…' : 'Retry remaining history'}
     </button>
 }
 
@@ -49,8 +49,14 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
         queryFn: ({pageParam, signal}) => client.achievements_get_games.query({xuid, token, continuationToken: pageParam}, {signal}),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: nextPage,
+        staleTime: 60 * 1000,
         retry: false,
     })
+    useEffect(() => {
+        if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
+            void query.fetchNextPage({cancelRefetch: false})
+        }
+    }, [query.fetchNextPage, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError])
     const artwork = useQuery({
         queryKey: ['xbox-achievement-artwork', token.uhs, xuid],
         queryFn: ({signal}) => client.achievements_get_artwork.query({xuid, token}, {signal}),
@@ -83,12 +89,12 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
             <div><h1>Achievements</h1><p>Your Xbox progress, games and unlocks.</p></div>
             <Refresh pending={query.isFetching || artwork.isFetching} refresh={refresh}/>
         </header>
-        {query.isSuccess && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Loaded achievement progress">
+        {query.data && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Achievement progress">
             <article><span>Games loaded</span><strong>{allGames.length}</strong></article>
             <article><span>In progress</span><strong>{inProgressCount}</strong></article>
             <article><span>Gamerscore complete</span><strong>{completedCount}</strong></article>
         </section>}
-        {query.isSuccess && spotlight && <section className="v3-library-feature v3-achievement-feature" aria-label="Continue your achievement progress">
+        {query.data && spotlight && <section className="v3-library-feature v3-achievement-feature" aria-label="Continue your achievement progress">
             <GameArt sources={[spotlight.displayImage, ...(artByTitle.get(spotlight.titleId) ?? [])].map(url => xboxStoreArtwork(url, 720))} lazy={false} revision={artwork.dataUpdatedAt}/>
             <div className="v3-library-feature-body">
                 <p className="v3-library-feature-context">{achievementGameProgress(spotlight) === 'started' ? 'Continue your achievement hunt' : 'Explore your achievement history'}</p>
@@ -102,7 +108,7 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
         {(query.data || query.isFetching) && <div className="v3-filters v3-browse-filters v3-section-spacing">
             <label className="v3-search">
                 <Search size={17} aria-hidden="true"/>
-                <input className="v3-field" type="search" aria-label="Search loaded games" placeholder="Search loaded games" value={search} onChange={event => onSearch(event.target.value)} maxLength={100}/>
+                <input className="v3-field" type="search" aria-label="Search games" placeholder="Search games" value={search} onChange={event => onSearch(event.target.value)} maxLength={100}/>
             </label>
             <select className="v3-field" aria-label="Filter achievement games" value={progress} disabled={!ready} onChange={event => {
                 const achievementGamesFilter = event.target.value as typeof progress
@@ -123,9 +129,11 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
         </div>}
         {!storageAvailable && <p className="v3-notice" role="status">Device storage is unavailable. Achievement preferences apply until this window closes.</p>}
         {query.isPending && <p role="status">Loading Xbox achievements…</p>}
-        {query.isError && <p className="v3-notice" role="alert">Couldn’t load Xbox achievements. Try again.</p>}
-        {query.isSuccess && allGames.length>0&&<p role="status" className="v3-browse-count">{games.length} of {allGames.length} loaded games</p>}
-        {query.isSuccess && games.length === 0 && <p className="v3-notice">{search.trim() || progress!=='all' ? 'No matching games on the loaded pages.' : 'No games with achievement history yet.'}</p>}
+        {query.isError && !query.isFetchNextPageError && <p className="v3-notice" role="alert">{query.data ? 'Couldn’t refresh Xbox achievements; showing saved results.' : 'Couldn’t load Xbox achievements. Try again.'}</p>}
+        {query.isFetchingNextPage && <p role="status" className="v3-browse-count">Loading remaining game history… {allGames.length} games loaded</p>}
+        {query.isFetchNextPageError && <div className="v3-notice" role="alert">Couldn’t load the rest of your game history. The results below are partial. <RetryRemaining pending={query.isFetchingNextPage} retry={() => void query.fetchNextPage()}/></div>}
+        {query.data && allGames.length>0&&<p role="status" className="v3-browse-count">{games.length} of {allGames.length} games{query.hasNextPage ? ' loaded so far' : ''}</p>}
+        {query.data && games.length === 0 && (!query.hasNextPage || query.isFetchNextPageError) && <p className="v3-notice">{search.trim() || progress!=='all' ? 'No matching games in the retrieved history.' : 'No games with achievement history yet.'}</p>}
         <ul className="v3-achievement-grid">
             {games.map(game => {
                 const sources = [game.displayImage, ...(artByTitle.get(game.titleId) ?? [])]
@@ -148,7 +156,6 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
                 </li>
             })}
         </ul>
-        {query.hasNextPage && <LoadMore pending={query.isFetching} load={() => void query.fetchNextPage()}/>}
     </>
 }
 
@@ -164,8 +171,14 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
         queryFn: ({pageParam, signal}) => client.achievements_get_title.query({xuid, token, titleId: title, continuationToken: pageParam, orderBy}, {signal}),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: nextPage,
+        staleTime: 60 * 1000,
         retry: false,
     })
+    useEffect(() => {
+        if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
+            void query.fetchNextPage({cancelRefetch: false})
+        }
+    }, [query.fetchNextPage, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError])
     const items = loadedItems(query.data?.pages, item => item.id)
     const term=search.trim().toLocaleLowerCase()
     const visible = items.filter(item => (filter === 'all' || item.unlocked === (filter === 'unlocked'))
@@ -178,7 +191,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
         <Link className="v3-achievement-back" href="/achievements/" shallow><ArrowLeft size={17} aria-hidden="true"/> All achievements</Link>
         <header className="v3-page-header">
             <div><h1>{name || 'Game achievements'}</h1>
-                {items.length > 0 && <p>{unlocked} of {items.length} loaded achievements unlocked</p>}
+                {items.length > 0 && <p>{unlocked} of {items.length} achievements unlocked{query.hasNextPage ? ' so far' : ''}</p>}
             </div>
             <Refresh pending={query.isFetching} refresh={() => void query.refetch()}/>
         </header>
@@ -206,9 +219,11 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
         </div>}
         {!storageAvailable && <p className="v3-notice" role="status">Device storage is unavailable. Achievement preferences apply until this window closes.</p>}
         {query.isPending && <p role="status">Loading game achievements…</p>}
-        {query.isError && <p className="v3-notice" role="alert">Couldn’t load this game’s achievements. Try again.</p>}
-        {query.isSuccess && items.length > 0 && (term || filter !== 'all') && <p role="status" className="v3-browse-count">{visible.length} of {items.length} loaded achievements</p>}
-        {query.isSuccess && visible.length === 0 && <p className="v3-notice">No matching achievements on the loaded pages.</p>}
+        {query.isError && !query.isFetchNextPageError && <p className="v3-notice" role="alert">{query.data ? 'Couldn’t refresh this game’s achievements; showing saved results.' : 'Couldn’t load this game’s achievements. Try again.'}</p>}
+        {query.isFetchingNextPage && <p role="status" className="v3-browse-count">Loading remaining achievements… {items.length} loaded</p>}
+        {query.isFetchNextPageError && <div className="v3-notice" role="alert">Couldn’t load the rest of this game’s achievements. The results below are partial. <RetryRemaining pending={query.isFetchingNextPage} retry={() => void query.fetchNextPage()}/></div>}
+        {query.data && items.length > 0 && (term || filter !== 'all') && <p role="status" className="v3-browse-count">{visible.length} of {items.length} achievements{query.hasNextPage ? ' loaded so far' : ''}</p>}
+        {query.data && visible.length === 0 && (!query.hasNextPage || query.isFetchNextPageError) && <p className="v3-notice">No matching achievements in the retrieved history.</p>}
         <ul className="v3-achievement-grid">
             {visible.map(item => <li className="v3-achievement-tile v3-panel" key={item.id}>
                 <span className="v3-achievement-icon" aria-hidden="true">{item.unlocked ? <Trophy size={22}/> : <LockKeyhole size={22}/>}</span>
@@ -222,7 +237,6 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
                 </div>
             </li>)}
         </ul>
-        {query.hasNextPage && <LoadMore pending={query.isFetching} load={() => void query.fetchNextPage()}/>}
     </>
 }
 

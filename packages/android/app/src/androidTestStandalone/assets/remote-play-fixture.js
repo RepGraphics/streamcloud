@@ -153,19 +153,35 @@
                     {xuid:'1001', gamertag:'Online Fixture', presenceState:'Online', isFavorite:true},
                     {xuid:'1002', gamertag:'Offline Fixture', presenceState:'Offline'},
                 ]})
+            case 'userpresence.xboxlive.com/users/me':
+            case 'userpresence.xboxlive.com/users/xuid(1001)':
+                return reply(200, {state:'Online',devices:[{titles:[{
+                    name:'Fixture Game',state:'Active',placement:'Full',lastModified:'2026-01-02T03:04:05.000Z',
+                    activity:{richPresence:'Playing the fixture'},
+                }]}]})
             case 'titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image':
                 return reply(200, {titles:[]})
             case 'achievements.xboxlive.com/users/xuid(1234)/history/titles':
+                if (target.searchParams.get('continuationToken') === 'game-history-page-2') {
+                    return reply(200, {titles:[
+                        {titleId:'400', name:'Aaron Fixture', earnedAchievements:1, currentGamerscore:10, maxGamerscore:100},
+                    ]})
+                }
                 return reply(200, {titles:[
                     {titleId:'100', name:'Quiet Fixture', earnedAchievements:0, currentGamerscore:0, maxGamerscore:100},
                     {titleId:'200', name:'Zero-point Fixture', earnedAchievements:1, currentGamerscore:0, maxGamerscore:100},
                     {titleId:'300', name:'Unknown Fixture', currentGamerscore:0, maxGamerscore:100},
-                ]})
+                ],pagingInfo:{continuationToken:'game-history-page-2'}})
             case 'achievements.xboxlive.com/users/xuid(1234)/achievements':
+                if (target.searchParams.get('continuationToken') === 'game-achievements-page-2') {
+                    return reply(200, {achievements:[
+                        {id:'c', name:'Pathfinder', lockedDescription:'Reach the summit', progressState:'NotStarted'},
+                    ]})
+                }
                 return reply(200, {achievements:[
                     {id:'a', name:'Explorer', lockedDescription:'Find the silver key', progressState:'NotStarted'},
                     {id:'b', name:'Champion', description:'Win a match', progressState:'Achieved'},
-                ]})
+                ],pagingInfo:{continuationToken:'game-achievements-page-2'}})
             case 'login.microsoftonline.com/consumers/oauth2/v2.0/devicecode':
                 return reply(200, {
                     user_code: 'SAMPLE', device_code: 'fixture-code', interval: 1, expires_in: 30,

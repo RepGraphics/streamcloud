@@ -15,7 +15,7 @@ import {imageFileTypes, readLocalArtwork} from '../utils/localart'
 export default function ProfilePage() {
     const {profile, signedIn, credentials: {uhs}} = useXboxProfile()
     const account = profile.data
-    const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron'
+    const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
     const presence = useXboxPresence(Boolean(account))
     const friends = useXboxFriends()
     const {preferences, savePreferences, ready} = useStreamPreferences()

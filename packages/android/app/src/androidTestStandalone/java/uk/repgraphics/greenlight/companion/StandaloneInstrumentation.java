@@ -645,6 +645,13 @@ public final class StandaloneInstrumentation extends Instrumentation {
         clickControl(web, "nav a", "Friends");
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "the friends fixture did not load");
+        require("2".equals(evaluate(web, "String(document.querySelectorAll('.v3-friend-activity-button').length)")),
+            "Xbox activity controls were not available on Android");
+        clickControl(web, "button", "Activity");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-friend-activity .v3-xbox-presence-title')?.textContent === 'Fixture Game'
+            """)), "Xbox friend activity did not load on Android");
+        clickControl(web, "button", "Activity");
         evaluate(web, """
             (() => {
                 const filter = [...document.querySelectorAll('.v3-friend-filters button')]
@@ -660,6 +667,9 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "clearing the friends filter did not restore the list");
         clickControl(web, "nav a", "Profile");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-profile-banner .v3-xbox-presence-title')?.textContent === 'Fixture Game'
+            """)), "Xbox profile activity did not load on Android");
         clickControl(web, "main a", "Achievements");
         await(() -> "true".equals(evaluate(web, """
             (() => {
@@ -670,9 +680,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
                     filter.dispatchEvent(new Event('change', {bubbles:true}))
                     return false
                 }
-                return document.querySelectorAll('.v3-achievement-grid a').length === 3
+                return document.querySelectorAll('.v3-achievement-grid a').length === 4
             })()
             """)), "the unfiltered achievement game fixture did not load");
+        evaluate(web, """
+            (() => {
+                const sort = document.querySelector('select[aria-label="Sort achievement games"]')
+                sort.value = 'name'
+                sort.dispatchEvent(new Event('change', {bubbles:true}))
+            })()
+            """);
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelectorAll('.v3-achievement-grid a').length === 4
+                && document.querySelector('.v3-achievement-grid h2')?.textContent === 'Aaron Fixture'
+            """)), "achievement sorting did not include automatically loaded pages");
         evaluate(web, """
             (() => {
                 const filter = document.querySelector('select[aria-label="Filter achievement games"]')
@@ -685,7 +706,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 && document.querySelector('.v3-achievement-grid h2')?.textContent === 'Quiet Fixture'
             """)), "the no-unlocks filter included a game with earned or unknown achievements");
         evaluate(web, "document.querySelector('.v3-achievement-grid a').click()");
-        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-achievement-grid li').length === 2")),
+        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-achievement-grid li').length === 3")),
             "the game achievement details did not load");
         evaluate(web, """
             (() => {

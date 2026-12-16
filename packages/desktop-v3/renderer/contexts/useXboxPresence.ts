@@ -9,7 +9,8 @@ export default function useXboxPresence(enabled: boolean, xuid?: string) {
     return useQuery({
         queryKey: ['xbox-presence', token.uhs, xuid ?? 'me'],
         queryFn: ({signal}) => client.profile_get_presence.query({token, xuid}, {signal}),
-        enabled: process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' && enabled && Boolean(token.uhs && token.token),
+        enabled: (process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android')
+            && enabled && Boolean(token.uhs && token.token),
         staleTime: 60000,
         retry: false,
     })

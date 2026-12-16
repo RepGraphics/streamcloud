@@ -39,7 +39,7 @@ export default function FriendsPage() {
         if (sort === 'xbox' && a.online !== b.online) return Number(b.online)-Number(a.online)
         return (sort === 'reverse' ? -1 : 1) * a.name.localeCompare(b.name)
     })
-    const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron'
+    const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
     const expandedFriend = expandedActivity?.account === uhs
         ? visible.find(person => person.id === expandedActivity.friend) : undefined
     const presence = useXboxPresence(Boolean(expandedFriend), expandedFriend?.id)

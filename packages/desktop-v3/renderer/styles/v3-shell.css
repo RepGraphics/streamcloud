@@ -727,7 +727,7 @@ a.v3-achievement-tile { align-items: center; }
 .v3-achievement-copy .v3-achievement-unlocked { color: var(--v3-accent); }
 .v3-achievement-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-top: 7px; color: var(--v3-muted); font-size: .8rem; }
 .v3-achievement-progress progress { flex: 1 1 64px; min-width: 0; max-width: 145px; height: 7px; accent-color: var(--v3-accent); }
-.v3-achievement-more { margin-top: 14px; }
+.v3-achievement-retry { margin-top: 5px; }
 .v3-achievement-back { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin-bottom: 10px; color: var(--v3-accent); font-weight: 640; }
 .v3-avatar { position: relative; overflow: hidden; border-radius: 50%; font-weight: 720; }
 .v3-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
