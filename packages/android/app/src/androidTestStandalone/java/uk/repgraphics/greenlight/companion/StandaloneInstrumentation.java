@@ -643,21 +643,21 @@ public final class StandaloneInstrumentation extends Instrumentation {
 
     private void verifyBrowsing(WebView web) {
         clickControl(web, "nav a", "Friends");
-        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li').length === 2")),
+        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "the friends fixture did not load");
         evaluate(web, """
             (() => {
-                const filter = document.querySelector('select[aria-label="Filter friends"]')
-                filter.value = 'offline'
-                filter.dispatchEvent(new Event('change', {bubbles:true}))
+                const filter = [...document.querySelectorAll('.v3-friend-filters button')]
+                    .find(button => button.textContent.trim().startsWith('Offline'))
+                filter.click()
             })()
             """);
         await(() -> "true".equals(evaluate(web, """
-            document.querySelectorAll('.v3-people li').length === 1
-                && document.querySelector('.v3-people li strong')?.textContent === 'Offline Fixture'
+            document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 1
+                && document.querySelector('.v3-people li:not(.v3-people-group-heading) strong')?.textContent === 'Offline Fixture'
             """)), "the offline friends filter did not work");
         clickControl(web, "button", "Clear filters");
-        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li').length === 2")),
+        await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 2")),
             "clearing the friends filter did not restore the list");
         clickControl(web, "nav a", "Profile");
         clickControl(web, "main a", "Achievements");
