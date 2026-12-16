@@ -1044,14 +1044,16 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(reopened, """
             [...document.querySelectorAll('button')].some(node => node.textContent.trim() === 'Sign in with Microsoft')
             """)), "sign-out did not clear the Android account");
+        require(new AndroidAuthStore(getTargetContext()).read() == null,
+            "sign-out left the Android refresh token in secure storage");
         runOnMainSync(reopenedActivity::finish);
         waitForIdleSync();
         await(reopenedActivity::isDestroyed, "the reopened standalone activity did not close");
         Activity signedOutActivity = openStandalone();
         WebView signedOut = loadedWebView(signedOutActivity);
-        require("true".equals(evaluate(signedOut, """
+        await(() -> "true".equals(evaluate(signedOut, """
             [...document.querySelectorAll('button')].some(node => node.textContent.trim() === 'Sign in with Microsoft')
-            """)), "the signed-out Android account was restored after reopening");
+            """)), "the signed-out Android account was restored after reopening", 30000);
     }
 
     private void verifySettingsImport(WebView web) {
