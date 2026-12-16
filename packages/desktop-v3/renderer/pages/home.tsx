@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
+import {useRouter} from 'next/router'
 import {ChevronLeft, ChevronRight, Cloud, History, LayoutGrid, List, Play, RefreshCw, Search, Star} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
 import GameArt from '../components/gameart'
@@ -23,6 +24,7 @@ const collections = [
 type CatalogLoad = 'initial' | 'refresh' | 'availability'
 
 export default function HomePage(){
+    const router=useRouter()
     const {getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
     const {preferences,ready:preferencesReady,savePreferences,storageAvailable}=useStreamPreferences()
     const client=useTRPCClient()
@@ -99,6 +101,11 @@ export default function HomePage(){
         else {setLoadingCatalog(Boolean(isAuthenticated&&token));setRefreshing(false)}
         return()=>attempts.current.cancel()
     },[client,isAuthenticated,token,market,language,preferencesReady])
+    useEffect(()=>{
+        if(!router.isReady)return
+        setSearch(typeof router.query.search==='string'?router.query.search:'')
+        setPage(0)
+    },[router.isReady,router.query.search])
     const genres=[...new Set(titles.flatMap(title=>title.genres??[]))].sort((a,b)=>a.localeCompare(b))
     const activeGenre=genres.includes(genre)?genre:''
     const publishers=[...new Set(titles.map(title=>title.publisher).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
@@ -113,6 +120,11 @@ export default function HomePage(){
         ? libraryView(titles,libraryCollections,'recent').find(title=>title.entitled&&title.hero)
             ??titles.find(title=>title.entitled&&title.hero)
         : undefined
+    const recentlyOpened=view==='all'&&!search.trim()&&!activeGenre&&!activePublisher&&currentPage===0
+        ? libraryView(titles,libraryCollections,'recent')
+            .filter(title=>title.entitled&&title.id!==featured?.id)
+            .slice(0,6)
+        : []
     const openStream=(title:CloudTitle)=>{
         if(!token||!title.entitled)return
         rememberLibraryTitle(title.id)
@@ -130,9 +142,9 @@ export default function HomePage(){
     const emptyDescription=filtered?'Change your search or clear the filters.':view==='favorites'?'Select the star on a game to add it here.':view==='recent'?'Games appear here after you open their stream setup.':'Try changing the availability filter.'
     if(selected)return <RemotePlay target={{id:selected.id,name:selected.name,type:'cloud',entitled:selected.entitled}} onExit={()=>setSelected(null)}/>
     return <DashboardLayout>
-        <Head><title>Cloud Gaming · StreamCloud V3</title></Head>
+        <Head><title>Home · StreamCloud V3</title></Head>
         <header className="v3-page-header v3-library-heading">
-            <h1>Cloud Gaming</h1>
+            <div><p className="v3-home-eyebrow">Xbox cloud gaming</p><h1>Home</h1><p>Explore your library and jump back into a game.</p></div>
             {token&&refresh}
         </header>
         {!token?<section className="v3-empty v3-panel">
@@ -150,6 +162,21 @@ export default function HomePage(){
                         <button type="button" className="v3-button v3-button-primary" onClick={()=>openStream(featured)}><Play size={17} aria-hidden="true"/> Open stream setup</button>
                         <button type="button" className="v3-button v3-button-secondary" onClick={()=>setDetailsId(featured.id)}>Game details</button>
                     </div>
+                </div>
+            </section>}
+            {recentlyOpened.length>0&&<section className="v3-home-recent" aria-labelledby="v3-home-recent-title">
+                <header><div><h2 id="v3-home-recent-title">Jump back in</h2><p>Recently opened games</p></div>
+                    <button type="button" className="v3-text-button" onClick={()=>{setView('recent');setPage(0)}}>See all</button>
+                </header>
+                <div className="v3-home-recent-rail">
+                    {recentlyOpened.map(title=><article className="v3-home-recent-card" key={title.id}>
+                        <button type="button" className="v3-home-recent-art" aria-label={'Open details for '+title.name} onClick={()=>setDetailsId(title.id)}>
+                            <GameArt sources={[title.cover,title.tile,title.hero]} revision={artworkRevision}/>
+                        </button>
+                        <div><strong title={title.name}>{title.name}</strong>
+                            <button type="button" className="v3-button v3-button-secondary" onClick={()=>openStream(title)}><Play size={14} aria-hidden="true"/> Play</button>
+                        </div>
+                    </article>)}
                 </div>
             </section>}
             <div className="v3-library-tools">
