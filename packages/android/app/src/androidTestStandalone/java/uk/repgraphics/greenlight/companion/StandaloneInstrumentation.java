@@ -670,10 +670,15 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-profile-banner .v3-xbox-presence-title')?.textContent === 'Fixture Game'
             """)), "Xbox profile activity did not load on Android");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-profile-game-card strong')?.textContent === 'Zero-point Fixture'
+                && document.querySelector('.v3-profile-banner .v3-profile-metrics')?.textContent.includes('25,112')
+            """)), "the Xbox-style profile game shelf or Gamerscore did not load");
         clickControl(web, "main a", "Achievements");
         await(() -> "true".equals(evaluate(web, """
             (() => {
                 const filter = document.querySelector('select[aria-label="Filter achievement games"]')
+                const summary = document.querySelector('.v3-achievement-summary')
                 if (!filter || filter.disabled) return false
                 if (filter.value !== 'all') {
                     filter.value = 'all'
@@ -681,6 +686,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
                     return false
                 }
                 return document.querySelectorAll('.v3-achievement-grid a').length === 4
+                    && summary?.textContent.includes('25,112')
+                    && summary.querySelector('.v3-achievement-summary-mythic strong')?.textContent === 'Unavailable'
             })()
             """)), "the unfiltered achievement game fixture did not load");
         evaluate(web, """
@@ -693,6 +700,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, """
             document.querySelectorAll('.v3-achievement-grid a').length === 4
                 && document.querySelector('.v3-achievement-grid h2')?.textContent === 'Aaron Fixture'
+                && document.querySelector('.v3-achievement-summary article:nth-child(2) strong')?.textContent === '2'
             """)), "achievement sorting did not include automatically loaded pages");
         evaluate(web, """
             (() => {

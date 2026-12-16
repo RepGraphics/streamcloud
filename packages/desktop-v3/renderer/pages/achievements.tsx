@@ -39,7 +39,7 @@ function RetryRemaining({pending, retry}: {pending: boolean; retry: () => void})
     </button>
 }
 
-function Games({account,search,onSearch}: {account: Account;search: string;onSearch: (value: string)=>void}) {
+function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscore?: number;search: string;onSearch: (value: string)=>void}) {
     const client = useTRPCClient()
     const {xuid, ...token} = account
     const {preferences, savePreferences, ready, storageAvailable} = useStreamPreferences()
@@ -80,8 +80,7 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
         const progressB = achievementGameProgress(b) === 'started' ? 1 : 0
         return progressB - progressA || (b.lastUnlock ?? 0) - (a.lastUnlock ?? 0) || gamerscoreCompletion(b) - gamerscoreCompletion(a)
     })[0]
-    const inProgressCount = allGames.filter(game => achievementGameProgress(game) === 'started').length
-    const completedCount = allGames.filter(game => achievementGameProgress(game) === 'complete').length
+    const unlockedCount = allGames.reduce((total, game) => total + (game.earnedAchievements ?? 0), 0)
     const refresh=()=>{void query.refetch();void artwork.refetch()}
 
     return <>
@@ -89,10 +88,18 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
             <div><h1>Achievements</h1><p>Your Xbox progress, games and unlocks.</p></div>
             <Refresh pending={query.isFetching || artwork.isFetching} refresh={refresh}/>
         </header>
-        {query.data && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Achievement progress">
-            <article><span>Games loaded</span><strong>{allGames.length}</strong></article>
-            <article><span>In progress</span><strong>{inProgressCount}</strong></article>
-            <article><span>Gamerscore complete</span><strong>{completedCount}</strong></article>
+        {query.data && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Xbox achievement summary">
+            <article><span>Total Gamerscore</span><strong>{gamerscore?.toLocaleString() ?? '—'}</strong></article>
+            <article>
+                <span>Achievements unlocked</span>
+                <strong>{unlockedCount.toLocaleString()}{query.hasNextPage ? '+' : ''}</strong>
+                <small>{query.isFetchNextPageError ? 'Game history is incomplete.' : query.hasNextPage ? 'Loading full game history…' : `Across ${allGames.length.toLocaleString()} games`}</small>
+            </article>
+            <article className="v3-achievement-summary-mythic">
+                <span>Mythic achievements</span>
+                <strong>Unavailable</strong>
+                <small>Xbox hasn’t provided verifiable base-game progress to this client.</small>
+            </article>
         </section>}
         {query.data && spotlight && <section className="v3-library-feature v3-achievement-feature" aria-label="Continue your achievement progress">
             <GameArt sources={[spotlight.displayImage, ...(artByTitle.get(spotlight.titleId) ?? [])].map(url => xboxStoreArtwork(url, 720))} lazy={false} revision={artwork.dataUpdatedAt}/>
@@ -253,7 +260,7 @@ export default function AchievementsPage() {
         return true
     }}>
         <Head><title>StreamCloud V3 — Achievements</title></Head>
-        {account ? (title ? <GameAchievements key={title} account={account} title={title}/> : <Games account={account} search={search} onSearch={setSearch}/>) : <>
+        {account ? (title ? <GameAchievements key={title} account={account} title={title}/> : <Games account={account} gamerscore={profile.data?.gamerscore} search={search} onSearch={setSearch}/>) : <>
             <header className="v3-page-header"><h1>Achievements</h1>
                 {signedIn && <Refresh pending={profile.isFetching} refresh={() => void profile.refetch()}/>}
             </header>

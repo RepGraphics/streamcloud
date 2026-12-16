@@ -696,22 +696,40 @@
   .v3-platform-android .v3-playback-tools { position: fixed; z-index: 3; width: min(100%, 420px); }
 }
 .v3-profile { display: flex; gap: 12px; align-items: center; padding: 15px; }
-.v3-profile-banner { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: space-between; gap: clamp(15px, 4vw, 54px); min-height: 305px; padding: clamp(20px, 4vw, 44px); overflow: hidden; border: 1px solid #3d5752; border-radius: 18px; background: radial-gradient(ellipse at 87% 31%, #477f69 0%, #254841 32%, #172b2f 61%, #142026 100%); }
+.v3-profile-banner { position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(18px, 4vw, 48px); min-height: 305px; padding: clamp(20px, 4vw, 44px); overflow: hidden; border: 1px solid #3d5752; border-radius: 18px; background: radial-gradient(ellipse at 87% 31%, #477f69 0%, #254841 32%, #172b2f 61%, #142026 100%); }
 .v3-profile-backdrop { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .v3-profile-banner::before { position: absolute; z-index: -1; inset: 0; content: ''; background: linear-gradient(105deg, #10191df5 4%, #10191dc9 42%, #13202238 100%), linear-gradient(0deg, #10191d80, transparent 65%); }
 .v3-profile-identity { display: grid; align-content: center; gap: clamp(14px, 2vw, 23px); min-width: 0; }
 .v3-profile-identity h2 { font-size: clamp(2rem, 5.7vw, 4.65rem); font-weight: 710; line-height: 1; overflow-wrap: anywhere; letter-spacing: -.055em; }
-.v3-profile-portrait { order: 1; }
+.v3-profile-portrait { order: 0; }
 .v3-profile-portrait .v3-account-icon { width: clamp(100px, 20vw, 220px); height: clamp(100px, 20vw, 220px); border: 2px solid #d0f6e69c; box-shadow: 0 0 0 8px #101d2260, 0 20px 48px #0a111aa3; background: #233832; font-size: clamp(2.4rem, 7vw, 5.4rem); }
 .v3-profile-metrics { display: flex; flex-wrap: wrap; gap: 12px clamp(18px, 3vw, 38px); }
 .v3-profile-metrics:empty { display: none; }
 .v3-profile-metrics dt { display: flex; align-items: center; gap: 6px; color: #c5ded6; font-size: .85rem; }
 .v3-profile-metrics dd { margin-top: 3px; font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 .v3-profile-banner .v3-button-secondary { background: #141d22dc; }
+.v3-profile-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.v3-profile-section-heading h2 { font-size: 1.2rem; font-weight: 680; }
+.v3-profile-section-heading p { margin-top: 4px; color: var(--v3-muted); font-size: .85rem; }
+.v3-profile-section-heading > a { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--v3-accent); font-size: .86rem; font-weight: 620; }
+.v3-profile-game-shelf { display: grid; grid-auto-columns: minmax(190px, 1fr); grid-auto-flow: column; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; }
+.v3-profile-game-shelf > li { min-width: 0; scroll-snap-align: start; }
+.v3-profile-game-card { display: grid; height: 100%; overflow: hidden; border: 1px solid var(--v3-border); border-radius: 10px; background: var(--v3-surface); transition: border-color .16s ease, transform .16s ease; }
+.v3-profile-game-card:hover { transform: translateY(-2px); border-color: var(--v3-accent); }
+.v3-profile-game-art { display: block; height: 112px; overflow: hidden; background: var(--v3-control); }
+.v3-profile-game-art .v3-game-art { width: 100%; height: 100%; }
+.v3-profile-game-art .v3-game-art img { object-fit: cover; }
+.v3-profile-game-copy { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 10px 11px 12px; }
+.v3-profile-game-copy strong { overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.v3-profile-game-copy > span:not(.v3-profile-game-progress), .v3-profile-game-copy time, .v3-profile-game-copy small { color: var(--v3-muted); font-size: .76rem; }
+.v3-profile-game-progress { height: 5px; overflow: hidden; border-radius: 4px; background: var(--v3-hover); }
+.v3-profile-game-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--v3-accent); }
 .v3-achievement-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-block: 16px; }
 .v3-achievement-summary article { display: grid; gap: 4px; min-width: 0; padding: 13px 15px; border: 1px solid var(--v3-border); border-radius: 11px; background: var(--v3-surface); }
 .v3-achievement-summary span { color: var(--v3-muted); font-size: .82rem; }
 .v3-achievement-summary strong { font-size: clamp(1.25rem, 3vw, 1.8rem); font-variant-numeric: tabular-nums; }
+.v3-achievement-summary small { color: var(--v3-muted); font-size: .74rem; line-height: 1.4; }
+.v3-achievement-summary-mythic strong { font-size: 1.15rem; }
 .v3-achievement-feature { margin-block: 16px; }
 a.v3-achievement-tile:hover { border-color: #5b897a; background: var(--v3-control); }
 .v3-achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 11px; margin-top: 12px; }
@@ -864,13 +882,19 @@ a.v3-achievement-tile { align-items: center; }
 }
 
 @media (max-width: 660px) {
-  .v3-profile-banner { grid-template-columns: 1fr; justify-items: start; min-height: auto; }
-  .v3-profile-portrait { order: -1; }
-  .v3-profile-portrait .v3-account-icon { width: 86px; height: 86px; }
+  .v3-profile-banner { grid-template-columns: auto minmax(0, 1fr); align-items: start; min-height: auto; }
+  .v3-profile-portrait .v3-account-icon { width: 72px; height: 72px; font-size: 2rem; }
   .v3-profile-identity h2 { font-size: clamp(1.75rem, 7vw, 3rem); }
   .v3-achievement-summary { gap: 6px; }
   .v3-achievement-summary article { padding: 10px; }
   .v3-achievement-summary span { font-size: .75rem; }
+  .v3-profile-section-heading { align-items: start; }
+  .v3-profile-section-heading > a { font-size: .78rem; }
+  .v3-profile-game-shelf { grid-auto-columns: minmax(170px, 46vw); }
+}
+@media (max-width: 390px) {
+  .v3-profile-banner { grid-template-columns: 1fr; }
+  .v3-profile-portrait .v3-account-icon { width: 64px; height: 64px; }
 }
 
 @media (max-height: 650px) {
