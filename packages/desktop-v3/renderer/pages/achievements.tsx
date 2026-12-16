@@ -69,13 +69,36 @@ function Games({account,search,onSearch}: {account: Account;search: string;onSea
         if(sort==='completion')return gamerscoreCompletion(b)-gamerscoreCompletion(a)||name
         return name
     })
+    const spotlight = [...games].sort((a,b) => {
+        const progressA = achievementGameProgress(a) === 'started' ? 1 : 0
+        const progressB = achievementGameProgress(b) === 'started' ? 1 : 0
+        return progressB - progressA || (b.lastUnlock ?? 0) - (a.lastUnlock ?? 0) || gamerscoreCompletion(b) - gamerscoreCompletion(a)
+    })[0]
+    const inProgressCount = allGames.filter(game => achievementGameProgress(game) === 'started').length
+    const completedCount = allGames.filter(game => achievementGameProgress(game) === 'complete').length
     const refresh=()=>{void query.refetch();void artwork.refetch()}
 
     return <>
         <header className="v3-page-header">
-            <h1>Achievements</h1>
+            <div><h1>Achievements</h1><p>Your Xbox progress, games and unlocks.</p></div>
             <Refresh pending={query.isFetching || artwork.isFetching} refresh={refresh}/>
         </header>
+        {query.isSuccess && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Loaded achievement progress">
+            <article><span>Games loaded</span><strong>{allGames.length}</strong></article>
+            <article><span>In progress</span><strong>{inProgressCount}</strong></article>
+            <article><span>Gamerscore complete</span><strong>{completedCount}</strong></article>
+        </section>}
+        {query.isSuccess && spotlight && <section className="v3-library-feature v3-achievement-feature" aria-label="Continue your achievement progress">
+            <GameArt sources={[spotlight.displayImage, ...(artByTitle.get(spotlight.titleId) ?? [])].map(url => xboxStoreArtwork(url, 720))} lazy={false} revision={artwork.dataUpdatedAt}/>
+            <div className="v3-library-feature-body">
+                <p className="v3-library-feature-context">{achievementGameProgress(spotlight) === 'started' ? 'Continue your achievement hunt' : 'Explore your achievement history'}</p>
+                <h2>{spotlight.name}</h2>
+                {spotlight.currentGamerscore !== undefined && spotlight.maxGamerscore !== undefined && <p>{spotlight.currentGamerscore} of {spotlight.maxGamerscore} G earned</p>}
+                <div className="v3-actions">
+                    <Link className="v3-button v3-button-primary" href={{pathname: '/achievements/', query: {title: spotlight.titleId}}} shallow>View achievements</Link>
+                </div>
+            </div>
+        </section>}
         {(query.data || query.isFetching) && <div className="v3-filters v3-browse-filters v3-section-spacing">
             <label className="v3-search">
                 <Search size={17} aria-hidden="true"/>
@@ -135,9 +158,10 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
     const {preferences, savePreferences, ready, storageAvailable} = useStreamPreferences()
     const {achievementsFilter: filter, achievementsSort: sort} = preferences
     const {xuid, ...token} = account
+    const orderBy = sort === 'recent' ? 'UnlockTime' as const : undefined
     const query = useInfiniteQuery({
-        queryKey: ['xbox-achievements', token.uhs, xuid, title],
-        queryFn: ({pageParam, signal}) => client.achievements_get_title.query({xuid, token, titleId: title, continuationToken: pageParam}, {signal}),
+        queryKey: ['xbox-achievements', token.uhs, xuid, title, orderBy],
+        queryFn: ({pageParam, signal}) => client.achievements_get_title.query({xuid, token, titleId: title, continuationToken: pageParam, orderBy}, {signal}),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: nextPage,
         retry: false,
@@ -146,7 +170,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
     const term=search.trim().toLocaleLowerCase()
     const visible = items.filter(item => (filter === 'all' || item.unlocked === (filter === 'unlocked'))
         && [item.name, item.description ?? ''].some(text => text.toLocaleLowerCase().includes(term)))
-    if(sort!=='default')visible.sort((a,b)=>(sort==='points'?(b.gamerscore??-1)-(a.gamerscore??-1):0)||a.name.localeCompare(b.name))
+    if(sort!=='default')visible.sort((a,b)=>(sort==='points'?(b.gamerscore??-1)-(a.gamerscore??-1):sort==='recent'?(b.unlockedAt??0)-(a.unlockedAt??0):0)||a.name.localeCompare(b.name))
     const name = items.find(item => item.game)?.game
     const unlocked = items.filter(item => item.unlocked).length
 
@@ -173,7 +197,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
                 const achievementsSort = event.target.value as typeof sort
                 void savePreferences(previous => ({...previous, achievementsSort}))
             }}>
-                <option value="default">Xbox order</option><option value="name">Name A–Z</option><option value="points">Gamerscore</option>
+                <option value="default">Xbox order</option><option value="recent">Recently unlocked</option><option value="name">Name A–Z</option><option value="points">Gamerscore</option>
             </select>
             {(search || filter !== 'all') && <button type="button" className="v3-button v3-button-secondary" onClick={()=>{
                 setSearch('')
@@ -191,7 +215,10 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
                 <div className="v3-achievement-copy">
                     <h2>{item.name}</h2>
                     {item.description && <p>{item.description}</p>}
-                    <p className={item.unlocked ? 'v3-achievement-unlocked' : undefined}>{item.unlocked ? 'Unlocked' : 'Locked'}{item.gamerscore !== undefined ? ' · ' + item.gamerscore + ' G' : ''}</p>
+                    <p className={item.unlocked ? 'v3-achievement-unlocked' : undefined}>
+                        {item.unlocked ? item.unlockedAt ? 'Unlocked ' + new Date(item.unlockedAt).toLocaleDateString() : 'Unlocked' : 'Locked'}
+                        {item.gamerscore !== undefined ? ' · ' + item.gamerscore + ' G' : ''}
+                    </p>
                 </div>
             </li>)}
         </ul>

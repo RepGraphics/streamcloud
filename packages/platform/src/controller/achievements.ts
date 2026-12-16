@@ -28,6 +28,7 @@ const achievement = z.object({
     name: z.string().trim().max(256).nullish(),
     progressState: z.string().max(64).nullish(),
     isSecret: z.boolean().nullish(),
+    progression: z.object({timeUnlocked: z.string().max(64).nullish()}).nullish(),
     description: z.string().max(2000).nullish(),
     lockedDescription: z.string().max(2000).nullish(),
     rewards: z.array(z.object({type: z.string(), value: z.string()})).nullish(),
@@ -36,6 +37,7 @@ const achievement = z.object({
     const unlocked = item.progressState === 'Achieved'
     const hidden = Boolean(item.isSecret) && !unlocked
     const reward = item.rewards?.find(entry => entry.type === 'Gamerscore')?.value
+    const unlockedAt = unlocked && item.progression?.timeUnlocked ? Date.parse(item.progression.timeUnlocked) : NaN
     return {
         id: (item.serviceConfigId || '') + ':' + item.id,
         name: hidden ? 'Secret achievement' : item.name || 'Unnamed achievement',
@@ -43,6 +45,7 @@ const achievement = z.object({
         gamerscore: !hidden && reward && /^\d{1,6}$/.test(reward) ? Number(reward) : undefined,
         game: item.titleAssociations?.[0]?.name || undefined,
         unlocked,
+        unlockedAt: Number.isFinite(unlockedAt) && unlockedAt > 0 ? unlockedAt : undefined,
     }
 })
 
@@ -74,11 +77,12 @@ export default class AchievementsController {
         this.http = new Http(request)
     }
 
-    private async get(account: Account, titleId: string | undefined, signal?: AbortSignal) {
+    private async get(account: Account, titleId: string | undefined, signal?: AbortSignal, orderBy?: 'UnlockTime') {
         const headers = xboxHeaders(account.token)
         const params = new URLSearchParams({maxItems: String(pageSize)})
         if (titleId) params.set('titleid', titleId)
         if (account.continuationToken) params.set('continuationToken', account.continuationToken)
+        if (orderBy) params.set('orderBy', orderBy)
         const base = '/users/xuid(' + account.xuid + ')'
         const path = base + (titleId ? '/achievements' : '/history/titles') + '?' + params
         try {
@@ -125,8 +129,8 @@ export default class AchievementsController {
         }
     }
 
-    async details(account: Account & {titleId: string}, signal?: AbortSignal) {
-        const response = await this.get(account, account.titleId, signal)
+    async details(account: Account & {titleId: string; orderBy?: 'UnlockTime'}, signal?: AbortSignal) {
+        const response = await this.get(account, account.titleId, signal, account.orderBy)
         return readPage(achievement, response?.achievements, response?.pagingInfo)
     }
 }

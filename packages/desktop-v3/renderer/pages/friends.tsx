@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {Fragment, useState} from 'react'
 import Head from 'next/head'
 import {Activity, RefreshCw, Search, Star, UserRound, Users} from 'lucide-react'
 import ArtworkImage from '../components/artworkimage'
@@ -25,13 +25,18 @@ export default function FriendsPage() {
     const {friendsFilter: filter, friendsSort: sort} = preferences
     const friends = useXboxFriends()
     const searchTerm = search.trim().toLocaleLowerCase()
-    const visible = (friends.data ?? []).filter(person => {
+    const groupFavorites = filter === 'all' && (sort === 'xbox' || sort === 'favorites')
+    const matchingSearch = (friends.data ?? []).filter(person => [person.name, person.status ?? ''].some(value => value.toLocaleLowerCase().includes(searchTerm)))
+    const visible = matchingSearch.filter(person => {
         if (filter === 'favorites' && !person.favorite) return false
         if (filter === 'online' && !person.online || filter === 'offline' && person.online) return false
-        return [person.name, person.status ?? ''].some(value => value.toLocaleLowerCase().includes(searchTerm))
+        return true
     }).sort((a,b) => {
+        if (groupFavorites && a.favorite !== b.favorite) return Number(b.favorite)-Number(a.favorite)
+        if (sort === 'xbox' && a.favorite !== b.favorite) return Number(b.favorite)-Number(a.favorite)
         if (sort === 'online' && a.online !== b.online) return Number(b.online)-Number(a.online)
         if (sort === 'favorites' && a.favorite !== b.favorite) return Number(b.favorite)-Number(a.favorite)
+        if (sort === 'xbox' && a.online !== b.online) return Number(b.online)-Number(a.online)
         return (sort === 'reverse' ? -1 : 1) * a.name.localeCompare(b.name)
     })
     const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron'
@@ -49,17 +54,21 @@ export default function FriendsPage() {
         </section>}
         <div className="v3-filters v3-section-spacing v3-browse-filters">
             <label className="v3-search"><Search size={17} aria-hidden="true"/><input className="v3-field" type="search" maxLength={100} placeholder="Search friends" aria-label="Search friends" value={search} onChange={event=>setSearch(event.target.value)}/></label>
-            <select className="v3-field" aria-label="Filter friends" value={filter} disabled={!ready} onChange={event => {
-                const friendsFilter = event.target.value as typeof filter
-                void savePreferences(previous => ({...previous, friendsFilter}))
-            }}>
-                <option value="all">All friends</option><option value="online">Online</option><option value="offline">Offline</option><option value="favorites">Favourites</option>
-            </select>
+            <div className="v3-collections v3-friend-filters" role="group" aria-label="Filter friends">
+                {([
+                    ['all', 'All', matchingSearch.length],
+                    ['online', 'Online', matchingSearch.filter(person => person.online).length],
+                    ['offline', 'Offline', matchingSearch.filter(person => !person.online).length],
+                    ['favorites', 'Favourites', matchingSearch.filter(person => person.favorite).length],
+                ] as const).map(([option, label, count]) => <button key={option} type="button" aria-pressed={filter === option} disabled={!ready || !friends.isSuccess} onClick={() => {
+                    void savePreferences(previous => ({...previous, friendsFilter: option}))
+                }}>{label}<span>{count}</span></button>)}
+            </div>
             <select className="v3-field" aria-label="Sort friends" value={sort} disabled={!ready} onChange={event => {
                 const friendsSort = event.target.value as typeof sort
                 void savePreferences(previous => ({...previous, friendsSort}))
             }}>
-                <option value="online">Online first</option><option value="favorites">Favourites first</option><option value="name">Name A–Z</option><option value="reverse">Name Z–A</option>
+                <option value="xbox">Xbox priority</option><option value="online">Online first</option><option value="favorites">Favourites first</option><option value="name">Name A–Z</option><option value="reverse">Name Z–A</option>
             </select>
             {(search || filter !== 'all') && <button type="button" className="v3-button v3-button-secondary" onClick={()=>{
                 setSearch('')
@@ -72,11 +81,13 @@ export default function FriendsPage() {
         {friends.isSuccess && <p className="v3-browse-count" role="status">{visible.length} of {friends.data.length} friends</p>}
         {friends.isSuccess && visible.length === 0 && <section className="v3-panel v3-empty v3-section-spacing"><Users size={30} aria-hidden="true"/><h2>{searchTerm || filter!=='all' ? 'No matching friends' : 'No friends to show'}</h2></section>}
         {visible.length > 0 && <ul className="v3-panel v3-people v3-section-spacing" aria-label="Xbox friends">
-            {visible.map(person => <li key={person.id}>
+            {visible.map((person, index) => <Fragment key={person.id}>
+                {groupFavorites && person.favorite && (index === 0 || !visible[index - 1].favorite) && <li className="v3-people-group-heading" key="favorites-heading"><h2>Favourites</h2><span>{visible.filter(friend => friend.favorite).length}</span></li>}
+                {groupFavorites && !person.favorite && (index === 0 || visible[index - 1].favorite) && <li className="v3-people-group-heading" key="friends-heading"><h2>Other friends</h2><span>{visible.filter(friend => !friend.favorite).length}</span></li>}
+                <li key={person.id}>
                 <Avatar name={person.name} image={person.image} lazy/>
-                <div><strong>{person.name}{person.favorite&&<Star size={13} aria-label="Favourite" className="v3-friend-star"/>}</strong><p>{person.status || (person.online ? 'Online' : 'Offline')}</p></div>
+                <div><strong>{person.name}{person.favorite&&<Star size={13} aria-label="Favourite" className="v3-friend-star"/>}</strong><p className="v3-friend-presence" data-online={person.online}>{person.status || (person.online ? 'Online' : 'Offline')}</p></div>
                 <div className="v3-friend-actions">
-                    {person.online && <span className="v3-console-ready">Online</span>}
                     {showPresence && <button type="button" className="v3-button v3-button-secondary v3-friend-activity-button"
                         aria-label={'Xbox activity for ' + person.name} aria-expanded={expandedFriend?.id === person.id}
                         onClick={() => setExpandedActivity(expandedFriend?.id === person.id ? undefined : {account: uhs, friend: person.id})}>
@@ -88,7 +99,8 @@ export default function FriendsPage() {
                     {presence.isError && <p role="status">Xbox activity is unavailable.</p>}
                     {presence.data && <XboxPresence presence={presence.data}/>}
                 </div>}
-            </li>)}
+                </li>
+            </Fragment>)}
         </ul>}
     </DashboardLayout>
 }

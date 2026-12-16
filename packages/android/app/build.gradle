@@ -41,8 +41,8 @@ android {
             dimension 'client'
             applicationId 'uk.repgraphics.greenlight.android'
             testInstrumentationRunner 'uk.repgraphics.greenlight.companion.StandaloneInstrumentation'
-            versionCode 3
-            versionName '3.0.0-alpha.2'
+            versionCode 4
+            versionName '3.0.0-alpha.3'
             buildConfigField 'boolean', 'STANDALONE', 'true'
             manifestPlaceholders = [appLabel: 'StreamCloud Android']
         }

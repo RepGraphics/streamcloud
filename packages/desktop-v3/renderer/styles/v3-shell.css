@@ -708,6 +708,11 @@
 .v3-profile-metrics dt { display: flex; align-items: center; gap: 6px; color: #c5ded6; font-size: .85rem; }
 .v3-profile-metrics dd { margin-top: 3px; font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 .v3-profile-banner .v3-button-secondary { background: #141d22dc; }
+.v3-achievement-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-block: 16px; }
+.v3-achievement-summary article { display: grid; gap: 4px; min-width: 0; padding: 13px 15px; border: 1px solid var(--v3-border); border-radius: 11px; background: var(--v3-surface); }
+.v3-achievement-summary span { color: var(--v3-muted); font-size: .82rem; }
+.v3-achievement-summary strong { font-size: clamp(1.25rem, 3vw, 1.8rem); font-variant-numeric: tabular-nums; }
+.v3-achievement-feature { margin-block: 16px; }
 a.v3-achievement-tile:hover { border-color: #5b897a; background: var(--v3-control); }
 .v3-achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 11px; margin-top: 12px; }
 .v3-achievement-tile { display: flex; align-items: flex-start; gap: 12px; min-width: 0; height: 100%; padding: 14px; }
@@ -733,6 +738,15 @@ a.v3-achievement-tile { align-items: center; }
 .v3-people .v3-avatar { width: 39px; height: 39px; }
 .v3-people .v3-console-ready { font-size: .8rem; }
 .v3-friend-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.v3-friend-filters { flex: 1 1 100%; gap: 4px 8px; overflow-x: auto; }
+.v3-friend-filters button { flex: none; white-space: nowrap; }
+.v3-friend-filters button span { min-width: 1.5em; padding: 1px 5px; border-radius: 999px; background: var(--v3-control); color: var(--v3-muted); font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
+.v3-people .v3-people-group-heading { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px 6px; border-bottom: 1px solid var(--v3-border); color: var(--v3-muted); }
+.v3-people-group-heading h2 { color: var(--v3-text); font-size: .9rem; font-weight: 680; }
+.v3-people-group-heading span { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.v3-people .v3-people-group-heading + li { border-top: 0; }
+.v3-friend-presence::before { display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: #7e8993; content: ''; vertical-align: .04em; }
+.v3-friend-presence[data-online="true"]::before { background: #62e5a7; }
 .v3-friend-activity-button.v3-button { min-height: 34px; padding: 5px 10px; font-size: .82rem; }
 .v3-friend-activity { grid-column: 2 / -1; min-width: 0; border-left: 2px solid var(--v3-border); padding-left: 12px; }
 .v3-xbox-presence { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
@@ -854,6 +868,9 @@ a.v3-achievement-tile { align-items: center; }
   .v3-profile-portrait { order: -1; }
   .v3-profile-portrait .v3-account-icon { width: 86px; height: 86px; }
   .v3-profile-identity h2 { font-size: clamp(1.75rem, 7vw, 3rem); }
+  .v3-achievement-summary { gap: 6px; }
+  .v3-achievement-summary article { padding: 10px; }
+  .v3-achievement-summary span { font-size: .75rem; }
 }
 
 @media (max-height: 650px) {

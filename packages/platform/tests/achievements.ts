@@ -22,7 +22,9 @@ describe('Xbox achievement history',()=>{
             assert.equal(url.searchParams.get('titleid'),'1234')
             return Response.json({achievements:[
                 {id:'1',name:'Hidden name',isSecret:true,progressState:'NotStarted',lockedDescription:'Hidden description',rewards:[{type:'Gamerscore',value:'10'}]},
-                {id:'2',name:'Unlocked title',isSecret:true,progressState:'Achieved',description:'Earned detail',rewards:[{type:'Gamerscore',value:'20'}]},
+                {id:'2',name:'Unlocked title',isSecret:true,progressState:'Achieved',description:'Earned detail',
+                    progression:{timeUnlocked:'2024-01-02T03:04:05.000Z'},rewards:[{type:'Gamerscore',value:'20'}]},
+                {id:'3',name:'Missing unlock time',progressState:'Achieved',progression:{timeUnlocked:'not-a-date'}},
             ]})
         })
 
@@ -30,10 +32,13 @@ describe('Xbox achievement history',()=>{
         assert.equal(games.next,'next')
         assert.equal(games.items[0].titleId,'1234')
         assert.equal(games.items[0].earnedAchievements,2)
-        const details=await achievements.details({...account,titleId:'1234'})
+        const details=await achievements.details({...account,titleId:'1234',orderBy:'UnlockTime'})
         assert.deepEqual(details.items.map(item=>[item.name,item.unlocked,item.gamerscore]),[
-            ['Secret achievement',false,undefined],['Unlocked title',true,20],
+            ['Secret achievement',false,undefined],['Unlocked title',true,20],['Missing unlock time',true,undefined],
         ])
+        assert.equal(details.items[1].unlockedAt,Date.parse('2024-01-02T03:04:05.000Z'))
+        assert.equal(details.items[2].unlockedAt,undefined)
+        assert.equal(requests[1].searchParams.get('orderBy'),'UnlockTime')
         assert.equal(details.items[1].description,'Earned detail')
         assert.equal(JSON.stringify(details).includes('Hidden'),false)
         assert.equal(requests.length,2)

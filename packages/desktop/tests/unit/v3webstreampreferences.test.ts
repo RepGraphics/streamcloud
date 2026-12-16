@@ -168,10 +168,11 @@ test('picture framing defaults to fit and preserves a fill preference in setting
 })
 
 test('friends and achievements browse choices restore from settings backups', () => {
+    assert.equal(defaultStreamPreferences.friendsSort, 'xbox')
     const options = {
         friendsFilter: 'favorites', friendsSort: 'favorites',
         achievementGamesFilter: 'complete', achievementGamesSort: 'completion',
-        achievementsFilter: 'locked', achievementsSort: 'points',
+        achievementsFilter: 'locked', achievementsSort: 'recent',
     }
     const saved = normalizeStreamPreferences(options)
     assert.deepEqual(saved, {...defaultStreamPreferences, ...options})

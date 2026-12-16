@@ -83,11 +83,11 @@ export interface StreamPreferences {
     librarySort: CloudSort
     showUnavailable: boolean
     friendsFilter: 'all' | 'online' | 'offline' | 'favorites'
-    friendsSort: 'online' | 'name' | 'reverse' | 'favorites'
+    friendsSort: 'xbox' | 'online' | 'name' | 'reverse' | 'favorites'
     achievementGamesFilter: 'all' | 'not-started' | 'started' | 'complete'
     achievementGamesSort: 'default' | 'name' | 'recent' | 'score' | 'completion'
     achievementsFilter: 'all' | 'unlocked' | 'locked'
-    achievementsSort: 'default' | 'name' | 'points'
+    achievementsSort: 'default' | 'name' | 'points' | 'recent'
     targetSetups: SavedTargetSetup[]
     consoleAppearances: ConsoleAppearance[]
     consolePins: ConsoleReference[]
@@ -104,7 +104,7 @@ export const defaultStreamPreferences: StreamPreferences = {
     consolePaired: false, touch: 'off', touchOverlayOpacity: 100, invertY: null, swapSticks: null, buttonMapping: null,
     clipSeconds: 60, clipBitrate: 3000000, replaySeconds: 30, captureAudio: true,
     libraryLayout: 'grid', librarySort: 'az', showUnavailable: false, targetSetups: [], consoleAppearances: [], consolePins: [], lastPlayedConsoles: [], profileAppearances: [],
-    friendsFilter: 'all', friendsSort: 'online',
+    friendsFilter: 'all', friendsSort: 'xbox',
     achievementGamesFilter: 'all', achievementGamesSort: 'default', achievementsFilter: 'all', achievementsSort: 'default',
 }
 
@@ -153,11 +153,11 @@ export function normalizeStreamPreferences(input: unknown): StreamPreferences {
         librarySort: value.librarySort === 'za' || value.librarySort === 'publisher' || value.librarySort === 'recent' ? value.librarySort : defaults.librarySort,
         showUnavailable: value.showUnavailable === true,
         friendsFilter: value.friendsFilter === 'online' || value.friendsFilter === 'offline' || value.friendsFilter === 'favorites' ? value.friendsFilter : defaults.friendsFilter,
-        friendsSort: value.friendsSort === 'name' || value.friendsSort === 'reverse' || value.friendsSort === 'favorites' ? value.friendsSort : defaults.friendsSort,
+        friendsSort: value.friendsSort === 'online' || value.friendsSort === 'name' || value.friendsSort === 'reverse' || value.friendsSort === 'favorites' || value.friendsSort === 'xbox' ? value.friendsSort : defaults.friendsSort,
         achievementGamesFilter: value.achievementGamesFilter === 'not-started' || value.achievementGamesFilter === 'started' || value.achievementGamesFilter === 'complete' ? value.achievementGamesFilter : defaults.achievementGamesFilter,
         achievementGamesSort: value.achievementGamesSort === 'name' || value.achievementGamesSort === 'recent' || value.achievementGamesSort === 'score' || value.achievementGamesSort === 'completion' ? value.achievementGamesSort : defaults.achievementGamesSort,
         achievementsFilter: value.achievementsFilter === 'locked' || value.achievementsFilter === 'unlocked' ? value.achievementsFilter : defaults.achievementsFilter,
-        achievementsSort: value.achievementsSort === 'name' || value.achievementsSort === 'points' ? value.achievementsSort : defaults.achievementsSort,
+        achievementsSort: value.achievementsSort === 'name' || value.achievementsSort === 'points' || value.achievementsSort === 'recent' ? value.achievementsSort : defaults.achievementsSort,
         targetSetups: normalizeTargetSetups(value.targetSetups),
         consoleAppearances: normalizeConsoleAppearances(value.consoleAppearances),
         consolePins: normalizeConsoleReferences(value.consolePins),

@@ -115,7 +115,10 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
         achievements_get_games: publicProcedure.input(achievementAccount).query(({input, signal}) => achievements.games(input, signal)),
         achievements_get_artwork: publicProcedure.input(achievementAccount.omit({continuationToken: true}))
             .query(({input, signal}) => achievements.artwork(input, signal)),
-        achievements_get_title: publicProcedure.input(achievementAccount.extend({titleId: z.string().regex(/^\d{1,10}$/)}))
+        achievements_get_title: publicProcedure.input(achievementAccount.extend({
+            titleId: z.string().regex(/^\d{1,10}$/),
+            orderBy: z.enum(['UnlockTime']).optional(),
+        }))
             .query(({input, signal}) => achievements.details(input, signal)),
 
         smartglass_consoles_list: publicProcedure.input(zodWebToken).query(({input, signal}) => smartglass.getConsolesList(input, signal)),
