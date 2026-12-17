@@ -17,8 +17,8 @@ export const appRouter = createPlatformRouter({
     },
     profile: new ProfileController(),
     smartglass: {
-        getConsolesList: token => smartglass.getConsolesList(token),
-        powerOffConsole: (token, id) => smartglass.powerOffConsole(token, id),
+        getConsolesList: (token, signal) => smartglass.getConsolesList(token, signal),
+        powerOffConsole: (token, id, signal) => smartglass.powerOffConsole(token, id, signal),
     },
 });
 

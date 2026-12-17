@@ -36,7 +36,7 @@ Resolution and bitrate are negotiated when connecting, not guaranteed or adjuste
 
 In **My Consoles**, choose **Check Remote Play** to refresh the selected Xbox’s reported power and remote features, and review account authorization, the streaming region, WebRTC and advertised H.264 support. Download the results to share those checks. Start a session to verify the network route and playback. [Xbox Remote Play requirements](https://www.xbox.com/en-GB/consoles/remote-play)
 
-On Windows, **Wake Xbox** checks power automatically for a short time after Xbox accepts the request. Use **Recheck** if the console takes longer to turn on.
+On Windows and Android, **My Consoles** shows **Wake Xbox** for standby or off consoles with remote management enabled. **Power off** is available when Xbox reports the console is on and asks for confirmation. StreamCloud checks the reported power state after either request. Select **Refresh** if Xbox takes longer to update.
 
 Use the pin next to a console name to keep that Xbox at the top of **My Consoles**. **Pinned only** works with console search and availability filters. Each Xbox account keeps its own pins on this device.
 

@@ -125,7 +125,7 @@ final class XboxTransport implements AutoCloseable {
     private static Response request(String url, String method, JSONObject headers, String body)
         throws IOException, JSONException {
         if (body != null && !"POST".equals(method)) return Response.failed("blocked");
-        if ("https://xccs.xboxlive.com/commands".equals(url) && !allowsWake(body)) return Response.failed("blocked");
+        if ("https://xccs.xboxlive.com/commands".equals(url) && !allowsPowerCommand(body)) return Response.failed("blocked");
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -173,12 +173,13 @@ final class XboxTransport implements AutoCloseable {
         }
     }
 
-    private static boolean allowsWake(String body) throws JSONException {
+    static boolean allowsPowerCommand(String body) throws JSONException {
         if (body == null || body.length() > 512) return false;
         JSONObject command = new JSONObject(body);
         var parameters = command.optJSONArray("parameters");
+        String action = command.optString("command");
         return command.length() == 7 && "Xbox".equals(command.optString("destination"))
-            && "Power".equals(command.optString("type")) && "WakeUp".equals(command.optString("command"))
+            && "Power".equals(command.optString("type")) && ("WakeUp".equals(action) || "TurnOff".equals(action))
             && "com.microsoft.smartglass".equals(command.optString("sourceId"))
             && command.opt("linkedXboxId") instanceof String id && id.matches("[A-Za-z0-9._:-]{1,128}")
             && command.optString("sessionId").matches("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")

@@ -49,6 +49,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             WebView web = loadedWebView(activity);
             await(() -> fillsSafeArea(web), "the app left extra space between the WebView and the system bars");
             verifyBridgeRejection(web);
+            verifyPowerCommandPolicy();
             output.putString("bridge", "Android bridge reports a blocked request");
             reportProgress("WebRTC loopback");
             verifyWebRtc(web);
@@ -68,6 +69,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             output.putString("diagnosticsExport", "StreamCloud diagnostics JSON export passed");
             reportProgress("Simulated Remote Play and fullscreen playback");
             verifyRemotePlay(activity, web);
+            output.putString("consolePower", "Android accepted only supported power commands and updated the Xbox card after power off and wake");
             output.putString("remotePlay", "Remote Play wake, signaling retries, local video and cleanup passed");
             output.putString("idleWarning", "Xbox idle warning was acknowledged without ending playback");
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
@@ -252,11 +254,46 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, """
                 document.querySelector('h1')?.textContent === 'My Consoles' && !location.search
                 """)), "Android Back reopened the last Xbox setup instead of returning to My Consoles");
+            verifyConsolePower(web);
             require("\"\"".equals(evaluate(web, "window.remotePlayFixture.failure")), "unexpected Remote Play request");
         } catch (AssertionError error) {
             throw new AssertionError(error.getMessage() + " (fixture: "
                 + evaluate(web, "JSON.stringify(window.remotePlayFixture)") + ")", error);
         }
+    }
+
+    private void verifyConsolePower(WebView web) {
+        clickControl(web, "article button", "Power off", "Fixture Awake Xbox");
+        clickControl(web, "dialog[open] button", "Cancel");
+        require("0".equals(evaluate(web, "window.remotePlayFixture.manualPower.length")),
+            "cancelling the power-off dialog sent an Xbox command");
+        clickControl(web, "article button", "Power off", "Fixture Awake Xbox");
+        clickControl(web, "dialog[open] button", "Power off Xbox");
+        await(() -> "true".equals(evaluate(web, """
+            window.remotePlayFixture.manualPower.join(',') === 'TurnOff'
+                && document.querySelector('button[aria-label="Wake Fixture Awake Xbox"]')?.disabled === false
+                && !document.querySelector('button[aria-label="Power off Fixture Awake Xbox"]')
+                && document.querySelector('button[aria-label="Wake Fixture Awake Xbox"]')
+                    .closest('article').querySelector('.v3-console-power')?.textContent.trim() === 'Standby'
+            """)), "Xbox reporting standby did not replace Power off with Wake Xbox");
+        clickControl(web, "article button", "Wake Xbox", "Fixture Awake Xbox");
+        await(() -> "true".equals(evaluate(web, """
+            window.remotePlayFixture.manualPower.join(',') === 'TurnOff,WakeUp'
+                && document.querySelector('button[aria-label="Power off Fixture Awake Xbox"]')?.disabled === false
+                && !document.querySelector('button[aria-label="Wake Fixture Awake Xbox"]')
+            """)), "Wake Xbox did not refresh the card after Xbox reported it was on");
+    }
+
+    private void verifyPowerCommandPolicy() throws org.json.JSONException {
+        String request = """
+            {"destination":"Xbox","type":"Power","command":"%s","sessionId":"%s",
+             "sourceId":"com.microsoft.smartglass","parameters":[],"linkedXboxId":"fixture-console"}
+            """;
+        String sessionId = UUID.randomUUID().toString();
+        require(XboxTransport.allowsPowerCommand(request.formatted("TurnOff", sessionId)), "native transport blocked TurnOff");
+        require(XboxTransport.allowsPowerCommand(request.formatted("WakeUp", sessionId)), "native transport blocked WakeUp");
+        require(!XboxTransport.allowsPowerCommand(request.formatted("Reboot", sessionId)), "native transport allowed an unsupported command");
+        require(!XboxTransport.allowsPowerCommand(request.formatted("TurnOff", "invalid")), "native transport allowed an invalid session ID");
     }
 
     private void verifyXboxIdleWarning(WebView web) {

@@ -31,6 +31,29 @@ export function consolePowerCheck(state: string | undefined): RemotePlayCheckRow
     }
 }
 
+export async function observeConsolePower(
+    matches: (state: string | undefined) => boolean,
+    lookup: (signal: AbortSignal) => Promise<ConsoleSummary | undefined>,
+    signal: AbortSignal,
+    pollMs = 2000,
+) {
+    while (true) {
+        signal.throwIfAborted()
+        const console = await lookup(signal).catch(() => undefined)
+        signal.throwIfAborted()
+        if (console && matches(console.powerState)) return console
+        await new Promise<void>(resolve => {
+            const finish = () => {
+                clearTimeout(timer)
+                signal.removeEventListener('abort', finish)
+                resolve()
+            }
+            const timer = setTimeout(finish, pollMs)
+            signal.addEventListener('abort', finish, {once: true})
+        })
+    }
+}
+
 export async function waitForConsoleWake(
     console: ConsoleSummary,
     wake: (signal: AbortSignal) => Promise<ConsoleWakeResult>,
@@ -52,24 +75,7 @@ export async function waitForConsoleWake(
         if (result === 'unavailable') throw new StreamStartFailure('start-wake')
         if (result === 'already-on') return
         accepted = true
-        while (!waiting.aborted) {
-            const state = await lookup(waiting).catch(() => {
-                waiting.throwIfAborted()
-                return undefined
-            })
-            waiting.throwIfAborted()
-            if (consolePowerCheck(state?.powerState).value === 'On') return
-            await new Promise<void>(resolve => {
-                const finish = () => {
-                    clearTimeout(timer)
-                    waiting.removeEventListener('abort', finish)
-                    resolve()
-                }
-                const timer = setTimeout(finish, timing.pollMs)
-                waiting.addEventListener('abort', finish, {once: true})
-            })
-        }
-        waiting.throwIfAborted()
+        await observeConsolePower(state => consolePowerCheck(state).value === 'On', lookup, waiting, timing.pollMs)
     } catch {
         signal.throwIfAborted()
         // Xbox can take longer to refresh the device list than to accept Remote Play.
