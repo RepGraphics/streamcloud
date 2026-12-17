@@ -135,6 +135,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
                 const max = game.maxGamerscore
                 const score = game.currentGamerscore
                 const completion = gamerscoreCompletion(game)
+                const percent = score === undefined || !max ? undefined : Math.min(100, Math.floor(score * 100 / max))
                 return <li key={game.titleId}>
                     <Link className="v3-achievement-tile v3-achievement-game-tile v3-panel" data-complete={completion === 1 || undefined} href={{pathname: '/achievements/', query: {title: game.titleId}}} shallow>
                         <span className="v3-achievement-icon" aria-hidden="true"><GameArt sources={images} revision={artwork.dataUpdatedAt}/></span>
@@ -143,7 +144,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
                             <div className="v3-achievement-game-meta">
                                 {score !== undefined && max !== undefined && max > 0 && <span>{score.toLocaleString()} / {max.toLocaleString()} G</span>}
                                 {game.earnedAchievements !== undefined && <span><Trophy size={13} aria-hidden="true"/> {game.earnedAchievements.toLocaleString()} unlocked</span>}
-                                {completion >= 0 && <strong aria-label={Math.trunc(completion * 100) + '% Gamerscore complete'}>{Math.trunc(completion * 100)}%</strong>}
+                                {percent !== undefined && <strong title="Gamerscore completion">{percent}%</strong>}
                             </div>
                             {completion >= 0 && <progress className="v3-achievement-game-bar" value={completion} aria-label="Gamerscore progress"/>}
                         </div>
