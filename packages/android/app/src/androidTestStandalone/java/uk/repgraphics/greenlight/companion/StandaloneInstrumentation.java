@@ -762,13 +762,15 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 && !document.querySelector('.v3-session')
             """)), "searching for a friend's game did not filter the Cloud Gaming library");
         clickControl(web, "nav a", "Friends");
-        evaluate(web, """
+        await(() -> "true".equals(evaluate(web, """
             (() => {
                 const filter = [...document.querySelectorAll('.v3-friend-filters button')]
-                    .find(button => button.textContent.trim().startsWith('Offline'))
+                    .find(button => !button.disabled && button.textContent.trim().startsWith('Offline'))
+                if (!filter) return false
                 filter.click()
+                return true
             })()
-            """);
+            """)), "the offline filter was unavailable after returning to Friends");
         await(() -> "true".equals(evaluate(web, """
             document.querySelectorAll('.v3-people li:not(.v3-people-group-heading)').length === 1
                 && document.querySelector('.v3-people li:not(.v3-people-group-heading) strong')?.textContent === 'Offline Fixture'
