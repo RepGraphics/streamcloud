@@ -31,15 +31,30 @@ test('dashboard input repeats directions and fires face buttons on new presses',
     const navigation = new DashboardGamepad()
     navigation.sample(pad(), 0)
     const right = pad([0], [.8, 0])
-    assert.deepEqual(navigation.sample(right, 10), { direction: 'right', activate: true, back: false, previous: false })
+    assert.deepEqual(navigation.sample(right, 10), { direction: 'right', activate: true, back: false, previous: false, menu: false })
     assert.equal(navigation.sample(right, 359), undefined)
-    assert.deepEqual(navigation.sample(right, 360), { direction: 'right', activate: false, back: false, previous: false })
+    assert.deepEqual(navigation.sample(right, 360), { direction: 'right', activate: false, back: false, previous: false, menu: false })
     assert.equal(navigation.sample(right, 499), undefined)
     assert.equal(navigation.sample(right, 500)?.direction, 'right')
-    assert.deepEqual(navigation.sample(pad([1, 2, 12]), 501), { direction: 'up', activate: false, back: true, previous: true })
+    assert.deepEqual(navigation.sample(pad([1, 2, 12]), 501), { direction: 'up', activate: false, back: true, previous: true, menu: false })
     assert.equal(navigation.sample(pad([1, 2, 12]), 502), undefined)
     navigation.sample(pad(), 503)
     assert.equal(navigation.sample(pad([0]), 504)?.activate, true)
+})
+
+test('the optional Guide shortcut fires once per Menu press and requires neutral on arrival', () => {
+    const navigation = new DashboardGamepad()
+    assert.equal(navigation.sample(pad([9]), 0, true), undefined)
+    assert.equal(navigation.sample(pad([9]), 350, true), undefined)
+    navigation.sample(pad(), 360, true)
+    assert.equal(navigation.sample(pad([9]), 370, true)?.menu, true)
+    assert.equal(navigation.sample(pad([9]), 900, true), undefined)
+    navigation.sample(pad(), 910, true)
+    assert.equal(navigation.sample(pad([9]), 920, true)?.menu, true)
+
+    navigation.reset()
+    navigation.sample(pad(), 1000)
+    assert.equal(navigation.sample(pad([9]), 1010), undefined)
 })
 
 test('dashboard input rearms after disconnecting or switching controllers', () => {

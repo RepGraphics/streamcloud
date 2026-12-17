@@ -12,6 +12,7 @@ import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {useTRPCClient} from '../utils/trpc'
 import {AuthAttempt} from '../contexts/authattempt'
+import useLastConsoleShortcut, {lastConsoleSetup} from '../hooks/uselastconsoleshortcut'
 import {normalizeCloudTitles,catalogBatches,hydrateCloudTitles,filterCloudTitles,preserveCloudMetadata,type CloudSort,type CloudTitle} from '../utils/cloudlibrary'
 
 import {libraryView,type LibraryView} from '../utils/librarycollections'
@@ -26,11 +27,11 @@ type CatalogLoad = 'initial' | 'refresh' | 'availability'
 
 export default function HomePage(){
     const router=useRouter()
-    const {getWebToken,getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
+    const {getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
     const {preferences,ready:preferencesReady,savePreferences,storageAvailable}=useStreamPreferences()
     const client=useTRPCClient()
     const {token,market,language}=getxCloudToken()
-    const {uhs}=getWebToken()
+    const lastConsoleShortcut=useLastConsoleShortcut()
     const [titles,setTitles]=useState<CloudTitle[]>([])
     const [loadingCatalog,setLoadingCatalog]=useState(true)
     const [refreshing,setRefreshing]=useState(false)
@@ -127,12 +128,8 @@ export default function HomePage(){
     const featured=showHighlights
         ? titles.find(title=>title.entitled&&title.hero&&!recentlyOpened.some(game=>game.id===title.id))
         : undefined
-    const lastConsole=showHighlights&&isAuthenticated&&preferencesReady
-        ? preferences.lastPlayedConsoles.find(entry=>entry.account===uhs)
-        : undefined
-    const consoleAppearance=lastConsole
-        ? preferences.consoleAppearances.find(entry=>entry.account===uhs&&entry.id===lastConsole.id)
-        : undefined
+    const lastConsole=showHighlights?lastConsoleShortcut:undefined
+    const consoleAppearance=lastConsole?.appearance
     const openStream=(title:CloudTitle)=>{
         if(!token||!title.entitled)return
         rememberLibraryTitle(title.id)
@@ -162,7 +159,7 @@ export default function HomePage(){
             </header>
             <ul className="v3-home-recent-rail">
                 {lastConsole&&<li>
-                    <Link className="v3-home-recent-card" href={{pathname:'/consoles/',query:{resume:'last-console'}}}
+                    <Link className="v3-home-recent-card" href={lastConsoleSetup}
                         aria-label={consoleAppearance?.name?'Open Remote Play setup for '+consoleAppearance.name:'Open Remote Play setup for your last Xbox'}>
                         <div className="v3-home-recent-art"><ConsoleArt icon={consoleAppearance?.icon} image={consoleAppearance?.image}/></div>
                         <span className="v3-home-recent-copy"><strong>{consoleAppearance?.name??'Last played Xbox'}</strong><small>Remote Play</small></span>

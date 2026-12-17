@@ -1,6 +1,6 @@
-import {useMemo, useState} from 'react'
+import {useMemo, useState, type MouseEventHandler} from 'react'
 import Link from 'next/link'
-import {Activity, Cloud, Gamepad2, House, Images, Settings2, Trophy, UserRound, Users} from 'lucide-react'
+import {Activity, Cloud, Gamepad2, House, Images, PanelTop, Settings2, Trophy, UserRound, Users} from 'lucide-react'
 import {useRouter} from 'next/router'
 import {useAuth} from '../contexts/AuthContext'
 import useXboxFriends from '../contexts/useXboxFriends'
@@ -31,7 +31,7 @@ const androidPages = [
 const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 export const profileDetailPages = ['/achievements', '/captures', '/activity']
 
-export default function Sidebar() {
+export default function Sidebar({guideOpen, onGuide}: {guideOpen: boolean; onGuide: MouseEventHandler<HTMLButtonElement>}) {
     const router = useRouter()
     const {pathname} = router
     const {authState, desktop, activeAccount, accountSaved, isAuthenticated} = useAuth()
@@ -51,6 +51,10 @@ export default function Sidebar() {
             <span className="v3-android-navigation-icon"><Icon size={21} aria-hidden="true"/></span>
             <span>{label}</span>
         </Link>)}
+        <button type="button" aria-label="Open Guide" aria-haspopup="dialog" aria-controls="v3-dashboard-guide" aria-expanded={guideOpen} onClick={onGuide}>
+            <span className="v3-android-navigation-icon"><PanelTop size={21} aria-hidden="true"/></span>
+            <span>Guide</span>
+        </button>
     </nav>
 
     return <aside className="v3-sidebar">

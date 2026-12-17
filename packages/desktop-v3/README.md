@@ -80,7 +80,9 @@ Connection diagnostics can suggest a lower requested bitrate after sustained rec
 
 In a compatible browser, open a WebM recording or replay preview, choose the start and end in seconds, and select **Prepare trimmed copy**. The browser re-encodes the selection at normal playback speed. Output timing can vary slightly with browser seeking and recording. Save the original or the trimmed copy separately. Cancel the trim or hide the preview to stop processing. Both copies stay in memory until discarded, replaced by a new capture, or released when the stream ends.
 
-With a standard-mapped controller and the browser tab focused, use the D-pad or left stick to move focus and A to activate a link or button. Use left and right to change a focused dropdown, and B to leave a form field or return from My Consoles to the Dashboard. Some browsers detect a controller only after a physical button press. After opening or refocusing a page, release any held controls before pressing again. Use the keyboard, mouse or touch to configure and start a session after opening it.
+Open **Guide** from the dashboard toolbar or Android navigation. It gives you quick access to your profile, last played Xbox, friends, achievements, and settings. The Xbox shortcut opens stream setup.
+
+With a standard-mapped controller, press **Menu** to open the Guide. Use the D-pad or left stick to move focus, **A** to select, and **B** to close the Guide. Left and right change a focused dropdown. Some browsers detect a controller after a physical button press. Release any held controls after opening or refocusing a page before pressing again.
 
 Settings includes a Compatibility category with local API and H.264 receiver capability checks and a shareable credential-free report. Where the browser supports file sharing, Share capture and Share trimmed copy use the native chooser; no application upload service is used. Android WebView support varies.
 

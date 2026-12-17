@@ -63,6 +63,7 @@ function adjust(el: HTMLElement, direction: number) {
 type DashboardInputProps = {
     enabled: boolean
     onBack?: () => void
+    onMenu?: () => void
     scope?: React.RefObject<HTMLElement | null>
     keyboardNavigation?: boolean
 }
@@ -75,14 +76,15 @@ function readGamepad() {
     }
 }
 
-export default function DashboardInput({ enabled, onBack, scope, keyboardNavigation = true }: DashboardInputProps) {
+export default function DashboardInput({ enabled, onBack, onMenu, scope, keyboardNavigation = true }: DashboardInputProps) {
     React.useEffect(() => {
         if (!enabled) return
         let frame = 0
         const controller = new DashboardGamepad()
         const rootNode = () => {
             const root = scope ? scope.current : document
-            return root?.querySelector('dialog[open]') ?? root
+            return Array.from(root?.querySelectorAll<HTMLDialogElement>('dialog:modal') ?? []).at(-1)
+                ?? root?.querySelector('dialog[open]') ?? root
         }
         const keys: Record<string, DashboardDirection> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
         const onKey = (event: KeyboardEvent) => {
@@ -112,11 +114,15 @@ export default function DashboardInput({ enabled, onBack, scope, keyboardNavigat
                 controller.reset()
                 return
             }
-            const input = controller.sample(readGamepad(), now)
+            const input = controller.sample(readGamepad(), now, Boolean(onMenu))
             if (!input) return
-            const { direction, activate, back, previous } = input
-            if (direction || activate) {
+            const { direction, activate, back, previous, menu } = input
+            if (direction || activate || menu) {
                 document.documentElement.classList.add('gl-gamepad-focus')
+            }
+            if (menu) {
+                onMenu?.()
+                return
             }
             if (direction) {
                 const target = document.activeElement
@@ -135,7 +141,10 @@ export default function DashboardInput({ enabled, onBack, scope, keyboardNavigat
             if (back) {
                 const target = document.activeElement
                 if (target instanceof HTMLElement && root.contains(target) && target.matches('input, select, textarea')) target.blur()
-                else if (root instanceof HTMLDialogElement) root.close()
+                else if (root instanceof HTMLDialogElement) {
+                    if (root.requestClose) root.requestClose()
+                    else if (root.dispatchEvent(new Event('cancel', {cancelable: true}))) root.close()
+                }
                 else onBack?.()
             }
             if (previous) {
@@ -156,6 +165,6 @@ export default function DashboardInput({ enabled, onBack, scope, keyboardNavigat
             document.removeEventListener('visibilitychange', resetController)
             clearFocusStyle()
         }
-    }, [enabled, keyboardNavigation, onBack, scope])
+    }, [enabled, keyboardNavigation, onBack, onMenu, scope])
     return null
 }

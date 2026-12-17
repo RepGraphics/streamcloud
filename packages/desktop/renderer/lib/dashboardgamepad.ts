@@ -8,6 +8,7 @@ export class DashboardGamepad {
     private activateHeld = false
     private backHeld = false
     private previousHeld = false
+    private menuHeld = false
     private direction?: DashboardDirection
     private repeatAt = 0
 
@@ -17,11 +18,12 @@ export class DashboardGamepad {
         this.activateHeld = false
         this.backHeld = false
         this.previousHeld = false
+        this.menuHeld = false
         this.direction = undefined
         this.repeatAt = 0
     }
 
-    sample(pad: DashboardPad | undefined, now: number) {
+    sample(pad: DashboardPad | undefined, now: number, menuEnabled = false) {
         if (!pad) {
             this.reset()
             return
@@ -40,24 +42,27 @@ export class DashboardGamepad {
         const a = pressed(0)
         const b = pressed(1)
         const xButton = pressed(2)
+        const menuButton = menuEnabled && pressed(9)
 
         // Ignore input carried across a page, focus or controller change.
         if (!this.armed) {
-            this.armed = !direction && !a && !b && !xButton
+            this.armed = !direction && !a && !b && !xButton && !menuButton
             return
         }
 
         const activate = a && !this.activateHeld
         const back = b && !this.backHeld
         const previous = xButton && !this.previousHeld
+        const menu = menuButton && !this.menuHeld
         this.activateHeld = a
         this.backHeld = b
         this.previousHeld = xButton
+        this.menuHeld = menuButton
         const move = direction && (direction !== this.direction || now >= this.repeatAt)
         if (move) this.repeatAt = now + (direction === this.direction ? 140 : 350)
         this.direction = direction
-        if (!move && !activate && !back && !previous) return
+        if (!move && !activate && !back && !previous && !menu) return
 
-        return { direction: move ? direction : undefined, activate, back, previous }
+        return { direction: move ? direction : undefined, activate, back, previous, menu }
     }
 }
