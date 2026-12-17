@@ -1,13 +1,12 @@
 import {Fragment, useState} from 'react'
 import Head from 'next/head'
-import {Activity, RefreshCw, Search, Star, UserRound, Users} from 'lucide-react'
+import {ChevronRight, RefreshCw, Search, Star, UserRound, Users} from 'lucide-react'
 import ArtworkImage from '../components/artworkimage'
 import DashboardLayout from '../components/dashboardlayout'
-import XboxPresence from '../components/xboxpresence'
+import {FriendActivityButton} from '../components/friendactivity'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxFriends, {type XboxFriend} from '../contexts/useXboxFriends'
-import useXboxPresence from '../contexts/useXboxPresence'
 
 function Avatar({name, image, lazy}: Pick<XboxFriend, 'name' | 'image'> & {lazy?: boolean}) {
     return <span className="v3-avatar" aria-hidden="true">
@@ -17,10 +16,9 @@ function Avatar({name, image, lazy}: Pick<XboxFriend, 'name' | 'image'> & {lazy?
 }
 
 export default function FriendsPage() {
-    const {signedIn, profile, credentials: {uhs}} = useXboxProfile()
+    const {signedIn, profile} = useXboxProfile()
     const account = profile.data
     const [search, setSearch] = useState('')
-    const [expandedActivity, setExpandedActivity] = useState<{account: string; friend: string}>()
     const {preferences, savePreferences, ready, storageAvailable} = useStreamPreferences()
     const {friendsFilter: filter, friendsSort: sort} = preferences
     const friends = useXboxFriends()
@@ -41,15 +39,11 @@ export default function FriendsPage() {
     })
     const onlineCount = friends.data?.filter(person => person.online).length ?? 0
     const favoriteCount = friends.data?.filter(person => person.favorite).length ?? 0
-    const onlinePreview = visible.filter(person => person.online).slice(0, 6)
-    const showPresence = process.env.NEXT_PUBLIC_BUILD_TARGET === 'electron' || process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
-    const expandedFriend = expandedActivity?.account === uhs
-        ? visible.find(person => person.id === expandedActivity.friend) : undefined
-    const presence = useXboxPresence(Boolean(expandedFriend), expandedFriend?.id)
+    const onlinePreview = filter === 'all' && !searchTerm ? visible.filter(person => person.online).slice(0, 6) : []
     return <DashboardLayout>
         <Head><title>StreamCloud V3 — Friends</title></Head>
         <header className="v3-page-header">
-            <div><h1>Friends</h1><p>See who’s online on Xbox.</p></div>
+            <h1>Friends</h1>
             <button className="v3-button v3-button-secondary" type="button" disabled={friends.isFetching || !signedIn} onClick={() => {void friends.refetch();void profile.refetch()}}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
         </header>
         {account && <section className="v3-friends-overview v3-section-spacing" aria-label="Your Xbox friends overview">
@@ -90,11 +84,13 @@ export default function FriendsPage() {
         {signedIn && friends.isPending && <p role="status">Loading Xbox friends…</p>}
         {(!signedIn || friends.isError) && <p className="v3-notice v3-section-spacing" role="alert">Couldn’t load Xbox friends. {signedIn ? 'Refresh to try again.' : 'Sign in again.'}</p>}
         {friends.isSuccess && onlinePreview.length > 0 && <section className="v3-online-friends v3-section-spacing" aria-labelledby="v3-online-friends-title">
-            <header><div><h2 id="v3-online-friends-title">Online now</h2><p>Friends available on Xbox</p></div><span>{onlineCount} online</span></header>
+            <header><h2 id="v3-online-friends-title">Online now</h2></header>
             <ul>{onlinePreview.map(person=><li key={person.id}>
-                <Avatar name={person.name} image={person.image} lazy/>
-                <div><strong title={person.name}>{person.name}</strong><small title={person.status || 'Online'}>{person.status || 'Online'}</small></div>
-                <span className="v3-friends-online-dot" aria-label="Online"/>
+                <FriendActivityButton friend={person} className="v3-friend-tile">
+                    <Avatar name={person.name} image={person.image} lazy/>
+                    <span className="v3-friend-card-copy"><strong title={person.name}>{person.name}</strong><small className="v3-friend-presence" data-online="true">{person.status || 'Online'}</small></span>
+                    <ChevronRight size={17} aria-hidden="true"/>
+                </FriendActivityButton>
             </li>)}</ul>
         </section>}
         {friends.isSuccess && <p className="v3-browse-count" role="status">{visible.length} of {friends.data.length} friends</p>}
@@ -104,20 +100,14 @@ export default function FriendsPage() {
                 {groupFavorites && person.favorite && (index === 0 || !visible[index - 1].favorite) && <li className="v3-people-group-heading" key="favorites-heading"><h2>Favourites</h2><span>{visible.filter(friend => friend.favorite).length}</span></li>}
                 {groupFavorites && !person.favorite && (index === 0 || visible[index - 1].favorite) && <li className="v3-people-group-heading" key="friends-heading"><h2>Other friends</h2><span>{visible.filter(friend => !friend.favorite).length}</span></li>}
                 <li key={person.id} data-online={person.online} data-favorite={person.favorite}>
-                <Avatar name={person.name} image={person.image} lazy/>
-                <div><strong>{person.name}{person.favorite&&<Star size={13} aria-label="Favourite" className="v3-friend-star"/>}</strong><p className="v3-friend-presence" data-online={person.online}>{person.status || (person.online ? 'Online' : 'Offline')}</p></div>
-                <div className="v3-friend-actions">
-                    {showPresence && <button type="button" className="v3-button v3-button-secondary v3-friend-activity-button"
-                        aria-label={'Xbox activity for ' + person.name} aria-expanded={expandedFriend?.id === person.id}
-                        onClick={() => setExpandedActivity(expandedFriend?.id === person.id ? undefined : {account: uhs, friend: person.id})}>
-                        <Activity size={15} aria-hidden="true"/> Activity
-                    </button>}
-                </div>
-                {expandedFriend?.id === person.id && <div className="v3-friend-activity" role="region" aria-label={person.name + ' on Xbox'}>
-                    {presence.isPending && <p role="status">Loading Xbox activity…</p>}
-                    {presence.isError && <p role="status">Xbox activity is unavailable.</p>}
-                    {presence.data && <XboxPresence presence={presence.data}/>}
-                </div>}
+                    <FriendActivityButton friend={person} className="v3-friend-tile">
+                        <Avatar name={person.name} image={person.image} lazy/>
+                        <span className="v3-friend-card-copy">
+                            <strong title={person.name}>{person.name}{person.favorite && <Star size={13} aria-hidden="true" className="v3-friend-star"/>}</strong>
+                            <small className="v3-friend-presence" data-online={person.online}>{person.status || (person.online ? 'Online' : 'Offline')}</small>
+                        </span>
+                        <ChevronRight size={17} aria-hidden="true"/>
+                    </FriendActivityButton>
                 </li>
             </Fragment>)}
         </ul>}

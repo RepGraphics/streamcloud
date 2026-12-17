@@ -82,6 +82,8 @@ In a compatible browser, open a WebM recording or replay preview, choose the sta
 
 Open **Guide** from the dashboard toolbar or Android navigation. It gives you quick access to your profile, last played Xbox, friends, achievements, and settings. The Xbox shortcut opens stream setup.
 
+Select a friend from **Online now**, the Friends list, or the desktop sidebar to see their Xbox activity. When Xbox supplies an active title and Cloud Gaming is available to your account, **Search Cloud Gaming** looks for that game in the library.
+
 With a standard-mapped controller, press **Menu** to open the Guide. Use the D-pad or left stick to move focus, **A** to select, and **B** to close the Guide. Left and right change a focused dropdown. Some browsers detect a controller after a physical button press. Release any held controls after opening or refocusing a page before pressing again.
 
 Settings includes a Compatibility category with local API and H.264 receiver capability checks and a shareable credential-free report. Where the browser supports file sharing, Share capture and Share trimmed copy use the native chooser; no application upload service is used. Android WebView support varies.
