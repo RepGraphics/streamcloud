@@ -70,6 +70,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             reportProgress("Simulated Remote Play and fullscreen playback");
             verifyRemotePlay(activity, web);
             output.putString("consolePower", "Android accepted only supported power commands and updated the Xbox card after power off and wake");
+            output.putString("guide", "Guide closed with Android Back, reached Friends, and opened the last Xbox setup");
             output.putString("remotePlay", "Remote Play wake, signaling retries, local video and cleanup passed");
             output.putString("idleWarning", "Xbox idle warning was acknowledged without ending playback");
             output.putString("reconnect", "Remote Play acknowledged the Xbox disconnect and reconnected once after the device returned online");
@@ -255,6 +256,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 document.querySelector('h1')?.textContent === 'My Consoles' && !location.search
                 """)), "Android Back reopened the last Xbox setup instead of returning to My Consoles");
             verifyConsolePower(web);
+            verifyGuide(web);
             require("\"\"".equals(evaluate(web, "window.remotePlayFixture.failure")), "unexpected Remote Play request");
         } catch (AssertionError error) {
             throw new AssertionError(error.getMessage() + " (fixture: "
@@ -294,6 +296,34 @@ public final class StandaloneInstrumentation extends Instrumentation {
         require(XboxTransport.allowsPowerCommand(request.formatted("WakeUp", sessionId)), "native transport blocked WakeUp");
         require(!XboxTransport.allowsPowerCommand(request.formatted("Reboot", sessionId)), "native transport allowed an unsupported command");
         require(!XboxTransport.allowsPowerCommand(request.formatted("TurnOff", "invalid")), "native transport allowed an invalid session ID");
+    }
+
+    private void verifyGuide(WebView web) {
+        String guideButton = ".v3-android-navigation button[aria-label=\"Open Guide\"]";
+        tapWebControl(web, guideButton);
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('#v3-dashboard-guide:modal')?.querySelector('.v3-guide-console') === document.activeElement
+            """)), "the Guide did not focus the last Xbox shortcut");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('#v3-dashboard-guide[open]')
+                && document.querySelector('h1')?.textContent === 'My Consoles'
+                && document.activeElement?.matches('.v3-android-navigation button')
+            """)), "Android Back did not dismiss the Guide and restore focus");
+        tapWebControl(web, guideButton);
+        clickControl(web, "#v3-dashboard-guide[open] a", "Friends");
+        await(() -> "true".equals(evaluate(web, "location.pathname === '/friends/' && !document.querySelector('#v3-dashboard-guide[open]')")),
+            "Guide shortcut did not open Friends");
+        tapWebControl(web, guideButton);
+        tapWebControl(web, "#v3-dashboard-guide[open] .v3-guide-console");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('h1')?.textContent === 'Fixture Awake Xbox'
+                && [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Start Remote Play')
+                && window.remotePlayFixture.attempts.length === 3
+            """)), "the Guide did not open the last Xbox setup without starting playback");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, "document.querySelector('h1')?.textContent === 'My Consoles' && !location.search")),
+            "Android Back did not return to My Consoles after using the Guide");
     }
 
     private void verifyXboxIdleWarning(WebView web) {
@@ -608,6 +638,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                     const nav = document.querySelector('.v3-android-navigation')
                     const area = nav?.getBoundingClientRect()
                     return innerHeight > innerWidth && nav?.querySelectorAll('a').length === 5
+                        && nav.querySelector('button[aria-label="Open Guide"]')?.getBoundingClientRect().width >= 44
                         && nav.querySelector('[aria-current="page"]')?.textContent === 'Consoles'
                         && !document.querySelector('.v3-sidebar') && Math.abs(area.bottom - innerHeight) < 1
                 })()
