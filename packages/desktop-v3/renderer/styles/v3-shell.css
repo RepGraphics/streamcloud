@@ -1157,6 +1157,40 @@ a.v3-achievement-tile { align-items: center; }
 .v3-friend-sheet-activity .v3-xbox-presence-title { margin-top: 4px; font-size: 1.08rem; }
 .v3-friend-cloud-link, .v3-friend-sheet-retry .v3-button { justify-self: start; min-height: 44px; }
 .v3-friend-sheet-retry { display: grid; gap: 8px; }
+.v3-social-nav { margin-bottom: 18px; gap: 6px 20px; }
+.v3-social-nav button { min-height: 46px; padding-inline: 10px; font-size: 1rem; }
+.v3-recent-players { display: grid; gap: 16px; }
+.v3-recent-players .v3-search { width: min(100%, 480px); }
+.v3-player-score { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.v3-player-score svg { color: var(--v3-accent); }
+.v3-friend-sheet-header .v3-player-score { margin-top: 7px; font-size: .84rem; }
+.v3-player-about { padding: 16px 20px; border-bottom: 1px solid var(--v3-border); }
+.v3-player-about p { white-space: pre-line; overflow-wrap: anywhere; font-size: .93rem; }
+.v3-player-about div:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .85rem; color: var(--v3-muted); }
+.v3-player-about p + div:not(:empty) { margin-top: 12px; }
+.v3-player-about strong { color: var(--v3-text); font-weight: 700; }
+.v3-leaderboard > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 18px; }
+.v3-leaderboard h2 { font-size: 1.28rem; font-weight: 700; }
+.v3-leaderboard header p, .v3-leaderboard header > span { color: var(--v3-muted); font-size: .86rem; }
+.v3-leaderboard header strong { color: var(--v3-accent); font-size: 1.25rem; margin-left: 5px; }
+.v3-leaderboard ol { display: grid; gap: 6px; }
+.v3-score-row { display: grid; grid-template-columns: 46px auto minmax(0, 1fr) auto 18px; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 11px 16px; background: var(--v3-surface); border-radius: 8px; border: 1px solid transparent; }
+.v3-score-row > strong { overflow-wrap: anywhere; font-size: .96rem; font-weight: 650; }
+.v3-score-row > svg, .v3-player-rank { color: var(--v3-muted); }
+.v3-player-rank { font-weight: 700; font-variant-numeric: tabular-nums; }
+.v3-leaderboard [data-rank="1"] .v3-player-rank { color: #ffdc82; }
+.v3-leaderboard [data-rank="2"] .v3-player-rank { color: #d2deed; }
+.v3-leaderboard [data-rank="3"] .v3-player-rank { color: #f5b288; }
+.v3-leaderboard [data-self="true"] .v3-score-row { background: linear-gradient(110deg, color-mix(in srgb, var(--v3-surface), var(--v3-accent) 19%), var(--v3-surface)); box-shadow: inset 3px 0 var(--v3-accent); }
+.v3-score-row:is(:hover, :focus-visible) { background: var(--v3-control); border-color: var(--v3-accent); }
+@media (max-width: 580px) {
+  .v3-social-nav { justify-content: space-between; column-gap: 0; }
+  .v3-social-nav button { padding-inline: 4px; font-size: .84rem; }
+  .v3-social-nav svg, .v3-score-row > svg { display: none; }
+  .v3-score-row { grid-template-columns: 34px auto minmax(0, 1fr) auto; gap: 8px; padding: 10px; font-size: .85rem; }
+  .v3-score-row .v3-avatar { width: 36px; height: 36px; }
+  .v3-score-row > strong { font-size: .85rem; }
+}
 @media (orientation: portrait) {
   .v3-dashboard-android .v3-friend-sheet { inset: auto 0 0; width: 100%; margin: 0; border-radius: 18px 18px 0 0; }
 }

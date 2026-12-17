@@ -22,6 +22,17 @@ public final class XboxRequestPolicyTest {
         check(XboxRequestPolicy.allows(titleArt, "GET"));
         check(!XboxRequestPolicy.allows(titleArt, "POST"));
         check(!XboxRequestPolicy.allows(titleArt + "?unknown=1", "GET"));
+        String presence = "https://userpresence.xboxlive.com/users/";
+        check(XboxRequestPolicy.allows(presence + "me?level=all", "GET"));
+        check(XboxRequestPolicy.allows(presence + "xuid(1234)?level=all", "GET"));
+        check(!XboxRequestPolicy.allows(presence + "xuid(other)?level=all", "GET"));
+        check(!XboxRequestPolicy.allows(presence + "me?level=all&other=1", "GET"));
+        check(!XboxRequestPolicy.allows(presence + "me?level=all", "POST"));
+        String recent = "https://peoplehub.xboxlive.com/users/me/people/recentplayers?maxItems=50";
+        check(XboxRequestPolicy.allows(recent, "GET"));
+        check(!XboxRequestPolicy.allows(recent, "POST"));
+        check(!XboxRequestPolicy.allows(recent + "&other=1", "GET"));
+        check(!XboxRequestPolicy.allows(recent.replace("me/", "xuid(123)/"), "GET"));
         check(XboxRequestPolicy.allows("https://xccs.xboxlive.com/commands", "POST"));
         check(!XboxRequestPolicy.allows("https://xccs.xboxlive.com/commands", "GET"));
         check(!XboxRequestPolicy.allows("https://xccs.xboxlive.com/commands?mode=all", "POST"));

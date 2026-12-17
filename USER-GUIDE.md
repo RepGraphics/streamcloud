@@ -28,7 +28,14 @@ The profile uses the most recently played game’s wide artwork when available. 
 
 **Achievements** shows total Gamerscore, known unlocks and the number of games where you earned the full Gamerscore. A **+** after an unlock count means more results are loading or Xbox omitted some counts. The full Gamerscore count uses the available game scores and includes any additional points Xbox lists for downloadable content.
 
-On desktop and Android, select a friend in **Friends** to see the activity they share. When a title is available, you can also search for it in Cloud Gaming.
+### Friends and recent players
+
+Select a player in **Friends** to see the Xbox activity they share. A friend’s card can also show their Gamerscore, bio, follower counts and preferred colour. When Xbox reports an active title and you have cloud access, select **Search Cloud Gaming** to look for it.
+
+- **Recent players** requests up to 50 players from Xbox when you open the view. Search by gamertag or select a player to see their shared activity. Xbox determines who appears here. Select **Refresh** to request the list again.
+- **Gamerscore** ranks you and your friends by lifetime Gamerscore. Players with the same score share a rank. Players without a shared score are omitted. Select your row to open Achievements or a friend’s row to see their activity.
+
+Controller **B** or Android **Back** closes the player card. Press again from Recent players or Gamerscore to return to the friend list. Your friend filters stay in place.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)
 

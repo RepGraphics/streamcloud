@@ -17,6 +17,7 @@ final class XboxRequestPolicy {
         "/users/xuid\\([0-9]{1,20}\\)/(?:history/titles|achievements)");
     private static final Pattern TITLE_ART = Pattern.compile(
         "/users/xuid\\([0-9]{1,20}\\)/titles/titlehistory/decoration/image");
+    private static final Pattern PRESENCE = Pattern.compile("/users/(?:me|xuid\\([0-9]{1,20}\\))");
     private static final Pattern SESSION = Pattern.compile(
         "/v5/sessions/(home|cloud)/([A-Za-z0-9][A-Za-z0-9_-]{0,159})(?:/(state|sdp|ice|connect|keepalive))?");
     private static final Set<String> HEADERS = entries(
@@ -81,7 +82,10 @@ final class XboxRequestPolicy {
             case "profile.xboxlive.com":
                 return get && path.equals("/users/me/profile/settings");
             case "peoplehub.xboxlive.com":
+                if (path.equals("/users/me/people/recentplayers")) return get && "maxItems=50".equals(query);
                 return get && query == null && path.equals("/users/me/people/social/decoration/preferredcolor,detail,multiplayersummary,presencedetail");
+            case "userpresence.xboxlive.com":
+                return get && "level=all".equals(query) && PRESENCE.matcher(path).matches();
             case "xccs.xboxlive.com":
                 return get && path.equals("/lists/devices") || post && "https://xccs.xboxlive.com/commands".equals(url);
             case "achievements.xboxlive.com":
