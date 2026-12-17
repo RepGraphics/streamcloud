@@ -674,6 +674,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
             document.querySelector('.v3-profile-game-card strong')?.textContent === 'Zero-point Fixture'
                 && document.querySelector('.v3-profile-banner .v3-profile-metrics')?.textContent.includes('25,112')
             """)), "the Xbox-style profile game shelf or Gamerscore did not load");
+        clickControl(web, "button", "Personalize profile");
+        await(() -> "true".equals(evaluate(web, """
+            Boolean(document.querySelector('#v3-profile-appearance:not([hidden]) input[type="file"]'))
+            """)), "profile customization did not open from the header");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            location.pathname === '/profile/' && Boolean(document.querySelector('#v3-profile-appearance[hidden]'))
+            """)), "Android Back did not close profile customization");
+        clickControl(web, ".v3-profile-game-views button", "In progress");
+        clickControl(web, "button", "Show more games");
+        await(() -> "true".equals(evaluate(web, """
+            [...document.querySelectorAll('.v3-profile-game-card strong')].map(item => item.textContent)
+                .join(',') === 'Zero-point Fixture,Aaron Fixture'
+            """)), "profile game filters did not include the next page of Xbox history");
         clickControl(web, "main a", "Achievements");
         await(() -> "true".equals(evaluate(web, """
             (() => {

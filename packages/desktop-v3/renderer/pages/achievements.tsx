@@ -10,22 +10,9 @@ import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import {useTRPCClient} from '../utils/trpc'
 import {xboxStoreArtwork} from '../../shared/xboxart'
-import {achievementGameProgress, gamerscoreCompletion} from '../utils/achievementprogress'
+import {achievementGameProgress, gamerscoreCompletion, loadedAchievementItems, nextAchievementPage} from '../utils/achievementprogress'
 
 type Account = ReturnType<typeof useXboxProfile>['credentials'] & {xuid: string}
-type Page<Item> = {items: Item[]; next?: string}
-
-function nextPage(page: Page<unknown>, _pages: Page<unknown>[], _param: string | undefined, previous: (string | undefined)[]) {
-    return previous.includes(page.next) ? undefined : page.next
-}
-
-function loadedItems<Item>(pages: Page<Item>[] | undefined, id: (item: Item) => string) {
-    const items = new Map<string, Item>()
-    for (const page of pages ?? []) {
-        for (const item of page.items) items.set(id(item), item)
-    }
-    return Array.from(items.values())
-}
 
 function Refresh({pending, refresh}: {pending: boolean; refresh: () => void}) {
     return <button type="button" onClick={refresh} disabled={pending} className="v3-button v3-button-secondary">
@@ -48,7 +35,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
         queryKey: ['xbox-achievements', token.uhs, xuid],
         queryFn: ({pageParam, signal}) => client.achievements_get_games.query({xuid, token, continuationToken: pageParam}, {signal}),
         initialPageParam: undefined as string | undefined,
-        getNextPageParam: nextPage,
+        getNextPageParam: nextAchievementPage,
         staleTime: 60 * 1000,
         retry: false,
     })
@@ -64,7 +51,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
         retry: false,
     })
     const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item.urls]))
-    const allGames = loadedItems(query.data?.pages, game => game.titleId)
+    const allGames = loadedAchievementItems(query.data?.pages, game => game.titleId)
     const term = search.trim().toLocaleLowerCase()
     const games = allGames.filter(game => game.name.toLocaleLowerCase().includes(term)
         && (progress === 'all' || achievementGameProgress(game) === progress))
@@ -141,22 +128,24 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
         {query.isFetchNextPageError && <div className="v3-notice" role="alert">Couldn’t load the rest of your game history. The results below are partial. <RetryRemaining pending={query.isFetchingNextPage} retry={() => void query.fetchNextPage()}/></div>}
         {query.data && allGames.length>0&&<p role="status" className="v3-browse-count">{games.length} of {allGames.length} games{query.hasNextPage ? ' loaded so far' : ''}</p>}
         {query.data && games.length === 0 && (!query.hasNextPage || query.isFetchNextPageError) && <p className="v3-notice">{search.trim() || progress!=='all' ? 'No matching games in the retrieved history.' : 'No games with achievement history yet.'}</p>}
-        <ul className="v3-achievement-grid">
+        <ul className="v3-achievement-grid v3-achievement-game-grid">
             {games.map(game => {
                 const sources = [game.displayImage, ...(artByTitle.get(game.titleId) ?? [])]
                 const images = sources.map(url => xboxStoreArtwork(url, 112))
                 const max = game.maxGamerscore
                 const score = game.currentGamerscore
+                const completion = gamerscoreCompletion(game)
                 return <li key={game.titleId}>
-                    <Link className="v3-achievement-tile v3-achievement-game-tile v3-panel" href={{pathname: '/achievements/', query: {title: game.titleId}}} shallow>
+                    <Link className="v3-achievement-tile v3-achievement-game-tile v3-panel" data-complete={completion === 1 || undefined} href={{pathname: '/achievements/', query: {title: game.titleId}}} shallow>
                         <span className="v3-achievement-icon" aria-hidden="true"><GameArt sources={images} revision={artwork.dataUpdatedAt}/></span>
                         <div className="v3-achievement-copy">
                             <h2>{game.name}</h2>
-                            {game.earnedAchievements !== undefined && <p>{game.earnedAchievements} unlocked</p>}
-                            {score !== undefined && max !== undefined && max > 0 && <div className="v3-achievement-progress">
-                                <progress value={Math.min(max, score)} max={max} aria-label="Gamerscore progress"/>
-                                <span>{score}/{max} G</span>
-                            </div>}
+                            <div className="v3-achievement-game-meta">
+                                {score !== undefined && max !== undefined && max > 0 && <span>{score.toLocaleString()} / {max.toLocaleString()} G</span>}
+                                {game.earnedAchievements !== undefined && <span><Trophy size={13} aria-hidden="true"/> {game.earnedAchievements.toLocaleString()} unlocked</span>}
+                                {completion >= 0 && <strong aria-label={Math.trunc(completion * 100) + '% Gamerscore complete'}>{Math.trunc(completion * 100)}%</strong>}
+                            </div>
+                            {completion >= 0 && <progress className="v3-achievement-game-bar" value={completion} aria-label="Gamerscore progress"/>}
                         </div>
                         <ChevronRight size={18} aria-hidden="true"/>
                     </Link>
@@ -177,7 +166,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
         queryKey: ['xbox-achievements', token.uhs, xuid, title, orderBy],
         queryFn: ({pageParam, signal}) => client.achievements_get_title.query({xuid, token, titleId: title, continuationToken: pageParam, orderBy}, {signal}),
         initialPageParam: undefined as string | undefined,
-        getNextPageParam: nextPage,
+        getNextPageParam: nextAchievementPage,
         staleTime: 60 * 1000,
         retry: false,
     })
@@ -186,7 +175,7 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
             void query.fetchNextPage({cancelRefetch: false})
         }
     }, [query.fetchNextPage, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError])
-    const items = loadedItems(query.data?.pages, item => item.id)
+    const items = loadedAchievementItems(query.data?.pages, item => item.id)
     const term=search.trim().toLocaleLowerCase()
     const visible = items.filter(item => (filter === 'all' || item.unlocked === (filter === 'unlocked'))
         && [item.name, item.description ?? ''].some(text => text.toLocaleLowerCase().includes(term)))
