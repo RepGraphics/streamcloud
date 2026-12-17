@@ -4,6 +4,7 @@ import Link from 'next/link'
 import {useRouter} from 'next/router'
 import {ChevronLeft, ChevronRight, Cloud, History, LayoutGrid, List, Play, RefreshCw, Search, Star} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
+import {ConsoleArt} from '../components/consoleappearance'
 import GameArt from '../components/gameart'
 import GameDetails from '../components/gamedetails'
 import RemotePlay from '../components/remoteplay'
@@ -25,10 +26,11 @@ type CatalogLoad = 'initial' | 'refresh' | 'availability'
 
 export default function HomePage(){
     const router=useRouter()
-    const {getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
+    const {getWebToken,getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
     const {preferences,ready:preferencesReady,savePreferences,storageAvailable}=useStreamPreferences()
     const client=useTRPCClient()
     const {token,market,language}=getxCloudToken()
+    const {uhs}=getWebToken()
     const [titles,setTitles]=useState<CloudTitle[]>([])
     const [loadingCatalog,setLoadingCatalog]=useState(true)
     const [refreshing,setRefreshing]=useState(false)
@@ -116,15 +118,21 @@ export default function HomePage(){
     const currentPage=Math.min(page,lastPage)
     const details=titles.find(title=>title.id===detailsId)
     const listLayout=preferences.libraryLayout==='list'
-    const featured=view==='all'&&!search.trim()&&!activeGenre&&!activePublisher&&currentPage===0
-        ? libraryView(titles,libraryCollections,'recent').find(title=>title.entitled&&title.hero)
-            ??titles.find(title=>title.entitled&&title.hero)
-        : undefined
-    const recentlyOpened=view==='all'&&!search.trim()&&!activeGenre&&!activePublisher&&currentPage===0
+    const showHighlights=view==='all'&&!search.trim()&&!activeGenre&&!activePublisher&&currentPage===0
+    const recentlyOpened=showHighlights
         ? libraryView(titles,libraryCollections,'recent')
-            .filter(title=>title.entitled&&title.id!==featured?.id)
+            .filter(title=>title.entitled)
             .slice(0,6)
         : []
+    const featured=showHighlights
+        ? titles.find(title=>title.entitled&&title.hero&&!recentlyOpened.some(game=>game.id===title.id))
+        : undefined
+    const lastConsole=showHighlights&&isAuthenticated&&preferencesReady
+        ? preferences.lastPlayedConsoles.find(entry=>entry.account===uhs)
+        : undefined
+    const consoleAppearance=lastConsole
+        ? preferences.consoleAppearances.find(entry=>entry.account===uhs&&entry.id===lastConsole.id)
+        : undefined
     const openStream=(title:CloudTitle)=>{
         if(!token||!title.entitled)return
         rememberLibraryTitle(title.id)
@@ -136,7 +144,7 @@ export default function HomePage(){
         results.current?.focus({preventScroll:true})
         results.current?.scrollIntoView({block:'start'})
     }
-    const refresh=<button type="button" className="v3-button v3-button-secondary" disabled={!preferencesReady||refreshing||loading} onClick={()=>void load('refresh')}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
+    const refresh=<button type="button" className="v3-button v3-button-secondary" disabled={!preferencesReady||refreshing||loading} onClick={()=>void load('refresh')}><RefreshCw size={16} aria-hidden="true"/> Refresh library</button>
     const filtered=Boolean(search.trim()||activeGenre||activePublisher)
     const emptyHeading=filtered?'No matching games':view==='favorites'?'No favourites yet':view==='recent'?'No recently opened games':'No games available'
     const emptyDescription=filtered?'Change your search or clear the filters.':view==='favorites'?'Select the star on a game to add it here.':view==='recent'?'Games appear here after you open their stream setup.':'Try changing the availability filter.'
@@ -144,9 +152,32 @@ export default function HomePage(){
     return <DashboardLayout>
         <Head><title>Home · StreamCloud V3</title></Head>
         <header className="v3-page-header v3-library-heading">
-            <div><p className="v3-home-eyebrow">Xbox cloud gaming</p><h1>Home</h1><p>Explore your library and jump back into a game.</p></div>
+            <h1>Home</h1>
             {token&&refresh}
         </header>
+        {(lastConsole||recentlyOpened.length>0)&&<section className="v3-home-recent" aria-labelledby="v3-home-recent-title">
+            <header>
+                <h2 id="v3-home-recent-title">Jump back in</h2>
+                {recentlyOpened.length>0&&<button type="button" className="v3-text-button" onClick={()=>{setView('recent');changePage(0)}}>See recent games</button>}
+            </header>
+            <ul className="v3-home-recent-rail">
+                {lastConsole&&<li>
+                    <Link className="v3-home-recent-card" href={{pathname:'/consoles/',query:{resume:'last-console'}}}
+                        aria-label={consoleAppearance?.name?'Open Remote Play setup for '+consoleAppearance.name:'Open Remote Play setup for your last Xbox'}>
+                        <div className="v3-home-recent-art"><ConsoleArt icon={consoleAppearance?.icon} image={consoleAppearance?.image}/></div>
+                        <span className="v3-home-recent-copy"><strong>{consoleAppearance?.name??'Last played Xbox'}</strong><small>Remote Play</small></span>
+                        <ChevronRight size={18} aria-hidden="true"/>
+                    </Link>
+                </li>}
+                {recentlyOpened.map(title=><li key={title.id}>
+                    <button type="button" className="v3-home-recent-card" aria-label={'Open cloud stream setup for '+title.name} onClick={()=>openStream(title)}>
+                        <span className="v3-home-recent-art"><GameArt sources={[title.hero,title.tile,title.cover]} revision={artworkRevision}/></span>
+                        <span className="v3-home-recent-copy"><strong title={title.name}>{title.name}</strong><small>Cloud Gaming</small></span>
+                        <Play size={16} aria-hidden="true"/>
+                    </button>
+                </li>)}
+            </ul>
+        </section>}
         {!token?<section className="v3-empty v3-panel">
             <Cloud size={32} aria-hidden="true"/><h2>Cloud Gaming is unavailable</h2>
             <p>Xbox didn’t provide Cloud Gaming access for this sign-in.</p>
@@ -155,28 +186,12 @@ export default function HomePage(){
             {featured&&<section className="v3-library-feature" aria-label="Featured game">
                 <GameArt sources={[featured.hero, featured.cover, featured.tile]} lazy={false} revision={artworkRevision}/>
                 <div className="v3-library-feature-body">
-                    {libraryCollections.recent.includes(featured.id)&&<p className="v3-library-feature-context">Recently opened</p>}
                     <h2>{featured.name}</h2>
                     {featured.genres?.[0]&&<p>{featured.genres[0]}</p>}
                     <div className="v3-actions">
                         <button type="button" className="v3-button v3-button-primary" onClick={()=>openStream(featured)}><Play size={17} aria-hidden="true"/> Open stream setup</button>
                         <button type="button" className="v3-button v3-button-secondary" onClick={()=>setDetailsId(featured.id)}>Game details</button>
                     </div>
-                </div>
-            </section>}
-            {recentlyOpened.length>0&&<section className="v3-home-recent" aria-labelledby="v3-home-recent-title">
-                <header><div><h2 id="v3-home-recent-title">Jump back in</h2><p>Recently opened games</p></div>
-                    <button type="button" className="v3-text-button" onClick={()=>{setView('recent');setPage(0)}}>See all</button>
-                </header>
-                <div className="v3-home-recent-rail">
-                    {recentlyOpened.map(title=><article className="v3-home-recent-card" key={title.id}>
-                        <button type="button" className="v3-home-recent-art" aria-label={'Open details for '+title.name} onClick={()=>setDetailsId(title.id)}>
-                            <GameArt sources={[title.cover,title.tile,title.hero]} revision={artworkRevision}/>
-                        </button>
-                        <div><strong title={title.name}>{title.name}</strong>
-                            <button type="button" className="v3-button v3-button-secondary" onClick={()=>openStream(title)}><Play size={14} aria-hidden="true"/> Play</button>
-                        </div>
-                    </article>)}
                 </div>
             </section>}
             <div className="v3-library-tools">

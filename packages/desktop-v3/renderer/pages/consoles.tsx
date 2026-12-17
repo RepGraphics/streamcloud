@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import Head from 'next/head'
+import {useRouter} from 'next/router'
 import {ArrowRight, Gamepad2, History, Palette, Pin, Power, RefreshCw, Search, Stethoscope, X} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
 import RemotePlay from '../components/remoteplay'
@@ -16,15 +17,19 @@ import type {ConsoleReference} from '../../shared/dashboardappearance'
 const lookupTimeoutMs = 8_000
 
 export default function ConsolesPage(){
+    const router=useRouter()
     const {getWebToken,getxHomeToken,getUserRefreshToken,isAuthenticated,desktop,authState}=useAuth()
     const client=useTRPCClient()
     const {preferences,savePreferences,ready:preferencesReady,storageAvailable}=useStreamPreferences()
     const {uhs,token}=getWebToken()
     const authorized=Boolean(getxHomeToken().token&&(desktop||getUserRefreshToken()))
     const region=authorized&&hasRemotePlayRegion(authState?.streamingTokens?.xHomeToken?.data.offeringSettings?.regions)
-    const [items,setItems]=useState<ConsoleSummary[]>([])
+    const [discovery,setDiscovery]=useState<{account:string;items:ConsoleSummary[]}>()
+    const items=discovery?.account===uhs?discovery.items:[]
     const [loading,setLoading]=useState(true)
     const [failed,setFailed]=useState(false)
+    const [lastShortcutMissing,setLastShortcutMissing]=useState(false)
+    const openedLastShortcut=useRef(false)
     const [search,setSearch]=useState('')
     const [readyOnly,setReadyOnly]=useState(false)
     const [pinnedOnly,setPinnedOnly]=useState(false)
@@ -46,7 +51,7 @@ export default function ConsolesPage(){
         if(locked.current||!isAuthenticated||!token||!uhs)return
         locked.current=true
         const attempt=attempts.current.begin()
-        setLoading(true);setFailed(false)
+        setLoading(true);setFailed(false);setLastShortcutMissing(false)
         const timeout=setTimeout(()=>{
             if(!attempt.current())return
             attempts.current.cancel()
@@ -56,7 +61,7 @@ export default function ConsolesPage(){
         attempt.signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true})
         try{
             const response=await client.smartglass_consoles_list.query({uhs,token},{signal:attempt.signal})
-            if(attempt.current())setItems(normalizeConsoles(response))
+            if(attempt.current())setDiscovery({account:uhs,items:normalizeConsoles(response)})
         }catch{
             if(attempt.current())setFailed(true)
         }finally{
@@ -65,7 +70,7 @@ export default function ConsolesPage(){
         }
     },[client,isAuthenticated,uhs,token])
     useEffect(()=>{
-        setItems([]);setFailed(false);setEditing(null);setSelected(null);setChecking(null)
+        setDiscovery(undefined);setFailed(false);setEditing(null);setSelected(null);setChecking(null)
         setPowerOffTarget(null);setPowerFeedback(null)
         if(isAuthenticated&&token&&uhs)void load()
         else setLoading(false)
@@ -101,6 +106,20 @@ export default function ConsolesPage(){
     const lastPlayedId=preferences.lastPlayedConsoles.find(entry=>entry.account===uhs)?.id
     const lastPlayed=consoleNames.find(item=>item.id===lastPlayedId)
     const canStart=authorized&&region&&!loading&&!failed
+    const resumeLast=router.query.resume==='last-console'
+    useEffect(()=>{
+        if(!resumeLast){
+            openedLastShortcut.current=false
+            return
+        }
+        if(!router.isReady||!preferencesReady||!isAuthenticated||!uhs||!token||loading||openedLastShortcut.current)return
+        openedLastShortcut.current=true
+        if(canStart){
+            if(lastPlayed&&consoleReady(lastPlayed))setSelected(lastPlayed)
+            else setLastShortcutMissing(true)
+        }
+        void router.replace('/consoles/',undefined,{shallow:true}).catch(()=>{})
+    },[router,resumeLast,preferencesReady,isAuthenticated,uhs,token,loading,canStart,lastPlayed])
     const visible=searchConsoles(consoleNames.filter(item=>(!readyOnly||consoleReady(item))&&(!pinnedOnly||pinned.has(item.id))),search,pinned)
     const hasDiscoveredPins=items.some(item=>pinned.has(item.id))
     const checkedConsole=checking?consoleNames.find(item=>item.id===checking.id):undefined
@@ -161,6 +180,7 @@ export default function ConsolesPage(){
             <div><h1>My Consoles</h1><p>Stream games from your own Xbox with Remote Play.</p></div>
             <button type="button" className="v3-button v3-button-secondary" disabled={loading||!token||!uhs} onClick={()=>void load()}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
         </header>
+        {lastShortcutMissing&&<p className="v3-notice" role="status">The last played Xbox isn’t available for Remote Play. Choose another console below.</p>}
         {lastPlayed&&<section className="v3-panel v3-console-shortcut" aria-labelledby="v3-last-console-title">
             <div className="v3-console-shortcut-name">
                 <span className="v3-console-icon"><History size={21} aria-hidden="true"/></span>

@@ -238,6 +238,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, """
                 document.querySelector('h1')?.textContent === 'My Consoles'
                 """)), "ending Remote Play did not return to the console list");
+            clickControl(web, "nav a", "Cloud");
+            await(() -> "true".equals(evaluate(web, """
+                Boolean(document.querySelector('.v3-home-recent-card[href*="resume=last-console"]'))
+                """)), "Home did not show the last played Xbox");
+            tapWebControl(web, ".v3-home-recent-card[href*=\"resume=last-console\"]");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelector('h1')?.textContent === 'Fixture Awake Xbox'
+                    && [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Start Remote Play')
+                    && window.remotePlayFixture.attempts.length === 3
+                """)), "the Home shortcut did not open the last Xbox setup without starting a stream");
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelector('h1')?.textContent === 'My Consoles' && !location.search
+                """)), "Android Back reopened the last Xbox setup instead of returning to My Consoles");
             require("\"\"".equals(evaluate(web, "window.remotePlayFixture.failure")), "unexpected Remote Play request");
         } catch (AssertionError error) {
             throw new AssertionError(error.getMessage() + " (fixture: "
