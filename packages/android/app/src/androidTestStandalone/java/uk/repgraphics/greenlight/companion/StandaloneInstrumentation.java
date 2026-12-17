@@ -786,6 +786,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
             document.querySelector('.v3-profile-game-card strong')?.textContent === 'Zero-point Fixture'
                 && document.querySelector('.v3-profile-banner .v3-profile-metrics')?.textContent.includes('25,112')
             """)), "the Xbox-style profile game shelf or Gamerscore did not load");
+        await(() -> "true".equals(evaluate(web, """
+            [...document.querySelectorAll('.v3-profile-played strong')].map(item => item.textContent).join(',') === 'Fixture Game,Zero-point Fixture'
+            """)), "recently played games did not follow visible Xbox play dates");
+        scrollAndTapWebControl(web, ".v3-profile-played a");
+        await(() -> "true".equals(evaluate(web, """
+            new URLSearchParams(location.search).get('title') === '500'
+                && document.querySelector('.v3-game-progress h1')?.textContent === 'Fixture Game'
+                && document.querySelector('.v3-game-progress progress')?.max === 3
+                && new URL(document.querySelector('.v3-game-progress a').href).searchParams.get('search') === 'Fixture Game'
+            """)), "recently played did not open the game's achievement progress and Cloud Gaming search");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            location.pathname === '/profile/' && Boolean(document.querySelector('.v3-profile-played'))
+            """)), "Android Back did not return to the Xbox profile");
         clickControl(web, "button", "Personalize profile");
         await(() -> "true".equals(evaluate(web, """
             Boolean(document.querySelector('#v3-profile-appearance:not([hidden]) input[type="file"]'))
@@ -813,7 +827,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 }
                 return document.querySelectorAll('.v3-achievement-grid a').length === 4
                     && summary?.textContent.includes('25,112')
-                    && summary.querySelector('.v3-achievement-summary-mythic strong')?.textContent === 'Unavailable'
+                    && summary.querySelector('article:nth-child(3) strong')?.textContent === '0'
             })()
             """)), "the unfiltered achievement game fixture did not load");
         evaluate(web, """
@@ -826,7 +840,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, """
             document.querySelectorAll('.v3-achievement-grid a').length === 4
                 && document.querySelector('.v3-achievement-grid h2')?.textContent === 'Aaron Fixture'
-                && document.querySelector('.v3-achievement-summary article:nth-child(2) strong')?.textContent === '2'
+                && document.querySelector('.v3-achievement-summary article:nth-child(2) strong')?.textContent === '2+'
             """)), "achievement sorting did not include automatically loaded pages");
         evaluate(web, """
             (() => {

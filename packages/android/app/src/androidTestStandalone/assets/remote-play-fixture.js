@@ -165,7 +165,12 @@
                     activity:{richPresence:'Playing the fixture'},
                 }]}]})
             case 'titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image':
-                return reply(200, {titles:[]})
+                return reply(200, {titles:[
+                    {type:'Game',titleId:'200',name:'Zero-point Fixture',titleHistory:{visible:true,lastTimePlayed:'2026-01-03T00:00:00Z'}},
+                    {type:'Game',titleId:'500',name:'Fixture Game',titleHistory:{visible:true,lastTimePlayed:'2026-02-03T00:00:00Z'}},
+                    {type:'Game',titleId:'500',name:'Older duplicate',titleHistory:{visible:true,lastTimePlayed:'2026-01-01T00:00:00Z'}},
+                    {type:'Game',titleId:'600',name:'Hidden',titleHistory:{visible:false,lastTimePlayed:'2026-03-03T00:00:00Z'}},
+                ]})
             case 'achievements.xboxlive.com/users/xuid(1234)/history/titles':
                 if (target.searchParams.get('continuationToken') === 'game-history-page-2') {
                     return reply(200, {titles:[

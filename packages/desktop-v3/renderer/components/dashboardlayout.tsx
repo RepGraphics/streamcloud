@@ -46,7 +46,7 @@ function DashboardTopbar({guideOpen, onGuide}: {guideOpen: boolean; onGuide: Mou
     </header>
 }
 
-export default function DashboardLayout({children, onAndroidBack}: {children: ReactNode; onAndroidBack?: () => boolean}) {
+export default function DashboardLayout({children, onBack}: {children: ReactNode; onBack?: () => boolean}) {
     const scope = useRef<HTMLDivElement>(null)
     const guide = useRef<HTMLDialogElement>(null)
     const [guideOpen, setGuideOpen] = useState(false)
@@ -62,12 +62,12 @@ export default function DashboardLayout({children, onAndroidBack}: {children: Re
         else if (!scope.current?.querySelector('dialog:modal')) setGuideOpen(true)
     }, [closeGuide])
     const handleBack = useCallback(() => {
-        if (android && onAndroidBack?.()) return true
+        if (onBack?.()) return true
         if (router.pathname === '/home') return false
         if (android) void router.replace(profileDetailPages.includes(router.pathname) ? '/profile/' : '/home/')
         else void router.push('/home/')
         return true
-    }, [android, onAndroidBack, router])
+    }, [android, onBack, router])
     useAndroidBack(handleBack)
 
     return <div className={android ? 'v3-dashboard v3-dashboard-android' : 'v3-dashboard'} ref={scope}>

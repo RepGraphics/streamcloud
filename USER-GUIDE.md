@@ -18,7 +18,17 @@ Choose **Picture framing → Fill landscape** in **Settings → Video & audio** 
 
 Fullscreen stays open during a brief network interruption while V3 waits for the current stream to recover. The fullscreen exit control remains available.
 
-On desktop, **Profile** shows your Xbox status, active title, and any activity details Xbox provides. In **Friends**, select **Activity** beside a friend to load their Xbox status and any details they share.
+### Xbox profile and game history
+
+Open **Profile** from your gamerpic on desktop or the Android navigation bar. **Recently played** shows up to 12 games with visible play dates from Xbox, including games where you haven’t earned an achievement. Use the arrows, swipe, or move between tiles with your controller. **Achievement activity** below it has separate filters for unlocks and Gamerscore progress. If Xbox returns no visible play dates, only the achievement section appears.
+
+Select a game to view its achievements. Controller **B** or Android **Back** returns to your profile. With Cloud Gaming access, **Search Cloud Gaming** looks up the name in your library. Editions and availability can vary, and you still choose whether to start a stream.
+
+The profile uses the most recently played game’s wide artwork when available. Select **Personalize profile** to save a background for this account on this device. Choose **Restore default background** to return to game artwork.
+
+**Achievements** shows total Gamerscore, known unlocks and the number of games where you earned the full Gamerscore. A **+** after an unlock count means more results are loading or Xbox omitted some counts. The full Gamerscore count uses the available game scores and includes any additional points Xbox lists for downloadable content.
+
+On desktop and Android, select a friend in **Friends** to see the activity they share. When a title is available, you can also search for it in Cloud Gaming.
 
 [Android setup and controls](packages/android/README.md) · [Run the browser client on your own server](packages/pages/SELF-HOSTING.md)
 
