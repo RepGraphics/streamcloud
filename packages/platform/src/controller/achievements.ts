@@ -19,8 +19,17 @@ const game = z.object({
 })
 
 const titleArt = z.object({titleId, displayImage: z.unknown().optional(), images: z.unknown().optional()})
+const playedGame = z.object({
+    type: z.literal('Game'),
+    name: z.string().trim().min(1).max(256),
+    titleHistory: z.object({
+        visible: z.literal(true),
+        lastTimePlayed: z.iso.datetime({offset: true}).transform(Date.parse).pipe(z.number().positive()),
+    }),
+})
 const artImage = z.object({type: z.string(), url: z.string().min(1).max(2048)})
 const artTypes = ['Tile', 'FeaturePromotionalSquareArt', 'BoxArt', 'Poster']
+const landscapeTypes = ['TitledHeroArt', 'Hero', 'SuperHeroArt', 'WideBackgroundImage']
 
 const achievement = z.object({
     id: z.string().min(1).max(128),
@@ -114,14 +123,21 @@ export default class AchievementsController {
                 if (Array.isArray(title.images)) {
                     for (const item of title.images.slice(0, 60)) {
                         const {data: image} = artImage.safeParse(item)
-                        if (image && artTypes.includes(image.type) && !images.has(image.type)) images.set(image.type, image.url)
+                        if (image && !images.has(image.type)) images.set(image.type, image.url)
                     }
                 }
                 for (const type of artTypes) {
                     const url = images.get(type)
                     if (url && !urls.includes(url)) urls.push(url)
                 }
-                return urls.length ? [{titleId: title.titleId, urls}] : []
+                const landscape = landscapeTypes.map(type => images.get(type)).find(url => url !== undefined)
+                // Play history is independent of unlocks and can exist without any artwork.
+                const {data: game} = playedGame.safeParse(value)
+                return urls.length || landscape || game ? [{
+                    titleId: title.titleId, urls,
+                    ...(landscape && {landscape}),
+                    ...(game && {played: {name: game.name, at: game.titleHistory.lastTimePlayed}}),
+                }] : []
             })
         } catch {
             signal?.throwIfAborted()

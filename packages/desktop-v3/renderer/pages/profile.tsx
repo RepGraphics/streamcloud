@@ -1,8 +1,8 @@
-import {useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import {useInfiniteQuery, useQuery} from '@tanstack/react-query'
-import {Activity, ChevronRight, ImagePlus, Images, RefreshCw, Trophy, Users} from 'lucide-react'
+import {useInfiniteQuery} from '@tanstack/react-query'
+import {Activity, ChevronLeft, ChevronRight, ImagePlus, Images, RefreshCw, Trophy, Users} from 'lucide-react'
 import AccountAction from '../components/accountaction'
 import {AccountAvatar} from '../components/accountpicker'
 import DashboardLayout from '../components/dashboardlayout'
@@ -11,6 +11,7 @@ import XboxPresence from '../components/xboxpresence'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxFriends from '../contexts/useXboxFriends'
 import useXboxPresence from '../contexts/useXboxPresence'
+import useXboxTitleHistory, {type XboxTitle} from '../contexts/useXboxTitleHistory'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {imageFileTypes, readLocalArtwork} from '../utils/localart'
 import {useTRPCClient} from '../utils/trpc'
@@ -23,6 +24,65 @@ const gameViews = [
     {id: 'complete', label: 'Gamerscore complete', empty: 'No games with full Gamerscore in the loaded history.'},
 ] as const
 const shelfPageSize = 6
+
+function recentlyPlayed(titles: XboxTitle[] = []) {
+    const games = titles.flatMap(({titleId, played, urls, landscape}) =>
+        played ? [{titleId, ...played, urls, landscape}] : [])
+    games.sort((a, b) => b.at - a.at)
+    const seen = new Set<string>()
+    return games.filter(game => {
+        if (seen.has(game.titleId)) return false
+        seen.add(game.titleId)
+        return true
+    }).slice(0, 12)
+}
+
+function RecentlyPlayed({games, revision}: {games: ReturnType<typeof recentlyPlayed>; revision: number}) {
+    const rail = useRef<HTMLUListElement>(null)
+    const [previous, setPrevious] = useState(false)
+    const [next, setNext] = useState(false)
+    useEffect(() => {
+        const list = rail.current
+        if (!list) return
+        const update = () => {
+            setPrevious(list.scrollLeft > 1)
+            setNext(list.scrollLeft + list.clientWidth < list.scrollWidth - 1)
+        }
+        const observer = new ResizeObserver(update)
+        observer.observe(list)
+        list.addEventListener('scroll', update)
+        update()
+        return () => {
+            observer.disconnect()
+            list.removeEventListener('scroll', update)
+        }
+    }, [games.length])
+    const move = (direction: number) => {
+        const list = rail.current
+        if (list) list.scrollBy({left: direction * list.clientWidth * .8})
+    }
+    return <section className="v3-home-recent v3-profile-played" aria-labelledby="v3-played-title">
+        <header>
+            <h2 id="v3-played-title">Recently played</h2>
+            {(previous || next) && <div className="v3-actions">
+                <button type="button" className="v3-button v3-button-secondary v3-icon-button" aria-label="Previous games" disabled={!previous} onClick={() => move(-1)}><ChevronLeft size={18}/></button>
+                <button type="button" className="v3-button v3-button-secondary v3-icon-button" aria-label="Next games" disabled={!next} onClick={() => move(1)}><ChevronRight size={18}/></button>
+            </div>}
+        </header>
+        <ul className="v3-home-recent-rail" ref={rail}>
+            {games.map(game => <li key={game.titleId}>
+                <Link className="v3-home-recent-card" href={{pathname:'/achievements/',query:{title:game.titleId, from:'profile'}}}>
+                    <span className="v3-home-recent-art"><GameArt sources={[game.landscape, ...game.urls].map(url => xboxStoreArtwork(url, 640))} revision={revision}/></span>
+                    <span className="v3-home-recent-copy">
+                        <strong>{game.name}</strong>
+                        <small>Played <time dateTime={new Date(game.at).toISOString()}>{new Date(game.at).toLocaleDateString()}</time></small>
+                    </span>
+                    <Trophy size={16} aria-label="Achievements"/>
+                </Link>
+            </li>)}
+        </ul>
+    </section>
+}
 
 export default function ProfilePage() {
     const {profile, signedIn, credentials: {uhs, token}} = useXboxProfile()
@@ -54,17 +114,10 @@ export default function ProfilePage() {
         .filter(game => view === 'recent' ? game.lastUnlock !== undefined : achievementGameProgress(game) === view)
         .sort((a, b) => (b.lastUnlock ?? 0) - (a.lastUnlock ?? 0) || a.name.localeCompare(b.name))
     const onlineFriends = friends.data?.filter(friend => friend.online).length
-    const artwork = useQuery({
-        queryKey: ['xbox-achievement-artwork', uhs, account?.xuid],
-        queryFn: ({signal}) => {
-            if (!account) throw Error('Xbox profile unavailable')
-            return client.achievements_get_artwork.query({xuid: account.xuid, token: {uhs, token}}, {signal})
-        },
-        enabled: Boolean(account && signedIn),
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
-    const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item.urls]))
+    const artwork = useXboxTitleHistory(account?.xuid)
+    const played = recentlyPlayed(artwork.data)
+    const hero = xboxStoreArtwork(played[0]?.landscape, 1440)
+    const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item]))
     const refresh = <button className="v3-button v3-button-secondary" disabled={!signedIn || profile.isFetching || friends.isFetching || presence.isFetching || gameHistory.isFetching || artwork.isFetching}
         type="button" onClick={() => {
             void profile.refetch()
@@ -92,7 +145,7 @@ export default function ProfilePage() {
             setSaving(false)
         }
     }
-    return <DashboardLayout onAndroidBack={() => {
+    return <DashboardLayout onBack={() => {
         if (!editing) return false
         setEditing(false)
         return true
@@ -104,7 +157,8 @@ export default function ProfilePage() {
             Couldn’t load your Xbox profile. {signedIn ? 'Refresh to try again.' : 'Sign in again.'}
         </p>}
         {account && <section className="v3-profile-banner" aria-label="Your Xbox profile">
-            {background && <img className="v3-profile-backdrop" src={background} alt=""/>}
+            {background ? <img className="v3-profile-backdrop" src={background} alt=""/> :
+                hero && <GameArt sources={[hero]} lazy={false} revision={artwork.dataUpdatedAt}/>}
             <div className="v3-profile-portrait"><AccountAvatar account={{id:account.xuid,name:account.name,avatar:account.avatar}} name={account.name}/></div>
             <div className="v3-profile-identity">
                 <h1>{account.name}</h1>
@@ -136,7 +190,7 @@ export default function ProfilePage() {
                     if (file) void saveBackground(file)
                 }}/>
             </label>
-            <p className="v3-muted">Your profile background is saved in StreamCloud on this device.</p>
+            <p className="v3-muted">By default, your profile uses artwork from your last game when available. A custom background stays on this device.</p>
             {background && <div className="v3-actions"><button className="v3-button v3-button-secondary" type="button" disabled={saving} onClick={() => void saveBackground()}>Restore default background</button></div>}
             {message && <p role="status">{message}</p>}
         </section>}
@@ -144,6 +198,8 @@ export default function ProfilePage() {
             <Link className="v3-button v3-button-secondary" href="/captures/"><Images size={17} aria-hidden="true"/> Captures</Link>
             <Link className="v3-button v3-button-secondary" href="/activity/"><Activity size={17} aria-hidden="true"/> Activity</Link>
         </div>}
+        {account && played.length > 0 && <RecentlyPlayed games={played} revision={artwork.dataUpdatedAt}/>}
+        {account && artwork.isError && <p className="v3-muted v3-section-spacing" role="status">Couldn’t update recently played games. Select Refresh to try again.</p>}
         {account && <section className="v3-profile-recent v3-section-spacing" aria-labelledby="v3-profile-recent-title">
             <h2 id="v3-profile-recent-title">Achievement activity</h2>
             <div className="v3-collections v3-profile-game-views" role="group" aria-label="Filter profile games">
@@ -157,9 +213,10 @@ export default function ProfilePage() {
             {games.length > 0 && <ul className="v3-profile-game-shelf">
                 {games.slice(0, visibleCount).map(game => {
                     const completion = gamerscoreCompletion(game)
+                    const art = artByTitle.get(game.titleId)
                     return <li key={game.titleId}>
-                        <Link className="v3-profile-game-card" href={{pathname:'/achievements/',query:{title:game.titleId}}}>
-                            <span className="v3-profile-game-art"><GameArt sources={[game.displayImage, ...(artByTitle.get(game.titleId) ?? [])].map(url => xboxStoreArtwork(url, 480))} revision={artwork.dataUpdatedAt}/></span>
+                        <Link className="v3-profile-game-card" href={{pathname:'/achievements/',query:{title:game.titleId, from:'profile'}}}>
+                            <span className="v3-profile-game-art"><GameArt sources={[art?.landscape, game.displayImage, ...(art?.urls ?? [])].map(url => xboxStoreArtwork(url, 480))} revision={artwork.dataUpdatedAt}/></span>
                             <span className="v3-profile-game-copy">
                                 <strong>{game.name}</strong>
                                 {view === 'recent' && game.lastUnlock && <time dateTime={new Date(game.lastUnlock).toISOString()}>{new Date(game.lastUnlock).toLocaleDateString()}</time>}

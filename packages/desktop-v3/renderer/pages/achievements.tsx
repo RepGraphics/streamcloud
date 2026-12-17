@@ -2,12 +2,14 @@ import {useEffect, useState} from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useRouter} from 'next/router'
-import {useInfiniteQuery, useQuery} from '@tanstack/react-query'
-import {ArrowLeft, ChevronRight, LockKeyhole, RefreshCw, Search, Trophy} from 'lucide-react'
+import {useInfiniteQuery} from '@tanstack/react-query'
+import {ArrowLeft, BadgeCheck, ChevronRight, LockKeyhole, Medal, RefreshCw, Search, Trophy} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
 import GameArt from '../components/gameart'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
+import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
+import {useAuth} from '../contexts/AuthContext'
 import {useTRPCClient} from '../utils/trpc'
 import {xboxStoreArtwork} from '../../shared/xboxart'
 import {achievementGameProgress, gamerscoreCompletion, loadedAchievementItems, nextAchievementPage} from '../utils/achievementprogress'
@@ -44,13 +46,8 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
             void query.fetchNextPage({cancelRefetch: false})
         }
     }, [query.fetchNextPage, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError])
-    const artwork = useQuery({
-        queryKey: ['xbox-achievement-artwork', token.uhs, xuid],
-        queryFn: ({signal}) => client.achievements_get_artwork.query({xuid, token}, {signal}),
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
-    const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item.urls]))
+    const artwork = useXboxTitleHistory(xuid)
+    const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item]))
     const allGames = loadedAchievementItems(query.data?.pages, game => game.titleId)
     const term = search.trim().toLocaleLowerCase()
     const games = allGames.filter(game => game.name.toLocaleLowerCase().includes(term)
@@ -68,6 +65,9 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
         return progressB - progressA || (b.lastUnlock ?? 0) - (a.lastUnlock ?? 0) || gamerscoreCompletion(b) - gamerscoreCompletion(a)
     })[0]
     const unlockedCount = allGames.reduce((total, game) => total + (game.earnedAchievements ?? 0), 0)
+    const completeCount = allGames.filter(game => achievementGameProgress(game) === 'complete').length
+    const partial = query.hasNextPage || query.isFetchNextPageError
+    const spotlightArt = spotlight && artByTitle.get(spotlight.titleId)
     const refresh=()=>{void query.refetch();void artwork.refetch()}
 
     return <>
@@ -76,20 +76,22 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
             <Refresh pending={query.isFetching || artwork.isFetching} refresh={refresh}/>
         </header>
         {query.data && allGames.length > 0 && <section className="v3-achievement-summary" aria-label="Xbox achievement summary">
-            <article><span>Total Gamerscore</span><strong>{gamerscore?.toLocaleString() ?? '—'}</strong></article>
+            <article><Medal aria-hidden="true"/><span>Total Gamerscore</span><strong>{gamerscore?.toLocaleString() ?? '—'}</strong></article>
             <article>
+                <Trophy aria-hidden="true"/>
                 <span>Achievements unlocked</span>
-                <strong>{unlockedCount.toLocaleString()}{query.hasNextPage ? '+' : ''}</strong>
+                <strong>{unlockedCount.toLocaleString()}{partial || allGames.some(game => game.earnedAchievements === undefined) ? '+' : ''}</strong>
                 <small>{query.isFetchNextPageError ? 'Game history is incomplete.' : query.hasNextPage ? 'Loading full game history…' : `Across ${allGames.length.toLocaleString()} games`}</small>
             </article>
-            <article className="v3-achievement-summary-mythic">
-                <span>Mythic achievements</span>
-                <strong>Unavailable</strong>
-                <small>Xbox hasn’t provided verifiable base-game progress to this client.</small>
+            <article>
+                <BadgeCheck aria-hidden="true"/>
+                <span>Full Gamerscore</span>
+                <strong>{completeCount.toLocaleString()}{partial ? '+' : ''}</strong>
+                <small>{completeCount === 1 ? 'Game' : 'Games'} with all points earned</small>
             </article>
         </section>}
         {query.data && spotlight && <section className="v3-library-feature v3-achievement-feature" aria-label="Continue your achievement progress">
-            <GameArt sources={[spotlight.displayImage, ...(artByTitle.get(spotlight.titleId) ?? [])].map(url => xboxStoreArtwork(url, 720))} lazy={false} revision={artwork.dataUpdatedAt}/>
+            <GameArt sources={[spotlightArt?.landscape, spotlight.displayImage, ...(spotlightArt?.urls ?? [])].map(url => xboxStoreArtwork(url, 1080))} lazy={false} revision={artwork.dataUpdatedAt}/>
             <div className="v3-library-feature-body">
                 <p className="v3-library-feature-context">{achievementGameProgress(spotlight) === 'started' ? 'Continue your achievement hunt' : 'Explore your achievement history'}</p>
                 <h2>{spotlight.name}</h2>
@@ -130,7 +132,8 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
         {query.data && games.length === 0 && (!query.hasNextPage || query.isFetchNextPageError) && <p className="v3-notice">{search.trim() || progress!=='all' ? 'No matching games in the retrieved history.' : 'No games with achievement history yet.'}</p>}
         <ul className="v3-achievement-grid v3-achievement-game-grid">
             {games.map(game => {
-                const sources = [game.displayImage, ...(artByTitle.get(game.titleId) ?? [])]
+                const art = artByTitle.get(game.titleId)
+                const sources = [game.displayImage, ...(art?.urls ?? []), art?.landscape]
                 const images = sources.map(url => xboxStoreArtwork(url, 112))
                 const max = game.maxGamerscore
                 const score = game.currentGamerscore
@@ -156,8 +159,11 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
     </>
 }
 
-function GameAchievements({account, title}: {account: Account; title: string}) {
+function GameAchievements({account, title, fromProfile}: {account: Account; title: string; fromProfile: boolean}) {
     const client = useTRPCClient()
+    const {getxCloudToken} = useAuth()
+    const artwork = useXboxTitleHistory(account.xuid)
+    const game = artwork.data?.find(item => item.titleId === title)
     const [search,setSearch] = useState('')
     const {preferences, savePreferences, ready, storageAvailable} = useStreamPreferences()
     const {achievementsFilter: filter, achievementsSort: sort} = preferences
@@ -181,16 +187,23 @@ function GameAchievements({account, title}: {account: Account; title: string}) {
     const visible = items.filter(item => (filter === 'all' || item.unlocked === (filter === 'unlocked'))
         && [item.name, item.description ?? ''].some(text => text.toLocaleLowerCase().includes(term)))
     if(sort!=='default')visible.sort((a,b)=>(sort==='points'?(b.gamerscore??-1)-(a.gamerscore??-1):sort==='recent'?(b.unlockedAt??0)-(a.unlockedAt??0):0)||a.name.localeCompare(b.name))
-    const name = items.find(item => item.game)?.game
+    const name = game?.played?.name || items.find(item => item.game)?.game
     const unlocked = items.filter(item => item.unlocked).length
 
     return <>
-        <Link className="v3-achievement-back" href="/achievements/" shallow><ArrowLeft size={17} aria-hidden="true"/> All achievements</Link>
-        <header className="v3-page-header">
+        <Link className="v3-achievement-back" href={fromProfile ? '/profile/' : '/achievements/'} shallow={!fromProfile}><ArrowLeft size={17} aria-hidden="true"/> {fromProfile ? 'Back to profile' : 'All achievements'}</Link>
+        <header className="v3-page-header v3-game-progress">
+            {game && <GameArt sources={[game.landscape, ...game.urls].map(url => xboxStoreArtwork(url, 1080))} lazy={false} revision={artwork.dataUpdatedAt}/>}
             <div><h1>{name || 'Game achievements'}</h1>
                 {items.length > 0 && <p>{unlocked} of {items.length} achievements unlocked{query.hasNextPage ? ' so far' : ''}</p>}
+                {items.length > 0 && !query.hasNextPage && <progress className="v3-achievement-game-bar" value={unlocked} max={items.length} aria-label="Achievements unlocked"/>}
             </div>
-            <Refresh pending={query.isFetching} refresh={() => void query.refetch()}/>
+            <div className="v3-actions">
+                {name && getxCloudToken().token && <Link className="v3-button v3-button-primary" href={{pathname:'/home/', query:{search:name}}}>
+                    <Search size={16} aria-hidden="true"/> Search Cloud Gaming
+                </Link>}
+                <Refresh pending={query.isFetching || artwork.isFetching} refresh={() => {void query.refetch(); void artwork.refetch()}}/>
+            </div>
         </header>
         {items.length > 0 && <div className="v3-collections v3-section-spacing" role="group" aria-label="Filter achievements">
             {(['all', 'unlocked', 'locked'] as const).map(option => <button key={option} type="button" aria-pressed={filter === option} disabled={!ready} onClick={() => {
@@ -242,15 +255,17 @@ export default function AchievementsPage() {
     const [search,setSearch] = useState('')
     const router = useRouter()
     const title = typeof router.query.title === 'string' && /^\d{1,10}$/.test(router.query.title) ? router.query.title : undefined
+    const fromProfile = router.query.from === 'profile'
     const account = profile.data ? {...credentials, xuid: profile.data.xuid} : undefined
 
-    return <DashboardLayout onAndroidBack={()=>{
+    return <DashboardLayout onBack={()=>{
         if (!title) return false
-        void router.replace('/achievements/', undefined, {shallow: true})
+        if (fromProfile) void router.replace('/profile/')
+        else void router.replace('/achievements/', undefined, {shallow: true})
         return true
     }}>
         <Head><title>StreamCloud V3 — Achievements</title></Head>
-        {account ? (title ? <GameAchievements key={title} account={account} title={title}/> : <Games account={account} gamerscore={profile.data?.gamerscore} search={search} onSearch={setSearch}/>) : <>
+        {account ? (title ? <GameAchievements key={title} account={account} title={title} fromProfile={fromProfile}/> : <Games account={account} gamerscore={profile.data?.gamerscore} search={search} onSearch={setSearch}/>) : <>
             <header className="v3-page-header"><h1>Achievements</h1>
                 {signedIn && <Refresh pending={profile.isFetching} refresh={() => void profile.refetch()}/>}
             </header>

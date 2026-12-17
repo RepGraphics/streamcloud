@@ -76,6 +76,27 @@ describe('Xbox achievement history',()=>{
         ])
     })
 
+    it('separates visible game play dates from artwork and ignores private or invalid activity',async()=>{
+        const lastTimePlayed = '2026-02-02T10:30:00.000Z'
+        const game = {type:'Game',name:' Example ',titleHistory:{visible:true,lastTimePlayed}}
+        const landscape = 'https://store-images.microsoft.com/image/title'
+        const achievements = new AchievementsController(async()=>Response.json({titles:[
+            {...game,titleId:'1',images:[{type:'Hero',url:'fallback'},{type:'TitledHeroArt',url:landscape}]},
+            {...game,titleId:2},
+            {...game,titleId:'3',titleHistory:{visible:false,lastTimePlayed},displayImage:'tile'},
+            {...game,titleId:'4',type:'App'},
+            {...game,titleId:'5',titleHistory:{visible:true,lastTimePlayed:'invalid'}},
+            {...game,titleId:'6',titleHistory:{lastTimePlayed}},
+            {...game,titleId:'7',name:' '},
+        ]}))
+        const played = {name:'Example',at:Date.parse(lastTimePlayed)}
+        assert.deepEqual(await achievements.artwork(account),[
+            {titleId:'1',urls:[],landscape,played},
+            {titleId:'2',urls:[],played},
+            {titleId:'3',urls:['tile']},
+        ])
+    })
+
     it('rejects malformed RPC credentials, titles, and cursors',async()=>{
         const caller=appRouter.createCaller({})
         await assert.rejects(caller.achievements_get_games({...account,xuid:'../'}),{code:'BAD_REQUEST'})

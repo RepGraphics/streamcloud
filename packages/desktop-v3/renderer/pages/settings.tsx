@@ -123,8 +123,8 @@ export default function SettingsPage() {
         }
     }
 
-    return <DashboardLayout onAndroidBack={() => {
-        if (!category) return false
+    return <DashboardLayout onBack={() => {
+        if (!android || !category) return false
         setCategory(null)
         return true
     }}>
