@@ -32,10 +32,11 @@ export default function ConsolePlayCheck({name, lookup, loading, account, onRefr
     }, [])
 
     const console = lookup.state === 'found' ? lookup.console : null
-    const powerOn = consolePowerCheck(console?.powerState).value === 'On'
+    const power = consolePowerCheck(console?.powerState).value
+    const powerOn = power === 'On'
     const checkingPower = wake === 'sent' || wake === 'already-on'
     const checks = (!loading || checkingPower) && device ? remotePlayChecks(lookup, account, device) : null
-    const canWake = Boolean(onWake && console?.remoteManagementEnabled === true && !powerOn)
+    const canWake = Boolean(onWake && console?.remoteManagementEnabled === true && (power === 'Standby' || power === 'Off'))
     const openSetup = Boolean(onOpenSetup && checks && console && consoleReady(console) && account.authorized && account.region && device?.webrtc)
     const featuresDisabled = console?.remoteManagementEnabled === false || console?.consoleStreamingEnabled === false
 

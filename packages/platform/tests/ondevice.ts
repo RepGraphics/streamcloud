@@ -137,8 +137,9 @@ describe('On-device Xbox RPC', () => {
         assert.equal(commands, 1)
     })
 
-    it('powers off only a discovered Xbox with remote management enabled and skips an already-off Xbox', async () => {
+    it('powers off an active Xbox and sends no command for standby, off or unknown power', async () => {
         let commands = 0
+        let status = 202
         const caller = createOnDeviceRouter(async (input, init) => {
             const request = new Request(input, init)
             assert.equal(request.headers.get('authorization'), 'XBL3.0 x=42;fixture-token')
@@ -147,6 +148,8 @@ describe('On-device Xbox RPC', () => {
                 return Response.json({result: [
                     {id: 'on', remoteManagementEnabled: true, powerState: 'On'},
                     {id: 'off', remoteManagementEnabled: true, powerState: 'Off'},
+                    {id: 'standby', remoteManagementEnabled: true, powerState: 'ConnectedStandby'},
+                    {id: 'unknown', remoteManagementEnabled: true, powerState: 'Unknown'},
                     {id: 'disabled', remoteManagementEnabled: false, powerState: 'On'},
                 ]})
             }
@@ -159,14 +162,20 @@ describe('On-device Xbox RPC', () => {
                 parameters: [], linkedXboxId: 'on',
             })
             commands++
-            return new Response(null, {status: 202})
+            return new Response(null, {status})
         }).createCaller({})
         const token = {uhs: '42', token: 'fixture-token'}
         assert.equal(await caller.smartglass_power_off_console({token, id: 'on'}), 'sent')
         assert.equal(await caller.smartglass_power_off_console({token, id: 'off'}), 'already-off')
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'standby'}), 'already-off')
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'unknown'}), 'unavailable')
         assert.equal(await caller.smartglass_power_off_console({token, id: 'disabled'}), 'unavailable')
         assert.equal(await caller.smartglass_power_off_console({token, id: 'missing'}), 'unavailable')
         assert.equal(commands, 1)
+        status = 403
+        await assert.rejects(caller.smartglass_power_off_console({token, id: 'on'}), /HTTP 403/)
+        status = 204
+        assert.equal(await caller.smartglass_power_off_console({token, id: 'on'}), 'sent')
     })
 
     it('cancels local device-code polling when the renderer aborts the RPC', async () => {

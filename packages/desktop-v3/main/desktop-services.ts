@@ -19,7 +19,6 @@ export function setupDesktopServices(trusted: TrustedFrame, owner: BrowserWindow
     const accounts = new Store<{accounts: StoredXboxAccount[]}>({name: 'v3-accounts'})
     const xboxAuth = new XboxAuthController()
     const smartglass = new SmartglassController()
-    const waking = new Set<string>()
     let captureExport: {id: string; directory: string; filesLeft: number; bytesLeft: number} | undefined
     let exportBusy = false
     const xbox = createCallerFactory(appRouter)({})
@@ -116,23 +115,11 @@ export function setupDesktopServices(trusted: TrustedFrame, owner: BrowserWindow
         if (captureExport && captureExport.id === id) captureExport = undefined
     })
     handle('desktop:consoles:wake', async (id): Promise<ConsoleWakeResult> => {
-        if (typeof id !== 'string' || !id.trim() || id.length > 128 || waking.has(id)) {
+        if (typeof id !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(id)) {
             throw Error('Xbox wake request is unavailable.')
         }
         const {credentials, isCurrent} = manager.consoleAuthorization()
-        waking.add(id)
-        try {
-            const {data} = await smartglass.getConsolesList(credentials)
-            if (!isCurrent()) throw Error('The Xbox account changed.')
-            if (!Array.isArray(data?.result)) throw Error('Xbox console list is unavailable.')
-            const target = data.result.find(console => console?.id === id)
-            if (target?.remoteManagementEnabled !== true) return 'unavailable'
-            if (typeof target.powerState === 'string' && target.powerState.trim().toLowerCase() === 'on') return 'already-on'
-            await smartglass.wakeConsole(credentials, id)
-            return 'sent'
-        } finally {
-            waking.delete(id)
-        }
+        return smartglass.wakeConsole(credentials, id, undefined, isCurrent)
     })
     handle('desktop:accounts:list', () => manager.list())
     handle('desktop:accounts:start', () => manager.start())

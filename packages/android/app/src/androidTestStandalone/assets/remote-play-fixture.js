@@ -2,7 +2,9 @@
     const region = 'https://uks.core.gssv-play-prodxhome.xboxlive.com'
     const session = '/v5/sessions/home/fixture-session'
     const attempts = []
+    const manualPower = []
     let awake = false
+    let secondAwake = true
     let active
     let remote
     let statusRetries = 0
@@ -213,11 +215,18 @@
                 return reply(200, {result: [
                     {id: 'fixture-standby', name: 'Fixture Standby Xbox', powerState: awake ? 'On' : 'ConnectedStandby',
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
-                    {id: 'fixture-awake', name: 'Fixture Awake Xbox', powerState: 'On',
+                    {id: 'fixture-awake', name: 'Fixture Awake Xbox', powerState: secondAwake ? 'On' : 'ConnectedStandby',
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
                 ]})
             case 'xccs.xboxlive.com/commands': {
                 const command = json()
+                if (command.linkedXboxId === 'fixture-awake') {
+                    check(method === 'POST' && !active && attempts.length === 3
+                        && command.command === (secondAwake ? 'TurnOff' : 'WakeUp'), 'manual power must match the console state')
+                    manualPower.push(command.command)
+                    secondAwake = !secondAwake
+                    return reply(202)
+                }
                 check(method === 'POST' && command.command === 'WakeUp' && command.linkedXboxId === 'fixture-standby'
                     && !awake && !active, 'wake must target only the standby console before provisioning')
                 awake = true
@@ -331,6 +340,7 @@
     Object.defineProperty(window, 'greenlightXbox', {value: bridge, configurable: true})
     window.remotePlayFixture = {
         attempts,
+        manualPower,
         setOnline,
         interruptClientPeer(interrupted) {
             if (!clientPeer) throw Error('The test player has no peer connection')
