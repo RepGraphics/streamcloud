@@ -154,7 +154,7 @@ export default function ConsolesPage(){
                 ? await wakeConsole?.(target.id,attempt.signal)
                 : await client.smartglass_power_off_console.mutate({token:{uhs,token},id:target.id},{signal:attempt.signal})
             if(!attempt.current())return
-            if(!wake)powerOffDialog.current?.close()
+            if(!wake)setPowerOffTarget(null)
             if(!result||result==='unavailable'){
                 setPowerFeedback({message:target.name+' is unavailable for remote management. Refresh the console list and try again.',error:true})
                 return
@@ -176,7 +176,7 @@ export default function ConsolesPage(){
             }
         }catch{
             if(attempt.current()){
-                if(!wake)powerOffDialog.current?.close()
+                if(!wake)setPowerOffTarget(null)
                 setPowerFeedback({message:'Couldn’t confirm the '+(wake?'wake':'power-off')+' request for '+target.name+'. Refresh to check its status before retrying.',error:true})
             }
         }finally{
@@ -209,7 +209,7 @@ export default function ConsolesPage(){
                 <div><h2 id="v3-last-console-title">Last played console</h2><p>{lastPlayed.name}</p></div>
             </div>
             <div className="v3-actions">
-                <button type="button" disabled={!canStart||!consoleReady(lastPlayed)} className="v3-button v3-button-primary"
+                <button type="button" disabled={!canStart||!consoleReady(lastPlayed)||powering===lastPlayed.id} className="v3-button v3-button-primary"
                     aria-label={'Open stream setup for '+lastPlayed.name} onClick={()=>setSelected(lastPlayed)}>
                     Open stream setup <ArrowRight size={16} aria-hidden="true"/>
                 </button>
@@ -287,14 +287,13 @@ export default function ConsolesPage(){
                 value,...previous.consoleAppearances.filter(entry=>entry.account!==uhs||entry.id!==editing.id),
             ]}))}/>}
         <dialog className="v3-game-dialog" ref={powerOffDialog} aria-labelledby="v3-console-power-title"
-            onCancel={event=>{event.preventDefault();if(!powerPending.current)powerOffDialog.current?.close()}}
-            onClose={()=>setPowerOffTarget(null)}>
+            onCancel={event=>{event.preventDefault();if(!powerPending.current)setPowerOffTarget(null)}}>
             <div className="v3-game-dialog-body">
                 <h2 id="v3-console-power-title">Power off {powerOffTarget?.name ?? 'Xbox'}?</h2>
                 <p>This turns off the console according to its power settings and ends any Remote Play session using it.</p>
                 <div className="v3-actions">
                     <button className="v3-button v3-button-secondary" type="button" disabled={Boolean(powering)}
-                        onClick={()=>powerOffDialog.current?.close()}>Cancel</button>
+                        onClick={()=>setPowerOffTarget(null)}>Cancel</button>
                     <button className="v3-button v3-button-primary" type="button" disabled={Boolean(powering)||loading||failed||!token||!uhs}
                         onClick={()=>{if(powerOffTarget)void requestPower(powerOffTarget,false)}}>{powering?'Sending request…':'Power off Xbox'}</button>
                 </div>
