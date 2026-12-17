@@ -22,7 +22,7 @@ export default function DashboardGuide({dialog, open, onClose}: {
     const {pathname} = useRouter()
     const {activeAccount, authState} = useAuth()
     const claim = authState?.webToken?.data.DisplayClaims?.xui?.[0]
-    const gamertag = claim && 'gtg' in claim ? claim.gtg : undefined
+    const gamertag = claim && typeof claim === 'object' && 'gtg' in claim ? claim.gtg : undefined
     const name = activeAccount?.name || (typeof gamertag === 'string' && gamertag.trim()) || 'Xbox account'
     const recent = useLastConsoleShortcut()
     const appearance = recent?.appearance

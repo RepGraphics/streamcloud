@@ -943,11 +943,11 @@ a.v3-achievement-tile { align-items: center; }
 .v3-dashboard-search input::placeholder { color: #a0a6a8; }
 .v3-dashboard-search button { flex: none; padding: 4px 7px; border-radius: 4px; background: #292d2f; color: var(--v3-text); font-size: .75rem; font-weight: 600; cursor: pointer; }
 .v3-dashboard-search button:hover { background: #363b3d; }
-.v3-dashboard-profile { display: flex; justify-self: end; align-items: center; gap: 9px; max-width: 100%; color: var(--v3-text); font-size: .83rem; font-weight: 600; }
+.v3-dashboard-profile { display: flex; justify-self: end; align-items: center; min-width: 0; gap: 9px; max-width: 100%; color: var(--v3-text); font-size: .83rem; font-weight: 600; }
 .v3-dashboard-profile > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v3-dashboard-profile .v3-account-icon { width: 32px; height: 32px; }
+.v3-dashboard-profile .v3-account-icon { flex: none; width: 32px; height: 32px; }
 .v3-dashboard-actions { display: flex; justify-content: end; align-items: center; min-width: 0; gap: 12px; }
-.v3-dashboard-guide-trigger.v3-button { min-height: 36px; gap: 7px; padding: 6px 10px; }
+.v3-dashboard-guide-trigger.v3-button { flex: none; min-height: 36px; gap: 7px; padding: 6px 10px; }
 .v3-dashboard-guide {
   position: fixed;
   inset: 74px 18px auto auto;
@@ -1067,6 +1067,12 @@ a.v3-achievement-tile { align-items: center; }
 .v3-home-recent-copy small { color: var(--v3-muted); font-size: .76rem; }
 .v3-home-recent-card > svg { margin-inline: 6px 12px; color: var(--v3-accent); }
 
+@media (max-width: 950px) {
+  .v3-dashboard-topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .v3-dashboard-actions { gap: 8px; }
+  .v3-dashboard-guide-trigger.v3-button { padding-inline: 8px; }
+  .v3-dashboard-guide-trigger span, .v3-dashboard-profile > span:last-child { display: none; }
+}
 @media (max-width: 730px) {
   .v3-dashboard:not(.v3-dashboard-android) { flex-direction: column; }
   .v3-sidebar { max-height: 146px; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; overflow: hidden; padding: 7px 10px 6px; border-right: 0; border-bottom: 1px solid #292c2e; }
@@ -1083,13 +1089,9 @@ a.v3-achievement-tile { align-items: center; }
   .v3-dashboard-topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; min-height: 54px; padding: 7px 11px; }
   .v3-dashboard-brand .v3-brand img { width: 28px; height: 28px; }
   .v3-dashboard-brand .v3-brand > div,
-  .v3-dashboard-profile > span:last-child,
   .v3-dashboard-search button { display: none; }
   .v3-dashboard-search { min-height: 36px; gap: 6px; padding-inline: 8px; }
   .v3-dashboard-profile .v3-account-icon { width: 30px; height: 30px; }
-  .v3-dashboard-actions { gap: 8px; }
-  .v3-dashboard-guide-trigger.v3-button { padding-inline: 8px; }
-  .v3-dashboard-guide-trigger span { display: none; }
   .v3-dashboard:not(.v3-dashboard-android) .v3-dashboard-guide { inset: 8px 8px auto; width: min(100% - 16px, 410px); max-height: calc(100dvh - 16px); margin-inline-start: auto; }
   .v3-home-recent-rail { grid-auto-columns: clamp(168px, 55%, 214px); }
 }

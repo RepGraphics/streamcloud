@@ -33,7 +33,7 @@ function DashboardTopbar({guideOpen, onGuide}: {guideOpen: boolean; onGuide: Mou
             <button type="submit">Search</button>
         </form>
         <div className="v3-dashboard-actions">
-            <button type="button" className="v3-button v3-button-secondary v3-dashboard-guide-trigger" title="Guide"
+            <button type="button" className="v3-button v3-button-secondary v3-dashboard-guide-trigger" title="Guide (controller Menu)"
                 aria-label="Open Guide" aria-haspopup="dialog" aria-controls="v3-dashboard-guide" aria-expanded={guideOpen} onClick={onGuide}>
                 <PanelTop size={18} aria-hidden="true"/><span>Guide</span>
             </button>
