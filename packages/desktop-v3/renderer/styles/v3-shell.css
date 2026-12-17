@@ -750,24 +750,15 @@ a.v3-achievement-tile { align-items: center; }
 .v3-achievement-back { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin-bottom: 10px; color: var(--v3-accent); font-weight: 640; }
 .v3-avatar { position: relative; overflow: hidden; border-radius: 50%; font-weight: 720; }
 .v3-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.v3-profile p, .v3-people p { color: var(--v3-muted); font-size: .86rem; overflow-wrap: anywhere; }
-.v3-people { padding-inline: 14px; }
-.v3-people li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding-block: 12px; overflow-wrap: anywhere; }
-.v3-people li + li { border-top: 1px solid var(--v3-border); }
-.v3-people .v3-avatar { width: 39px; height: 39px; }
-.v3-people .v3-console-ready { font-size: .8rem; }
-.v3-friend-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.v3-profile p { color: var(--v3-muted); font-size: .86rem; overflow-wrap: anywhere; }
 .v3-friend-filters { flex: 1 1 100%; gap: 4px 8px; overflow-x: auto; }
 .v3-friend-filters button { flex: none; white-space: nowrap; }
 .v3-friend-filters button span { min-width: 1.5em; padding: 1px 5px; border-radius: 999px; background: var(--v3-control); color: var(--v3-muted); font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
 .v3-people .v3-people-group-heading { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px 6px; border-bottom: 1px solid var(--v3-border); color: var(--v3-muted); }
 .v3-people-group-heading h2 { color: var(--v3-text); font-size: .9rem; font-weight: 680; }
 .v3-people-group-heading span { font-size: .8rem; font-variant-numeric: tabular-nums; }
-.v3-people .v3-people-group-heading + li { border-top: 0; }
 .v3-friend-presence::before { display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: #7e8993; content: ''; vertical-align: .04em; }
 .v3-friend-presence[data-online="true"]::before { background: #62e5a7; }
-.v3-friend-activity-button.v3-button { min-height: 34px; padding: 5px 10px; font-size: .82rem; }
-.v3-friend-activity { grid-column: 2 / -1; min-width: 0; border-left: 2px solid var(--v3-border); padding-left: 12px; }
 .v3-xbox-presence { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
 .v3-xbox-presence .v3-xbox-presence-state { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .v3-xbox-presence-state::before { content: ''; width: 8px; height: 8px; flex: none; border-radius: 50%; background: currentColor; }
@@ -1041,10 +1032,12 @@ a.v3-achievement-tile { align-items: center; }
 .v3-friends-rail-search input::placeholder { color: #969ea1; }
 .v3-friends-rail-message { padding: 8px 4px; color: #9da5a8; font-size: .76rem; line-height: 1.45; }
 .v3-friends-rail-list { display: grid; gap: 2px; }
-.v3-friends-rail-list li { display: grid; grid-template-columns: 31px minmax(0, 1fr) 8px; align-items: center; gap: 9px; min-width: 0; padding: 6px 4px; border-radius: 5px; }
-.v3-friends-rail-list li:hover { background: #1b1f20; }
+.v3-friends-rail-card { display: grid; grid-template-columns: 31px minmax(0, 1fr) 8px; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 6px 4px; border-radius: 6px; text-align: start; }
+.v3-friends-rail-card:hover { background: var(--v3-control); }
+.v3-friends-rail-card:focus-visible, .gl-gamepad-focus .v3-friends-rail-card:focus { outline-offset: -2px; }
 .v3-friends-rail-list .v3-account-icon { width: 31px; height: 31px; border-color: #3b4143; background: #222729; }
-.v3-friends-rail-list li > div { display: grid; min-width: 0; gap: 2px; }
+.v3-friend-card-copy { display: grid; min-width: 0; gap: 3px; }
+.v3-friend-card-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v3-friends-rail-list strong { overflow: hidden; color: #e7e9ea; font-size: .78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .v3-friends-rail-list small { overflow: hidden; color: #9da5a8; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
 .v3-friends-rail-presence { width: 7px; height: 7px; border-radius: 50%; background: #62d981; box-shadow: 0 0 8px #62d98170; }
@@ -1117,30 +1110,32 @@ a.v3-achievement-tile { align-items: center; }
 .v3-friends-overview dl > div { min-width: 94px; padding: 0 17px; border-left: 1px solid #353b3d; }
 .v3-friends-overview dt { color: #a4adaf; font-size: .74rem; }
 .v3-friends-overview dd { margin-top: 3px; color: #f3f5f5; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.v3-online-friends { padding: 15px; border: 1px solid #303537; border-radius: 8px; background: #141718; }
-.v3-online-friends > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.v3-online-friends > header h2 { color: #f0f2f2; font-size: .98rem; font-weight: 700; }
-.v3-online-friends > header p { margin-top: 3px; color: #a4adaf; font-size: .77rem; }
-.v3-online-friends > header > span { flex: none; color: var(--v3-accent); font-size: .78rem; font-weight: 700; }
-.v3-online-friends > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 7px; }
-.v3-online-friends > ul > li { display: grid; grid-template-columns: 39px minmax(0, 1fr) 8px; align-items: center; gap: 9px; min-width: 0; padding: 8px; border: 1px solid #292e30; border-radius: 6px; background: #1a1e1f; }
-.v3-online-friends .v3-avatar { width: 39px; height: 39px; border: 0; background: #292f30; }
-.v3-online-friends li > div { display: grid; min-width: 0; gap: 3px; }
-.v3-online-friends strong,
-.v3-online-friends small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v3-online-friends strong { color: #eff1f1; font-size: .79rem; font-weight: 650; }
-.v3-online-friends small { color: #a4adaf; font-size: .7rem; }
-.v3-friends-online-dot { width: 8px; height: 8px; border-radius: 50%; background: #62d981; box-shadow: 0 0 8px #62d98170; }
-.v3-friend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; padding: 0; border: 0; background: transparent; }
-.v3-friend-grid > li:not(.v3-people-group-heading) { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; min-height: 67px; padding: 11px; border: 1px solid #303537; border-radius: 7px; background: #181b1c; transition: background .16s ease, border-color .16s ease; }
-.v3-friend-grid > li:not(.v3-people-group-heading):hover { border-color: #495251; background: #1e2324; }
-.v3-friend-grid > li:not(.v3-people-group-heading) + li:not(.v3-people-group-heading) { border-top: 1px solid #303537; }
-.v3-friend-grid .v3-avatar { width: 40px; height: 40px; border: 1px solid #42494a; background: #252b2c; }
+.v3-online-friends > header { margin-bottom: 10px; }
+.v3-online-friends > header h2 { font-size: 1.12rem; font-weight: 700; }
+.v3-online-friends > ul, .v3-friend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr)); gap: 9px; }
+.v3-friend-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; min-height: 68px; padding: 10px 12px; border: 1px solid var(--v3-border); border-radius: 10px; background: var(--v3-surface); text-align: start; }
+.v3-friend-tile:hover { border-color: var(--v3-accent); background: var(--v3-control); }
+.v3-friend-tile > svg { color: var(--v3-accent); }
+.v3-friend-tile strong { font-size: .88rem; font-weight: 670; }
+.v3-friend-tile small { color: var(--v3-muted); font-size: .76rem; }
+.v3-friend-tile .v3-avatar { width: 40px; height: 40px; }
+.v3-online-friends .v3-friend-tile { background: linear-gradient(108deg, color-mix(in srgb, var(--v3-surface), var(--v3-accent) 13%), var(--v3-surface) 89%); }
 .v3-friend-grid [data-online='true'] .v3-avatar { border-color: #4a8059; }
-.v3-friend-grid .v3-friend-actions { gap: 4px; }
-.v3-friend-grid .v3-friend-activity-button.v3-button { min-height: 31px; padding: 4px 8px; font-size: .75rem; }
-.v3-friend-grid .v3-friend-activity { border-color: #3a4541; padding-block: 4px; }
 .v3-friend-grid .v3-people-group-heading { padding: 12px 4px 7px; border-bottom-color: #363c3e; }
+.v3-friend-sheet { width: min(480px, calc(100% - 24px)); }
+.v3-friend-sheet-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 20px; background: linear-gradient(120deg, color-mix(in srgb, var(--v3-surface), var(--v3-accent) 22%), var(--v3-surface) 83%); }
+.v3-friend-sheet-header .v3-account-icon { width: 58px; height: 58px; font-size: 1.35rem; }
+.v3-friend-sheet-header h2 { overflow-wrap: anywhere; font-size: clamp(1.1rem, 5vw, 1.58rem); line-height: 1.15; font-weight: 700; }
+.v3-friend-sheet-header button { align-self: start; }
+.v3-friend-sheet-activity { display: grid; padding: 16px 20px 20px; gap: 10px; }
+.v3-friend-sheet-activity h3 { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.v3-friend-sheet-activity h3 svg, .v3-friend-cloud-link svg { color: var(--v3-accent); }
+.v3-friend-sheet-activity .v3-xbox-presence-title { margin-top: 4px; font-size: 1.08rem; }
+.v3-friend-cloud-link, .v3-friend-sheet-retry .v3-button { justify-self: start; min-height: 44px; }
+.v3-friend-sheet-retry { display: grid; gap: 8px; }
+@media (orientation: portrait) {
+  .v3-dashboard-android .v3-friend-sheet { inset: auto 0 0; width: 100%; margin: 0; border-radius: 18px 18px 0 0; }
+}
 .v3-achievement-game-tile { display: grid; grid-template-columns: 84px minmax(0, 1fr) 18px; align-items: center; gap: 12px; padding: 9px; border-radius: 8px; background: #191c1e; transition: border-color .16s ease, background .16s ease; }
 .v3-achievement-game-tile:hover { border-color: #52615b; background: #202526; }
 .v3-achievement-game-tile .v3-achievement-icon { width: 84px; height: 104px; border-radius: 5px; background: #262d2f; }

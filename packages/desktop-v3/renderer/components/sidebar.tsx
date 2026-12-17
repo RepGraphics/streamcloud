@@ -6,6 +6,7 @@ import {useAuth} from '../contexts/AuthContext'
 import useXboxFriends from '../contexts/useXboxFriends'
 import {AccountAvatar} from './accountpicker'
 import AccountAction from './accountaction'
+import {FriendActivityButton} from './friendactivity'
 
 const groups = [
     {label: 'Play', pages: [
@@ -81,9 +82,11 @@ export default function Sidebar({guideOpen, onGuide}: {guideOpen: boolean; onGui
             {isAuthenticated && friends.isSuccess && visibleFriends.length === 0 && <p className="v3-friends-rail-message">{friendSearch ? 'No matching friends online.' : 'No friends online right now.'}</p>}
             {visibleFriends.length > 0 && <ul className="v3-friends-rail-list">
                 {visibleFriends.map(friend => <li key={friend.id}>
-                    <AccountAvatar account={{id: friend.id, name: friend.name, avatar: friend.image}} name={friend.name} lazy/>
-                    <div><strong title={friend.name}>{friend.name}</strong><small>{friend.status || 'Online'}</small></div>
-                    <span className="v3-friends-rail-presence" aria-label="Online"/>
+                    <FriendActivityButton friend={friend} className="v3-friends-rail-card">
+                        <AccountAvatar account={{id: friend.id, name: friend.name, avatar: friend.image}} name={friend.name} lazy/>
+                        <span className="v3-friend-card-copy"><strong title={friend.name}>{friend.name}</strong><small>{friend.status || 'Online'}</small></span>
+                        <span className="v3-friends-rail-presence" aria-hidden="true"/>
+                    </FriendActivityButton>
                 </li>)}
             </ul>}
             {friends.data && friends.data.filter(friend => friend.online).length > visibleFriends.length && <Link className="v3-friends-rail-more" href="/friends/">See all friends</Link>}

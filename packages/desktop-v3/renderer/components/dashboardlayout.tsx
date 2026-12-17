@@ -8,6 +8,7 @@ import {useAuth} from '../contexts/AuthContext'
 import {AccountAvatar} from './accountpicker'
 import Brand from './brand'
 import DashboardGuide from './dashboardguide'
+import {FriendActivityScope} from './friendactivity'
 import Sidebar, {profileDetailPages} from './sidebar'
 
 function DashboardTopbar({guideOpen, onGuide}: {guideOpen: boolean; onGuide: MouseEventHandler<HTMLButtonElement>}) {
@@ -70,16 +71,18 @@ export default function DashboardLayout({children, onAndroidBack}: {children: Re
     useAndroidBack(handleBack)
 
     return <div className={android ? 'v3-dashboard v3-dashboard-android' : 'v3-dashboard'} ref={scope}>
-        <DashboardInput enabled scope={scope} keyboardNavigation={false} onBack={handleBack} onMenu={toggleGuide}/>
-        <Sidebar guideOpen={guideOpen} onGuide={openGuide}/>
-        {android ? <main id="dashboard-content" className="v3-dashboard-content">
-            <div className="v3-dashboard-inner">{children}</div>
-        </main> : <div className="v3-dashboard-workspace">
-            <DashboardTopbar guideOpen={guideOpen} onGuide={openGuide}/>
-            <main id="dashboard-content" className="v3-dashboard-content">
+        <FriendActivityScope>
+            <DashboardInput enabled scope={scope} keyboardNavigation={false} onBack={handleBack} onMenu={toggleGuide}/>
+            <Sidebar guideOpen={guideOpen} onGuide={openGuide}/>
+            {android ? <main id="dashboard-content" className="v3-dashboard-content">
                 <div className="v3-dashboard-inner">{children}</div>
-            </main>
-        </div>}
-        <DashboardGuide dialog={guide} open={guideOpen} onClose={closeGuide}/>
+            </main> : <div className="v3-dashboard-workspace">
+                <DashboardTopbar guideOpen={guideOpen} onGuide={openGuide}/>
+                <main id="dashboard-content" className="v3-dashboard-content">
+                    <div className="v3-dashboard-inner">{children}</div>
+                </main>
+            </div>}
+            <DashboardGuide dialog={guide} open={guideOpen} onClose={closeGuide}/>
+        </FriendActivityScope>
     </div>
 }

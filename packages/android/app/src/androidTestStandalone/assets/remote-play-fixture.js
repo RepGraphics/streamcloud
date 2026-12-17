@@ -208,8 +208,15 @@
                 return reply(200, {gsToken: 'fixture-stream', market: 'GB',
                     offeringSettings: {regions: [{baseUri: region, isDefault: true}]}})
             case 'xgpuweb.gssv-play-prod.xboxlive.com/v2/login/user':
+                return reply(200, {gsToken: 'fixture-cloud', market: 'GB', offeringSettings: {regions: []}})
             case 'xgpuwebf2p.gssv-play-prod.xboxlive.com/v2/login/user':
                 return reply(403)
+            case 'weu.core.gssv-play-prod.xboxlive.com/v2/titles':
+                check(headers.authorization === 'Bearer fixture-cloud', 'cloud catalog authorization')
+                return reply(200, {results: [
+                    {titleId: 'fixture-game', details: {title: 'Fixture Game', hasEntitlement: true}},
+                    {titleId: 'other-game', details: {title: 'Other Game', hasEntitlement: true}},
+                ]})
             case 'xccs.xboxlive.com/lists/devices':
                 if (attempts[0]?.at(-1) === 'wake') attempts[0].push('power-on')
                 return reply(200, {result: [

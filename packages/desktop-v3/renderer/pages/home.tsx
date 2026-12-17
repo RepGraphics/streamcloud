@@ -106,7 +106,9 @@ export default function HomePage(){
     },[client,isAuthenticated,token,market,language,preferencesReady])
     useEffect(()=>{
         if(!router.isReady)return
-        setSearch(typeof router.query.search==='string'?router.query.search:'')
+        const query=typeof router.query.search==='string'?router.query.search:''
+        setSearch(query)
+        if(query){setView('all');setGenre('');setPublisher('')}
         setPage(0)
     },[router.isReady,router.query.search])
     const genres=[...new Set(titles.flatMap(title=>title.genres??[]))].sort((a,b)=>a.localeCompare(b))
