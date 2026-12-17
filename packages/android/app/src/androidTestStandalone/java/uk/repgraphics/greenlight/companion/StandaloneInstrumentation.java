@@ -591,6 +591,19 @@ public final class StandaloneInstrumentation extends Instrumentation {
         tap(point[0], point[1]);
     }
 
+    private void scrollAndTapWebControl(WebView web, String selector) {
+        await(() -> "true".equals(evaluate(web, """
+            (() => {
+                const control = document.querySelector('%s')
+                if (!control) return false
+                control.scrollIntoView({block: 'center', inline: 'nearest'})
+                const {x, y, width, height} = control.getBoundingClientRect()
+                return control.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+            })()
+            """.formatted(selector))), "control could not be scrolled into view: " + selector);
+        tapWebControl(web, selector);
+    }
+
     private int[] webControlPoint(WebView web, String selector) {
         String point = evaluate(web, """
             (() => {
@@ -730,7 +743,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             "the friends fixture did not load");
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-friend-grid .v3-friend-tile').length === 2")),
             "Xbox activity controls were not available on Android");
-        tapWebControl(web, ".v3-online-friends .v3-friend-tile");
+        scrollAndTapWebControl(web, ".v3-online-friends .v3-friend-tile");
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-friend-sheet:modal .v3-xbox-presence-title')?.textContent === 'Fixture Game'
             """)), "Xbox friend activity did not load on Android");
@@ -740,8 +753,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 && location.pathname === '/friends/'
                 && document.activeElement?.matches('.v3-online-friends .v3-friend-tile')
             """)), "Back did not close Xbox friend activity and restore focus");
-        tapWebControl(web, ".v3-friend-grid button[aria-label=\"Xbox activity for Online Fixture\"]");
-        tapWebControl(web, ".v3-friend-sheet[open] .v3-friend-cloud-link");
+        scrollAndTapWebControl(web, ".v3-friend-grid button[aria-label=\"Xbox activity for Online Fixture\"]");
+        scrollAndTapWebControl(web, ".v3-friend-sheet[open] .v3-friend-cloud-link");
         await(() -> "true".equals(evaluate(web, """
             location.pathname === '/home/' && new URLSearchParams(location.search).get('search') === 'Fixture Game'
                 && document.querySelectorAll('.v3-game-card').length === 1
