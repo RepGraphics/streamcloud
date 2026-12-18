@@ -6,6 +6,41 @@ const token = {uhs:'42', token:'fixture-token'}
 const id = 'console:1'
 
 describe('Xbox console library', () => {
+    it('resolves split Xbox instance IDs per drive and rechecks the selected copy before removal',async()=>{
+        const internal='12345678-1234-1234-1234-123456789012'
+        const external='ABCDEF01-2345-6789-ABCD-EF0123456789'
+        const uniqueId='12345678-AAAA-BBBB-CCCC-123456789012'
+        const game={name:'Race',contentType:'Game',uniqueId,storageDeviceId:internal}
+        const second={...game,storageDeviceId:external}
+        let rows:unknown[]=[game,second,{...game,uniqueId:'22222222-2222-2222-2222-222222222222'}]
+        const writes:any[]=[]
+        const caller=createOnDeviceRouter(async(input,init)=>{
+            const request=new Request(input,init)
+            if(request.method==='POST'){
+                writes.push(await request.json())
+                return new Response(null,{status:202})
+            }
+            return Response.json({result:request.url.includes('/devices?') ? [{id,remoteManagementEnabled:true}] : rows})
+        }).createCaller({})
+        const titles=await caller.smartglass_installed_apps({token,id})
+        assert.equal(titles.length,3)
+        assert.equal(new Set(titles.map(item=>item.gameKey)).size,3)
+        assert.ok(titles[1].gameKey && !JSON.stringify(titles).includes(uniqueId))
+        const remove={action:'uninstall' as const,gameKey:titles[1].gameKey}
+        rows=[game]
+        assert.equal(await caller.smartglass_manage_game({token,id,game:remove}),'changed')
+        rows=[game,second]
+        assert.equal(await caller.smartglass_manage_game({token,id,game:remove}),'sent')
+        assert.equal(writes.length,1)
+        assert.equal(writes[0].command,'UninstallPackage')
+        assert.deepEqual(writes[0].parameters,[{instanceId:'{'+external+'}#'+uniqueId}])
+        rows=[{...game,uniqueId:undefined},{...game,storageDeviceId:undefined},
+            {...game,uniqueId:'not-a-guid'},{...game,storageDeviceId:'untrusted'},
+            {...game,uniqueId:'00000000-0000-0000-0000-000000000000'},
+            {...game,instanceId:'bad id'},{...game,contentType:'Dlc'}]
+        assert.ok((await caller.smartglass_installed_apps({token,id})).every(title=>!title.gameKey))
+    })
+
     it('can uninstall one identified game without drive metadata and checks the matching Xbox operation',async()=>{
         let writes=0, checks=0
         const opId='12345678-1234-1234-1234-123456789012'

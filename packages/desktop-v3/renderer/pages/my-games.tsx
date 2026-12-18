@@ -10,7 +10,7 @@ import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
 import {useTRPCClient} from '../utils/trpc'
-import {driveLabel, normalizeConsoles, storageSize} from '../utils/consoles'
+import {driveLabel, namedConsoles, normalizeConsoles, storageSize} from '../utils/consoles'
 import {hydrateCloudTitles, type CloudTitle} from '../utils/cloudlibrary'
 import {filterGames, gameFilters, libraryGames, ownedProducts, type GameFilter} from '../utils/mygames'
 import {xboxStoreArtwork} from '../../shared/xboxart'
@@ -83,14 +83,14 @@ function MyGames() {
     const [refresh,setRefresh] = useState(0)
     const devices = useQuery({
         queryKey:['install-consoles',credentials.uhs],
-        queryFn:async ({signal})=>normalizeConsoles(await client.smartglass_consoles_list.query(credentials,{signal}))
-            .filter(item=>item.remoteManagementEnabled),
+        queryFn:async ({signal})=>normalizeConsoles(await client.smartglass_consoles_list.query(credentials,{signal})),
         retry:false,
     })
-    const consoles = (devices.data ?? []).map(item=>({...item,
-        name:preferences.consoleAppearances.find(a=>a.account===credentials.uhs && a.id===item.id)?.name || item.name,
-    }))
+    const appearances=new Map(preferences.consoleAppearances.filter(entry=>entry.account===credentials.uhs).map(entry=>[entry.id,entry]))
+    const linked=namedConsoles(devices.data ?? [],appearances)
+    const consoles=linked.filter(item=>item.remoteManagementEnabled)
     const device = chosen ? consoles.find(item=>item.id===chosen) : consoles[0]
+    const location=linked.length>1 && device ? ' on '+device.name : ''
     const inventory = useQuery({
         queryKey:['xbox-console-library',credentials.uhs,device?.id],
         enabled:!!device,
@@ -136,9 +136,7 @@ function MyGames() {
                     <select className="v3-field" aria-label="Manage games on console" value={device?.id ?? ''}
                         onChange={event=>{setChosen(event.target.value);setLimit(pageSize)}}>
                         {!device && <option value="">Select Xbox</option>}
-                        {consoles.map((item,index)=><option key={item.id} value={item.id}>{item.name}
-                            {consoles.some(other=>other.id!==item.id && other.name===item.name) ? ' · '+(index+1) : ''}
-                        </option>)}
+                        {consoles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                 </label>}
                 <button className="v3-button v3-button-secondary" type="button" disabled={busy} onClick={reload}>
@@ -146,10 +144,12 @@ function MyGames() {
                 </button>
             </div>
         </header>
-        <div className="v3-collections" role="group" aria-label="Game collection">
+        <div className="v3-collections v3-games-collections" role="group" aria-label="Game collection">
             {(Object.keys(gameFilters) as GameFilter[]).map(key=><button type="button" key={key}
                 disabled={(key==='available'||key==='installed') && !device}
-                aria-pressed={key===filter} onClick={()=>{setFilter(key);setLimit(pageSize)}}>{gameFilters[key]}</button>)}
+                aria-pressed={key===filter} onClick={()=>{setFilter(key);setLimit(pageSize)}}>
+                {gameFilters[key]}{(key==='installed'||key==='available') && location}
+            </button>)}
         </div>
         <div className="v3-filters v3-section-spacing">
             <label className="v3-search"><Search size={17} aria-hidden="true"/>
@@ -176,7 +176,7 @@ function MyGames() {
                     <GameArt sources={[game.art,...(images ?? []).map(url=>xboxStoreArtwork(url,192))]} revision={refresh}/>
                     <div className="v3-my-game-copy">
                         <strong>{game.name}</strong>
-                        <small>{[game.owned && 'Owned',game.pass && 'Game Pass',copy && 'Installed'].filter(Boolean).join(' · ')}</small>
+                        <small>{[game.owned && 'Owned',game.pass && 'Game Pass',copy && 'Installed'+location].filter(Boolean).join(' · ')}</small>
                         {copy && <small>{[drive,copy.bytes!==undefined && storageSize(copy.bytes)].filter(Boolean).join(' · ')}</small>}
                         {canManage && device && (copy ? copy.gameKey ?
                             <ConsoleGameAction action="uninstall" gameKey={copy.gameKey} name={game.name} device={device} drive={drive}/>

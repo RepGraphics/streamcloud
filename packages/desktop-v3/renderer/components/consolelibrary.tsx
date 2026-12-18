@@ -106,7 +106,7 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
                         const Icon = item.kind === 'game' ? Gamepad2 : item.kind === 'app' ? LayoutGrid : Blocks
                         const images = item.titleId && item.kind === 'game' ? art.get(item.titleId) : undefined
                         const storage = driveLabel(device,item.drive)
-                        return <li key={JSON.stringify([item.name, item.drive, item.kind, index])}>
+                        return <li key={item.gameKey ?? JSON.stringify([item.name, item.drive, item.kind, index])}>
                             <details>
                                 <summary>
                                     {images?.length ? <GameArt sources={images.map(url => xboxStoreArtwork(url, 128))} revision={history.dataUpdatedAt}/> :
@@ -117,17 +117,20 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
                                     <ChevronDown size={17} aria-hidden="true"/>
                                 </summary>
                                 <div>
-                                    <p>{storage} · {item.lastActive ? 'Last active ' + new Date(item.lastActive).toLocaleDateString() : 'No activity date'}</p>
+                                    <p>{item.kind!=='game' && storage+' · '}{item.lastActive ? 'Last active ' + new Date(item.lastActive).toLocaleDateString() : 'No activity date'}</p>
                                     {item.kind === 'game' && <div className="v3-actions">
                                         {item.titleId && <Link href={{pathname:'/achievements/',query:{title:item.titleId}}} className="v3-button v3-button-secondary"><Trophy size={15} aria-hidden="true"/> Achievements</Link>}
                                         {getxCloudToken().token && <Link href={{pathname:'/home/',query:{search:item.name}}} className="v3-button v3-button-secondary"><Search size={15} aria-hidden="true"/> Search Cloud Gaming</Link>}
                                         {item.gameKey && item.launchable && device.powerState.trim().toLowerCase()==='on' &&
                                             <ConsoleGameAction name={item.name} device={device} drive={storage} action="launch" gameKey={item.gameKey}/>}
-                                        {item.gameKey ? <ConsoleGameAction name={item.name} device={device} drive={storage} action="uninstall" gameKey={item.gameKey}/>
-                                            : <p>Xbox didn’t identify a unique copy. Refresh titles or uninstall on the console.</p>}
                                     </div>}
                                 </div>
                             </details>
+                            {item.kind==='game' && <div className="v3-installed-controls">
+                                <small>{storage}</small>
+                                {item.gameKey ? <ConsoleGameAction name={item.name} device={device} drive={storage} action="uninstall" gameKey={item.gameKey}/>
+                                    : <p>Xbox didn’t identify a unique copy. Refresh titles or uninstall on the console.</p>}
+                            </div>}
                         </li>
                     })}
                 </ul>

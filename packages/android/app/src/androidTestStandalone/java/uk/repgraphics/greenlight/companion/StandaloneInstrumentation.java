@@ -273,6 +273,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-my-games strong')?.textContent === 'Fixture Game'
                 && document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
+                && document.querySelector('.v3-my-games').textContent.includes('Installed on Fixture Standby Xbox')
                 && document.querySelector('.v3-my-games').textContent.includes('Drive not reported')
             """)), "missing drive information hid uninstall on an identified game");
         clickControl(web, ".v3-collections button", "Game Pass");
@@ -301,16 +302,21 @@ public final class StandaloneInstrumentation extends Instrumentation {
             document.querySelectorAll('.v3-installed-list li').length === 1
                 && document.querySelector('.v3-installed-list strong')?.textContent === 'Fixture Game'
             """)), "storage filter included titles from another drive");
-        scrollAndTapWebControl(web, ".v3-installed-list summary");
+        scrollAndTapWebControl(web, ".v3-installed-controls > button");
         await(() -> "true".equals(evaluate(web, """
-            document.querySelector('.v3-installed-list details[open] a')?.href.includes('/achievements/?title=500')
-            """)), "installed game did not link to title achievements");
-        clickControl(web, ".v3-installed-list details[open] button", "Uninstall");
+            !document.querySelector('.v3-installed-list details[open]')
+                && document.querySelector('.v3-game-command[open]')?.textContent.includes('Fixture Awake Xbox')
+                && document.querySelector('.v3-game-command[open]')?.textContent.includes('Expansion')
+            """)), "uninstall was hidden or showed the wrong Xbox or drive");
         clickControl(web, ".v3-game-command[open] button", "Cancel");
         await(() -> "true".equals(evaluate(web, """
             !document.querySelector('.v3-game-command') && window.remotePlayFixture.gameCommands.length === 0
             """)), "cancelling uninstall submitted a command");
-        clickControl(web, ".v3-installed-list details[open] button", "Uninstall");
+        scrollAndTapWebControl(web, ".v3-installed-list summary");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-installed-list details[open] a')?.href.includes('/achievements/?title=500')
+            """)), "installed game did not link to title achievements");
+        clickControl(web, ".v3-installed-controls > button", "Uninstall");
         clickControl(web, ".v3-game-command[open] button", "Uninstall");
         clickControl(web, ".v3-game-command[open] button", "Done");
         await(() -> "true".equals(evaluate(web, """

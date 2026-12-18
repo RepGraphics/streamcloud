@@ -22,7 +22,7 @@ Fullscreen stays open during a brief network interruption while V3 waits for the
 
 Open **My Games** in the sidebar, Guide or **My Consoles**. Select the Xbox at the top of the page. Use **Installed** to find copies on that console, **Game Pass** for the regional console catalogue, or **Not installed** for games in this library you can request for that Xbox. **Owned** shows titles Xbox identifies as owned in the streaming catalogue. Purchases outside that catalogue can be missing. A subscription, free access or an installation alone does not count as ownership.
 
-Select **Install on Xbox** or **Uninstall** on a game card and confirm the game and console. Removing a game requires a unique installation ID. Xbox may omit the drive name. In that case the app can still manage a uniquely identified copy. The list refreshes when you dismiss the result. If the request is pending, check the console queue and refresh later.
+With multiple linked consoles, **Installed on** shows the selected Xbox’s name, including any custom name you set. Switch the Xbox at the top to check another console. Select **Install on Xbox** or **Uninstall** on a game card and confirm the game and console. The list refreshes when you dismiss the result. If the request is pending, check the console queue and refresh later.
 
 In **My Consoles**, open the storage bar or **My games & apps** on an Xbox with remote management enabled. The card combines free and total space across all reported drives, including external storage. Browsing sends no power or launch commands.
 
@@ -35,7 +35,7 @@ In **My Consoles**, open the storage bar or **My games & apps** on an Xbox with 
 
 * **Install** — Open a game’s details from Home. Select **Install on Xbox**, choose the destination console and confirm. This option requires a Store product ID. Xbox chooses the drive and checks availability. Installing a game doesn't purchase it.
 * **Launch** — Expand an installed game on a powered-on console. Confirm before switching away from the current app. Remote Play is a separate action.
-* **Uninstall** — Expand the game, check the console and drive, then confirm **Uninstall**. This removes the installed copy. If the copy cannot be identified safely, the action is unavailable. Refresh the library if the game has moved.
+* **Uninstall** — Open **My Consoles → My games & apps → Games** and select **Uninstall** beside the drive on the game card. Check the console and drive, then confirm **Uninstall**. StreamCloud checks the current installation again before removal. If Xbox supplies neither an installation ID nor a valid drive and package ID pair, manage the game on the console.
 
 A sent request doesn't guarantee completion. Check the queue or library on Xbox before repeating a command. If a power change cannot be confirmed, use **Check power** to read the latest state. Sleeping consoles offer **Wake Xbox** where supported.
 

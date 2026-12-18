@@ -18,6 +18,18 @@ export type InstalledTitle = {
 export type GameAction = {action:'install'; productId:string} | {action:'launch'|'uninstall'; gameKey:string}
 type GamePackage = {instanceId:string; productId?:string}
 const product = /^[A-Z0-9]{12}$/
+const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Newer installedApps responses split the instance into its two components.
+// Format verified against OpenXbox/xbox-webapi-python's smartglass_installed_apps.json.
+function packageInstance(row:{instanceId?:unknown;storageDeviceId?:unknown;uniqueId?:unknown}) {
+    if (row.instanceId != null && row.instanceId !== '') return row.instanceId
+    const {storageDeviceId,uniqueId}=row
+    if (typeof storageDeviceId !== 'string' || typeof uniqueId !== 'string') return
+    const drive=storageDeviceId.replace(/^\{(.+)\}$/,'$1')
+    if (!guid.test(drive) || !guid.test(uniqueId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(uniqueId)) return
+    return '{'+drive+'}#'+uniqueId
+}
 
 // Never accept raw package identifiers from a renderer. Resolve the selected
 // copy again against the console's current inventory immediately before use.
@@ -41,12 +53,12 @@ async function installedTitles(id:string, rows: unknown) {
             : typeof row.isGame === 'boolean' ? row.isGame ? 'game' : 'app' : undefined
         if (!kind) continue
         const drive = typeof row.storageDeviceId === 'string' ? row.storageDeviceId.trim().slice(0, 256) || undefined : undefined
-        const instanceId = row.instanceId
+        const instanceId = packageInstance(row)
         if (typeof instanceId === 'string' && instanceId) {
             const locations = drives.get(instanceId) ?? new Set<string>()
             locations.add(drive ?? '')
             drives.set(instanceId, locations)
-            const key = JSON.stringify([drive, row.instanceId])
+            const key = JSON.stringify([drive, instanceId])
             if (seen.has(key)) continue
             seen.add(key)
         }
