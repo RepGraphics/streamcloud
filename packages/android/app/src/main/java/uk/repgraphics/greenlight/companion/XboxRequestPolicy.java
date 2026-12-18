@@ -106,6 +106,8 @@ final class XboxRequestPolicy {
                 return get && query == null && TITLE_ART.matcher(path).matches();
             case "catalog.gamepass.com":
                 return (get && path.equals("/sigls/v2")) || (post && path.equals("/v3/products"));
+            case "collections.mp.microsoft.com":
+                return post && "https://collections.mp.microsoft.com/v8.0/collections/b2bLicensePreview".equals(url);
             default:
                 break;
         }

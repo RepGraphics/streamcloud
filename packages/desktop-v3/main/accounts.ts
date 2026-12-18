@@ -5,7 +5,7 @@ import {deviceCodeDetails,deviceCodeRemaining} from '../shared/devicesignin'
 import {normalizeLibraryCollections, type LibraryCollections} from '../shared/librarycollections'
 
 export type StoredXboxAccount = XboxAccount & {encryptedRefreshToken: string; libraryCollections?: LibraryCollections; lastUsed?: true}
-type Tokens = Pick<DesktopSession, 'webToken' | 'streamingTokens'> & {refreshToken: string}
+type Tokens = Pick<DesktopSession, 'webToken' | 'streamingTokens'> & {refreshToken: string; ownedGames?:()=>Promise<string[]>}
 
 export interface AccountServices<UserToken> {
     start: () => Promise<DeviceCodePrompt & {device_code: string}>
@@ -104,6 +104,15 @@ export class DesktopAccounts<UserToken> {
             throw Error('Xbox stream does not match the active account.')
         }
         return active.refreshToken
+    }
+
+    async ownedGames(uhs:unknown) {
+        const active=this.active
+        if (!active?.ownedGames || !uhs || active.webToken.data.DisplayClaims?.xui?.[0]?.uhs!==uhs)
+            throw Error('Xbox library requires the current account.')
+        const ids=await active.ownedGames()
+        if (this.active!==active) throw Error('Xbox account changed.')
+        return ids
     }
 
     consoleAuthorization() {

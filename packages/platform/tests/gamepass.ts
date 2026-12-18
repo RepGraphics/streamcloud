@@ -1,5 +1,47 @@
 import assert from 'node:assert/strict'
 import GamePassController from '../src/controller/gamepass.js'
+import {createOnDeviceRouter} from '../src/ondevice.js'
+
+describe('Microsoft game licences',()=>{
+    const owned={productId:'aaaa12345678',productKind:'Game',acquisitionType:'Single',sharingSource:'None',status:'Active'}
+    function library(page:(body:any)=>unknown) {
+        return createOnDeviceRouter(async(input,init)=>{
+            const request=new Request(input,init)
+            assert.equal(request.redirect,'error')
+            assert.equal(request.method,'POST')
+            const body=await request.json()
+            if(request.url==='https://user.auth.xboxlive.com/user/authenticate'){
+                assert.equal(body.Properties.RpsTicket,'d=sign-in')
+                return Response.json({Token:'signed-in'})
+            }
+            if(request.url==='https://xsts.auth.xboxlive.com/xsts/authorize'){
+                assert.equal(body.RelyingParty,'http://licensing.xboxlive.com')
+                return Response.json({Token:'licensing',DisplayClaims:{xui:[{uhs:'77'}]}})
+            }
+            assert.equal(request.url,'https://collections.mp.microsoft.com/v8.0/collections/b2bLicensePreview')
+            assert.equal(request.headers.get('authorization'),'XBL3.0 x=77;licensing')
+            assert.deepEqual(body.entitlementFilters,['*:Game'])
+            assert.equal(body.maxPageSize,100)
+            return Response.json(page(body))
+        }).createCaller({})
+    }
+    it('paginates active game licences, excludes temporary access and only returns distinct Store IDs',async()=>{
+        const excluded=[{status:'Expired'},{status:'Revoked'},{acquisitionType:'Recurring'},{acquisitionType:'Conditional'},
+            {trialData:{isTrial:true}},{trialData:{isInTrialPeriod:true}},{sharingSource:'Family'},{quantity:0},{productKind:'Durable'}]
+        const caller=library(body=>body.continuationToken==='private-cursor' ?
+            {items:[owned,{...owned,productId:'BBBB12345678',trialData:{isTrial:false},quantity:1}]} :
+            {items:[{...owned,id:'private-id'},...excluded.map(change=>({...owned,productId:'CCCC12345678',...change}))],
+                continuationToken:'private-cursor'})
+        assert.deepEqual(await caller.gamepass_owned_games({accessToken:'sign-in'}),['AAAA12345678','BBBB12345678'])
+    })
+    it('rejects incomplete pages and repeated cursors without reporting an empty or partial library',async()=>{
+        for(const data of [{items:[owned],continuationToken:'loop'},{error:'sensitive'}]) {
+            await assert.rejects(library(()=>data).gamepass_owned_games({accessToken:'sign-in'}),
+                {message:'Xbox game licences unavailable.'})
+        }
+        assert.deepEqual(await library(()=>({items:[]})).gamepass_owned_games({accessToken:'sign-in'}),[])
+    })
+})
 
 describe('Cloud Gaming catalog metadata', () => {
     it('looks up public artwork when Xbox omits the market', async () => {

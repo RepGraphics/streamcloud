@@ -11,6 +11,7 @@ export interface CloudTitle {
     hero?:string
     description?:string
     genres?:string[]
+    platforms?:string[]
 }
 export type CloudSort = 'az' | 'za' | 'publisher' | 'recent'
 const textValue=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):''
@@ -65,7 +66,9 @@ export function hydrateCloudTitles(titles:CloudTitle[],response:unknown):CloudTi
         const description=textValue(item.ProductDescriptionShort,1200)
         const localizedGenres=genresFrom(item.LocalizedCategories)
         const genres=localizedGenres.length?localizedGenres:genresFrom(item.Categories)
+        const platforms=Array.isArray(item.AvailablePlatforms) ? item.AvailablePlatforms.filter((p):p is string=>typeof p==='string') : []
         const metadata={
+            ...(platforms.length?{platforms}:{}),
             ...(name?{name}:{}),
             ...(publisher?{publisher}:{}),
             ...(cover?{cover}:{}),

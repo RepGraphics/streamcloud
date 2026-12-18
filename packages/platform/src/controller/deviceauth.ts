@@ -2,6 +2,7 @@ import type { IDeviceCodeAuth, IDeviceCodeVerify } from 'xal-node/dist/msal.js'
 import type { IUserToken } from 'xal-node/dist/lib/tokens/usertoken.js'
 import type { IXstsToken } from 'xal-node/dist/lib/tokens/xststoken.js'
 import type { IStreamToken } from 'xal-node/dist/lib/tokens/streamingtoken.js'
+import Http from '../lib/http.js'
 
 const clientId = '1f907974-e22b-4810-a9de-d9647380c97e'
 const scope = 'xboxlive.signin openid profile offline_access'
@@ -113,7 +114,7 @@ export default class DeviceAuth {
         return data
     }
 
-    private async authorize(token: IUserToken, relyingParty: string, signal?: AbortSignal) {
+    private async authorize(token: Pick<IUserToken,'access_token'>, relyingParty: string, signal?: AbortSignal) {
         const user = await this.xboxToken('https://user.auth.xboxlive.com/user/authenticate', {
             Properties: {AuthMethod: 'RPS', RpsTicket: 'd=' + token.access_token, SiteName: 'user.auth.xboxlive.com'},
             RelyingParty: 'http://auth.xboxlive.com', TokenType: 'JWT',
@@ -126,6 +127,41 @@ export default class DeviceAuth {
 
     async getWebToken(token: IUserToken, signal?: AbortSignal) {
         return {data: await this.authorize(token, 'http://xboxlive.com', signal)}
+    }
+
+    // Collections uses a separate licensing audience and its own user hash.
+    // Keep the claim, licence records and page cursors inside this transport.
+    async ownedGames(accessToken:string, cancellation?:AbortSignal):Promise<string[]> {
+        const deadline=AbortSignal.timeout(45_000)
+        const signal=cancellation ? AbortSignal.any([deadline,cancellation]) : deadline
+        const license=await this.authorize({access_token:accessToken},'http://licensing.xboxlive.com',signal)
+        const hash=license.DisplayClaims?.xui?.[0]?.uhs
+        if (!hash || !/^\d{1,20}$/.test(hash)) throw Error('Xbox licensing unavailable')
+        const headers={Authorization:'XBL3.0 x='+hash+';'+license.Token}
+        const http=new Http(this.transport)
+        const products=new Set<string>()
+        const seen=new Set<string>()
+        let continuationToken:string|undefined
+        do {
+            signal.throwIfAborted()
+            const {data}=await http.postRequest('collections.mp.microsoft.com','/v8.0/collections/b2bLicensePreview',headers,{
+                maxPageSize:100,excludeDuplicates:true,expandSatisfyingItems:true,market:'neutral',
+                entitlementFilters:['*:Game'],continuationToken,
+            },'POST',signal)
+            if (!Array.isArray(data?.items)) throw Error('Invalid Xbox collection')
+            for (const item of data.items) {
+                if (item?.productKind!=='Game' || item.status!=='Active' || item.acquisitionType!=='Single'
+                    || item.sharingSource!=='None' || item.trialData?.isTrial || item.trialData?.isInTrialPeriod
+                    || item.quantity===0 || typeof item.productId!=='string' || !/^[a-z0-9]{12}$/i.test(item.productId)) continue
+                products.add(item.productId.toUpperCase())
+            }
+            continuationToken=data.continuationToken
+            if (continuationToken==null || continuationToken==='') break
+            if (typeof continuationToken!=='string' || continuationToken.length>16384 || seen.has(continuationToken) || seen.size>=99)
+                throw Error('Incomplete Xbox collection')
+            seen.add(continuationToken)
+        } while (continuationToken)
+        return [...products]
     }
 
     private async streamingToken(token: string, offering: 'xhome' | 'xgpuweb' | 'xgpuwebf2p', signal?: AbortSignal) {

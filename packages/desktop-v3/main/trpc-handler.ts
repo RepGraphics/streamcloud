@@ -11,7 +11,7 @@ export function setupTrpcHandler(trusted: TrustedFrame, streamRefreshToken: (typ
     input: unknown
   }) => {
     try {
-      if (!trusted(event) || typeof op?.path !== 'string' || op.path.startsWith('auth_')
+      if (!trusted(event) || typeof op?.path !== 'string' || op.path.startsWith('auth_') || op.path==='gamepass_owned_games'
           || !Object.hasOwn(appRouter._def.procedures, op.path)) throw Error('StreamCloud request unavailable.')
       const caller = createCaller({})
       let input = op.input

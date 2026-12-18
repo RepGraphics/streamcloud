@@ -219,7 +219,16 @@
             case 'user.auth.xboxlive.com/user/authenticate':
                 return reply(200, {Token: 'fixture-user'})
             case 'xsts.auth.xboxlive.com/xsts/authorize':
+                if (json().RelyingParty === 'http://licensing.xboxlive.com') {
+                    return reply(200,{Token:'fixture-licensing',DisplayClaims:{xui:[{uhs:'77'}]}})
+                }
                 return reply(200, {Token: 'fixture-xsts', DisplayClaims: {xui: [{uhs: '42', gtg: 'Fixture Player'}]}})
+            case 'collections.mp.microsoft.com/v8.0/collections/b2bLicensePreview':
+                check(method==='POST' && headers.authorization==='XBL3.0 x=77;fixture-licensing', 'licensing audience')
+                return reply(200,{items:[
+                    {productId:'ABCD12345678',productKind:'Game',status:'Active',acquisitionType:'Single',sharingSource:'None'},
+                    {productId:'GAME12345678',productKind:'Game',status:'Active',acquisitionType:'Recurring',sharingSource:'None'},
+                ]})
             case 'xhome.gssv-play-prod.xboxlive.com/v2/login/user':
                 return reply(200, {gsToken: 'fixture-stream', market: 'GB',
                     offeringSettings: {regions: [{baseUri: region, isDefault: true}]}})
@@ -230,7 +239,7 @@
             case 'weu.core.gssv-play-prod.xboxlive.com/v2/titles':
                 check(headers.authorization === 'Bearer fixture-cloud', 'cloud catalog authorization')
                 return reply(200, {results: [
-                    {titleId: 'fixture-game', details: {title: 'Fixture Game', hasEntitlement: true, productId:'ABCD12345678', userPrograms:['BYOG']}},
+                    {titleId: 'fixture-game', details: {title: 'Fixture Game', hasEntitlement: true, productId:'ABCD12345678', userPrograms:[]}},
                     {titleId: 'other-game', details: {title: 'Other Game', hasEntitlement: true}},
                 ]})
             case 'catalog.gamepass.com/sigls/v2':

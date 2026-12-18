@@ -1,6 +1,6 @@
 // These adapters only use these production endpoints. Never include
 // request headers, response headers, upstream error bodies or URLs in RPC data.
-const trustedHosts=new Set(['weu.core.gssv-play-prod.xboxlive.com','catalog.gamepass.com','achievements.xboxlive.com','titlehub.xboxlive.com','userpresence.xboxlive.com','peoplehub.xboxlive.com','xccs.xboxlive.com'])
+const trustedHosts=new Set(['weu.core.gssv-play-prod.xboxlive.com','catalog.gamepass.com','collections.mp.microsoft.com','achievements.xboxlive.com','titlehub.xboxlive.com','userpresence.xboxlive.com','peoplehub.xboxlive.com','xccs.xboxlive.com'])
 export const platformResponseLimit=16*1024*1024
 export const platformRequestDeadline=15000
 
@@ -58,10 +58,10 @@ export default class Http {
     }
     getRequest(host:string,path:string,headers:HeadersInit,method='GET',signal?:AbortSignal){return this.send(host,path,headers,method,undefined,signal)}
     deleteRequest(host:string,path:string,headers:HeadersInit){return this.send(host,path,headers,'DELETE')}
-    postRequest(host:string,path:string,headers:HeadersInit,data:unknown,method='POST'){
+    postRequest(host:string,path:string,headers:HeadersInit,data:unknown,method='POST',signal?:AbortSignal){
         const requestHeaders=new Headers(headers)
         if(typeof data!=='string')requestHeaders.set('Content-Type','application/json')
-        return this.send(host,path,requestHeaders,method,typeof data==='string'?data:JSON.stringify(data))
+        return this.send(host,path,requestHeaders,method,typeof data==='string'?data:JSON.stringify(data),signal)
     }
     putRequest(host:string,path:string,headers:HeadersInit,data:unknown){return this.postRequest(host,path,headers,data,'PUT')}
 }

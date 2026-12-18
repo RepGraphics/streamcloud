@@ -272,6 +272,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
         clickControl(web, ".v3-collections button", "Owned");
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-my-games strong')?.textContent === 'Fixture Game'
+                && document.querySelectorAll('.v3-my-games li').length === 1
+                && document.querySelector('.v3-my-games').textContent.includes('Owned')
                 && document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
                 && document.querySelector('.v3-my-games').textContent.includes('Installed on Fixture Standby Xbox')
                 && document.querySelector('.v3-my-games').textContent.includes('Drive not reported')
