@@ -8,6 +8,7 @@ import type { WebToken } from './types/webtoken.js';
 import AchievementsController from './controller/achievements.js';
 import GamepassController from './controller/gamepass.js';
 import PresenceController from './controller/presence.js';
+import { recentPlayers } from './controller/recentplayers.js';
 import { createStreamingClient } from '@greenlight/player/server';
 
 // Android runs these procedures inside the bundled WebView without a listener.
@@ -108,6 +109,7 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
 
         profile_get_current: publicProcedure.input(zodWebToken).query(async ({ input }) => await profile.getCurrentProfile(input)),
         profile_get_friends: publicProcedure.input(zodWebToken).query(async ({ input }) => await profile.getFriendsList(input)),
+        profile_get_recent_players: publicProcedure.input(xboxAccountToken).query(({input, signal}) => recentPlayers(request, input, signal)),
         profile_get_presence: publicProcedure.input(z.object({
             token: xboxAccountToken,
             xuid: xboxUserId.optional(),

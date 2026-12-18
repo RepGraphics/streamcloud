@@ -155,9 +155,19 @@
                 ]}]})
             case 'peoplehub.xboxlive.com/users/me/people/social/decoration/preferredcolor,detail,multiplayersummary,presencedetail':
                 return reply(200, {people:[
-                    {xuid:'1001', gamertag:'Online Fixture', presenceState:'Online', isFavorite:true},
+                    {xuid:'1001', gamertag:'Online Fixture', presenceState:'Online', isFavorite:true,
+                        gamerScore:'30500',detail:{bio:'Fixture racer',followerCount:17,followingCount:13}},
                     {xuid:'1002', gamertag:'Offline Fixture', presenceState:'Offline'},
                 ]})
+            case 'peoplehub.xboxlive.com/users/me/people/recentplayers':
+                if (target.search !== '?maxItems=50' || method !== 'GET') return reply(400,{})
+                return reply(200, {people:[
+                    {xuid:'9001',gamertag:'Recent Racer',gamerScore:'18000'},
+                    {xuid:'1001',gamertag:'Online Fixture'},
+                    {xuid:'9001',gamertag:'Recent Racer'},
+                ]})
+            case 'userpresence.xboxlive.com/users/xuid(9001)':
+                return reply(200, {state:'Offline'})
             case 'userpresence.xboxlive.com/users/me':
             case 'userpresence.xboxlive.com/users/xuid(1001)':
                 return reply(200, {state:'Online',devices:[{titles:[{

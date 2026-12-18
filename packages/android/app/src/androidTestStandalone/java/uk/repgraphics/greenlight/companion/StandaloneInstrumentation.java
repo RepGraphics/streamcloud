@@ -743,9 +743,34 @@ public final class StandaloneInstrumentation extends Instrumentation {
             "the friends fixture did not load");
         await(() -> "true".equals(evaluate(web, "document.querySelectorAll('.v3-friend-grid .v3-friend-tile').length === 2")),
             "Xbox activity controls were not available on Android");
+        clickControl(web, ".v3-social-nav button", "Recent players");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelectorAll('.v3-recent-players li').length === 2
+                && document.querySelector('.v3-recent-players strong')?.textContent === 'Recent Racer'
+                && document.querySelector('.v3-recent-players li:last-child small')?.textContent.includes('Friend')
+            """)), "PeopleHub players did not load in Xbox order");
+        scrollAndTapWebControl(web, ".v3-recent-players button");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-friend-sheet:modal .v3-player-score')?.textContent.includes('18,000')
+                && Boolean(document.querySelector('.v3-friend-sheet [data-state="offline"]'))
+            """)), "the recent player's Xbox profile did not open");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('.v3-friend-sheet[open]') && document.activeElement?.matches('.v3-recent-players button')
+            """)), "Back did not restore recent player focus");
+        clickControl(web, ".v3-social-nav button", "Gamerscore");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelectorAll('.v3-leaderboard li').length === 2
+                && document.querySelector('.v3-leaderboard [data-self="true"]')?.dataset.rank === '2'
+                && document.querySelector('.v3-leaderboard button .v3-player-score')?.textContent.includes('30,500')
+            """)), "the lifetime leaderboard did not rank shared scores");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-online-friends'))")),
+            "Back did not return from Gamerscore to Friends");
         scrollAndTapWebControl(web, ".v3-online-friends .v3-friend-tile");
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-friend-sheet:modal .v3-xbox-presence-title')?.textContent === 'Fixture Game'
+                && document.querySelector('.v3-player-about p')?.textContent === 'Fixture racer'
             """)), "Xbox friend activity did not load on Android");
         sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         await(() -> "true".equals(evaluate(web, """
