@@ -8,9 +8,9 @@ export default function AuthLayout({children, compact = false}: {children: React
         <main className={compact ? 'auth-screen auth-screen-compact' : 'auth-screen'}>
             <div className="auth-layout">
                 <header className="auth-intro">
-                    <Brand/>
-                    <h1>Stream Xbox games</h1>
-                    <p>Play from your console or open your Cloud Gaming library.</p>
+                    <Brand showVersion={false}/>
+                    <h1>Ready to play?</h1>
+                    <p>Connect your Xbox profile for Remote Play and Cloud Gaming.</p>
                 </header>
                 <section className="auth-panel" aria-labelledby="auth-heading">
                     {children}

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {normalizeConsoles,searchConsoles,consoleReady,storageSize} from '../../../desktop-v3/renderer/utils/consoles'
+import {normalizeConsoles,searchConsoles,consoleReady,storageSize,combinedStorage} from '../../../desktop-v3/renderer/utils/consoles'
 const ready={id:'one',name:'Bedroom Xbox',powerState:'ConnectedStandby',remoteManagementEnabled:true,consoleStreamingEnabled:true}
 test('console storage keeps valid drives, prioritises default storage and accepts a full drive',()=>{
     const external={storageDeviceId:'2',storageDeviceName:'Expansion',totalSpaceBytes:1000000000000,freeSpaceBytes:0}
@@ -12,6 +12,8 @@ test('console storage keeps valid drives, prioritises default storage and accept
     ]}]}})
     assert.deepEqual(item.drives?.map(drive=>[drive.name,storageSize(drive.free),storageSize(drive.total)]),
         [['Internal','2 GB','1 TB'],['Expansion','0 B','1 TB']])
+    assert.deepEqual(combinedStorage(item.drives),{name:'All storage · 2 drives',total:2e12,free:2e9})
+    assert.equal(combinedStorage([]),undefined)
 })
 test('V3 console discovery accepts the existing Xbox response shape and only exposes required fields',()=>{
     const result=normalizeConsoles({data:{result:[{...ready,secret:'ignored'},null,{...ready,name:'duplicate'},{id:'two',remoteManagementEnabled:'true',consoleStreamingEnabled:true},{id:''}]}})

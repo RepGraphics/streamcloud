@@ -8,6 +8,7 @@ import type { WebToken } from './types/webtoken.js';
 import AchievementsController from './controller/achievements.js';
 import GamepassController from './controller/gamepass.js';
 import PresenceController from './controller/presence.js';
+import type SmartglassController from './controller/smartglass.js';
 import type { InstalledTitle } from './controller/smartglass.js';
 import { recentPlayers } from './controller/recentplayers.js';
 import { createStreamingClient } from '@greenlight/player/server';
@@ -33,6 +34,7 @@ interface PlatformServices<DeviceCode, UserToken, RefreshedToken, StreamingToken
     smartglass: {
         getConsolesList(token: WebToken, signal?: AbortSignal): Promise<Consoles>;
         getInstalledApps(token: WebToken, id: string, signal?: AbortSignal): Promise<InstalledTitle[]>;
+        manageGame: SmartglassController['manageGame'];
         wakeConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-on' | 'unavailable'>;
         powerOffConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-off' | 'unavailable'>;
     };
@@ -131,6 +133,14 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             token: xboxAccountToken,
             id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
         })).query(({input, signal}) => smartglass.getInstalledApps(input.token, input.id, signal)),
+        smartglass_manage_game: publicProcedure.input(z.object({
+            token: xboxAccountToken,
+            id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
+            game: z.union([
+                z.object({action:z.literal('install'), productId:z.string().regex(/^[A-Z0-9]{12}$/)}).strict(),
+                z.object({action:z.enum(['launch','uninstall']), gameKey:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
+            ]),
+        }).strict()).mutation(({input,signal}) => smartglass.manageGame(input.token,input.id,input.game,signal)),
         smartglass_wake_console: publicProcedure.input(z.object({
             token: xboxAccountToken,
             id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),

@@ -25,6 +25,8 @@ function toggleCheck(label: string, enabled: boolean | null): RemotePlayCheckRow
 export function consolePowerCheck(state: string | undefined): RemotePlayCheckRow {
     switch (state?.trim().toLowerCase()) {
         case 'on': return {label: 'Console power', value: 'On', status: 'available'}
+        case 'standby':
+        case 'sleep':
         case 'connectedstandby': return {label: 'Console power', value: 'Standby', status: 'available'}
         case 'off': return {label: 'Console power', value: 'Off', status: 'attention', detail: 'Turn on the Xbox before trying Remote Play.'}
         default: return {label: 'Console power', value: 'Unknown', status: 'unknown'}

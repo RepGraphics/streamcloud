@@ -3,6 +3,7 @@
     const session = '/v5/sessions/home/fixture-session'
     const attempts = []
     const manualPower = []
+    const gameCommands = []
     let awake = false
     let secondAwake = true
     let active
@@ -247,13 +248,20 @@
             case 'xccs.xboxlive.com/lists/installedApps':
                 check(method === 'GET' && target.search === '?deviceId=fixture-awake', 'installed titles for selected Xbox')
                 return reply(200, {result: [
-                    {name: 'Fixture Game', titleId: 500, storageDeviceId: 'expansion', contentType: 'Game', sizeInBytes: 80e9},
+                    {name: 'Fixture Game', titleId: 500, storageDeviceId: 'expansion', contentType: 'Game', sizeInBytes: 80e9,
+                        instanceId: '{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012', oneStoreProductId: 'ABCD12345678'},
                     {name: 'Other Game', titleId: 501, storageDeviceId: 'internal', contentType: 'Game', sizeInBytes: 12e9},
                     {name: 'Movies', storageDeviceId: 'internal', contentType: 'App', sizeInBytes: 90e6},
                     {name: 'Extra pack', storageDeviceId: 'internal', contentType: 'Dlc', sizeInBytes: 45e6},
                 ]})
             case 'xccs.xboxlive.com/commands': {
                 const command = json()
+                if (command.type === 'Shell') {
+                    check(method === 'POST' && command.linkedXboxId === 'fixture-awake' && command.command === 'UninstallPackage'
+                        && command.parameters.length === 1 && command.parameters[0].instanceId === '{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012', 'uninstall selected game only')
+                    gameCommands.push(command.command)
+                    return reply(202)
+                }
                 if (command.linkedXboxId === 'fixture-awake') {
                     check(method === 'POST' && !active && attempts.length === 3
                         && command.command === (secondAwake ? 'TurnOff' : 'WakeUp'), 'manual power must match the console state')
@@ -375,6 +383,7 @@
     window.remotePlayFixture = {
         attempts,
         manualPower,
+        gameCommands,
         setOnline,
         interruptClientPeer(interrupted) {
             if (!clientPeer) throw Error('The test player has no peer connection')

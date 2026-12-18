@@ -20,12 +20,20 @@ Fullscreen stays open during a brief network interruption while V3 waits for the
 
 ### Installed games and storage
 
-In **My Consoles**, choose **My games & apps** on an Xbox with remote management enabled. Browsing uses your signed-in Xbox account and sends no power or launch commands. The console card shows free space on the default drive when Xbox reports it.
+In **My Consoles**, open the storage bar or **My games & apps** on an Xbox with remote management enabled. The card combines free and total space across all reported drives, including external storage. Browsing sends no power or launch commands.
 
 * Select a drive to see only its titles. Select it again to see all drives.
 * Search by name, switch between Games, Apps and Add-ons, or sort by size or last activity. Artwork, sizes and activity dates depend on what Xbox returns.
 * Expand a game to open its achievements when a title ID is available or search Cloud Gaming when signed in to that service. A local installation doesn't guarantee cloud access. **Remote Play** opens setup for the selected Xbox.
 * Use **Refresh titles** inside the library after installing a game. To update drive capacity, close the library and refresh **My Consoles**.
+
+#### Console commands (preview)
+
+* **Install** — Open a game’s details from Home. Select **Install on Xbox**, choose the destination console and confirm. This option requires a Store product ID. Xbox chooses the drive and checks availability. Installing a game doesn't purchase it.
+* **Launch** — Expand an installed game on a powered-on console. Confirm before switching away from the current app. Remote Play is a separate action.
+* **Uninstall** — Expand the game, check the console and drive, then confirm **Uninstall**. This removes the installed copy. If the copy cannot be identified safely, the action is unavailable. Refresh the library if the game has moved.
+
+A sent request doesn't guarantee completion. Check the queue or library on Xbox before repeating a command. If a power change cannot be confirmed, use **Check power** to read the latest state. Sleeping consoles offer **Wake Xbox** where supported.
 
 ### Xbox profile and game history
 

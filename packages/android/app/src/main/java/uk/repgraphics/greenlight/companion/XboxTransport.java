@@ -125,7 +125,7 @@ final class XboxTransport implements AutoCloseable {
     private static Response request(String url, String method, JSONObject headers, String body)
         throws IOException, JSONException {
         if (body != null && !"POST".equals(method)) return Response.failed("blocked");
-        if ("https://xccs.xboxlive.com/commands".equals(url) && !allowsPowerCommand(body)) return Response.failed("blocked");
+        if ("https://xccs.xboxlive.com/commands".equals(url) && !allowsConsoleCommand(body)) return Response.failed("blocked");
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -173,17 +173,31 @@ final class XboxTransport implements AutoCloseable {
         }
     }
 
-    static boolean allowsPowerCommand(String body) throws JSONException {
-        if (body == null || body.length() > 512) return false;
+    static boolean allowsConsoleCommand(String body) throws JSONException {
+        if (body == null || body.length() > 768) return false;
         JSONObject command = new JSONObject(body);
         var parameters = command.optJSONArray("parameters");
         String action = command.optString("command");
         return command.length() == 7 && "Xbox".equals(command.optString("destination"))
-            && "Power".equals(command.optString("type")) && ("WakeUp".equals(action) || "TurnOff".equals(action))
             && "com.microsoft.smartglass".equals(command.optString("sourceId"))
             && command.opt("linkedXboxId") instanceof String id && id.matches("[A-Za-z0-9._:-]{1,128}")
             && command.optString("sessionId").matches("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
-            && parameters != null && parameters.length() == 0;
+            && parameters != null && allowedParameters(command.optString("type"), action, parameters);
+    }
+
+    private static boolean allowedParameters(String type, String action, org.json.JSONArray parameters) {
+        if ("Power".equals(type)) {
+            return parameters.length() == 0 && ("WakeUp".equals(action) || "TurnOff".equals(action));
+        }
+        if (!"Shell".equals(type) || parameters.length() != 1) return false;
+        JSONObject entry = parameters.optJSONObject(0);
+        if (entry == null || entry.length() != 1) return false;
+        return switch (action) {
+            case "InstallPackages" -> entry.opt("bigCatIdList") instanceof String id && id.matches("[A-Z0-9]{12}");
+            case "ActivateApplicationWithOneStoreProductId" -> entry.opt("oneStoreProductId") instanceof String id && id.matches("[A-Z0-9]{12}");
+            case "UninstallPackage" -> entry.opt("instanceId") instanceof String id && id.matches("[A-Za-z0-9._:{}#-]{1,200}");
+            default -> false;
+        };
     }
 
     private static void respond(JavaScriptReplyProxy reply, long id, Response response) {
