@@ -24,7 +24,7 @@ function useProductDetails(ids:string[],refresh:number) {
     const client = useTRPCClient()
     const cache = useQueryClient()
     const {getxCloudToken,getxHomeToken} = useAuth()
-    const {market,language,token} = getxCloudToken().token ? getxCloudToken() : getxHomeToken()
+    const {market,language} = getxCloudToken().market ? getxCloudToken() : getxHomeToken()
     const [details,setDetails] = useState(new Map<string,CloudTitle>())
     const [loading,setLoading] = useState(false)
     const [failed,setFailed] = useState(false)
@@ -43,7 +43,7 @@ function useProductDetails(ids:string[],refresh:number) {
                             queryKey:['console-store-art',market,language,productIds],
                             staleTime:30*60_000,retry:false,
                             queryFn:async ({signal})=>{
-                                const result = await client.gamepass_batch_productids.query({token:{market,language,token},productIds},{signal})
+                                const result = await client.gamepass_console_products.query({market,language,productIds},{signal})
                                 const placeholders = productIds.map(productId=>({id:productId,productId,name:'',publisher:'',entitled:false}))
                                 return hydrateCloudTitles(placeholders,result)
                             },
@@ -55,10 +55,9 @@ function useProductDetails(ids:string[],refresh:number) {
             }
             if(current) setLoading(false)
         }
-        if (token) void load()
-        else {setLoading(false);setFailed(ids.length>0)}
+        void load()
         return ()=>{current=false}
-    },[client,cache,market,language,token,ids,refresh])
+    },[client,cache,market,language,ids,refresh])
     return {details,loading,failed}
 }
 
@@ -70,7 +69,7 @@ export default function MyGamesPage() {
 function MyGames() {
     const {credentials,profile} = useXboxProfile()
     const history = useXboxTitleHistory(profile.data?.xuid)
-    const {getxCloudToken,getxHomeToken} = useAuth()
+    const {getxCloudToken,getxHomeToken,authState} = useAuth()
     const cloud = getxCloudToken()
     const market = cloud.market || getxHomeToken().market
     const {preferences} = useStreamPreferences()
@@ -99,8 +98,21 @@ function MyGames() {
     })
     const owned = useQuery({
         queryKey:['my-games-owned',credentials.uhs,market],
-        enabled:!!cloud.token,
-        queryFn:async ({signal})=>ownedProducts(await client.gamepass_get_titles.query(cloud,{signal})),
+        enabled:!!credentials.uhs,
+        queryFn:async ({signal})=>{
+            try {
+                const ids=window.greenlightDesktop
+                    ? await window.greenlightDesktop.accounts.ownedGames(credentials.uhs)
+                    : await client.gamepass_owned_games.mutate({accessToken:authState?.userToken?.access_token ?? ''},{signal})
+                return {products:new Map(ids.map(id=>[id,''])),limited:false}
+            } catch (error) {
+                signal.throwIfAborted()
+                if (!cloud.token) throw error
+                const products=ownedProducts(await client.gamepass_get_titles.query(cloud,{signal}))
+                if (!products.size) throw error
+                return {products,limited:true}
+            }
+        },
         retry:false,staleTime:5*60_000,
     })
     const pass = useQuery({
@@ -109,12 +121,15 @@ function MyGames() {
         retry:false,staleTime:30*60_000,
     })
     const passIds = useMemo(()=>new Set(pass.data ?? []),[pass.data])
-    const ids = useMemo(()=>[...new Set([...(owned.data ?? emptyOwned).keys(),...passIds,
+    const ownedIds=owned.data?.products ?? emptyOwned
+    const ids = useMemo(()=>[...new Set([...ownedIds.keys(),
         ...(inventory.data ?? []).flatMap(item=>item.kind==='game' && item.productId ? [item.productId] : []),
-    ])],[owned.data,passIds,inventory.data])
+        ...passIds,
+    ])],[ownedIds,passIds,inventory.data])
     const {details,failed,loading} = useProductDetails(ids,refresh)
-    const games = useMemo(()=>libraryGames(inventory.data ?? [],owned.data ?? emptyOwned,passIds,details),
-        [inventory.data,owned.data,passIds,details])
+    const games = useMemo(()=>libraryGames(inventory.data ?? [],ownedIds,passIds,details),
+        [inventory.data,ownedIds,passIds,details])
+    const namedOwned=new Set(games.filter(game=>game.owned).map(game=>game.productId)).size
     const matches = filterGames(games,filter,search,order)
     const artwork = new Map(history.data?.map(item=>[item.titleId,item.urls]))
     const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching
@@ -122,7 +137,7 @@ function MyGames() {
     const reload = () => {
         void devices.refetch()
         if (device) void inventory.refetch()
-        if (cloud.token) void owned.refetch()
+        void owned.refetch()
         void pass.refetch()
         setRefresh(n=>n+1)
     }
@@ -163,10 +178,17 @@ function MyGames() {
         </div>
         {devices.isError || inventory.isError ? <p className="v3-notice" role="alert">Couldn’t check your Xbox library. Refresh to manage games.</p>
             : !devices.isPending && !device && <p className="v3-notice">Select a linked Xbox with remote management enabled to manage installations.</p>}
-        {filter==='owned' && <p className="v3-muted">Owned shows purchases identified by Xbox Cloud Gaming. Other purchases may be missing.</p>}
-        {(!cloud.token || owned.isError) && <p className="v3-notice">Xbox ownership information is unavailable. Reopen your account to try again.</p>}
+        {owned.isError && <p className="v3-notice" role="alert">Couldn’t verify your game licences. Refresh or sign in again to retry.</p>}
+        {filter==='owned' && owned.data?.limited && <p className="v3-notice">Couldn’t load your full library. Showing ownership confirmed by Cloud Gaming only.</p>}
+        {filter==='owned' && !busy && !loading && namedOwned<ownedIds.size &&
+            <p className="v3-muted">The Store returned titles for {namedOwned} of {ownedIds.size} owned games.</p>}
         {(pass.isError || failed) && <p className="v3-notice">Part of the catalogue couldn’t load. Refresh to try again.</p>}
-        <p className="v3-browse-count" role="status">{busy || loading ? 'Loading games…' : matches.length ? matches.length+' results' : 'No matching games.'}</p>
+        <p className="v3-browse-count" role="status">{filter==='owned' && owned.isFetching ? 'Checking game licences…'
+            : filter==='owned' && owned.isError && !owned.data ? 'Owned games unavailable.'
+            : busy || loading ? (matches.length ? matches.length+' results · Loading more…' : 'Loading games…')
+            : matches.length ? matches.length+' results'
+            : filter==='owned' && !search.trim() ? (ownedIds.size ? 'Game names unavailable.' : 'No active digital game licences found.')
+            : 'No matching games.'}</p>
         <ul className="v3-my-games">
             {matches.slice(0,limit).map(game=>{
                 const copy = game.installed
@@ -178,7 +200,8 @@ function MyGames() {
                         <strong>{game.name}</strong>
                         <small>{[game.owned && 'Owned',game.pass && 'Game Pass',copy && 'Installed'+location].filter(Boolean).join(' · ')}</small>
                         {copy && <small>{[drive,copy.bytes!==undefined && storageSize(copy.bytes)].filter(Boolean).join(' · ')}</small>}
-                        {canManage && device && (copy ? copy.gameKey ?
+                        {game.pcOnly && <small>PC only</small>}
+                        {!game.pcOnly && canManage && device && (copy ? copy.gameKey ?
                             <ConsoleGameAction action="uninstall" gameKey={copy.gameKey} name={game.name} device={device} drive={drive}/>
                             : <small>Xbox didn’t identify a unique copy. Manage on console.</small>
                             : game.productId && <ConsoleGameAction action="install" name={game.name} productId={game.productId} device={device}/>)}

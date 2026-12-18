@@ -51,6 +51,7 @@ export interface DesktopBridge {
         wake: (id: string) => Promise<ConsoleWakeResult>
     }
     accounts: {
+        ownedGames: (uhs: string) => Promise<string[]>
         list: () => Promise<{available: boolean; accounts: XboxAccount[]; recentAccountId: string | null}>
         start: () => Promise<DeviceCodePrompt>
         finish: () => Promise<DesktopSession>

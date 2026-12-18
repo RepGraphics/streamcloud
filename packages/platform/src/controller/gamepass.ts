@@ -92,14 +92,18 @@ export default class gamepassController {
             });
         }
 
-        const locale = catalogLocale(token.market, token.language)
+        return this.consoleProducts(token.market,token.language,productIds)
+    }
+
+    async consoleProducts(market:string,language:string,productIds:string[],signal?:AbortSignal) {
+        const locale = catalogLocale(market,language)
         const result = await this._httpClient.postRequest('catalog.gamepass.com', '/v3/products?'+new URLSearchParams({hydration:'RemoteHighSapphire0', ...locale}).toString(), {
             'ms-cv': '0.0',
             'calling-app-name': 'Greenlight',
             'calling-app-version': '3.0.0',
         },{
             Products: productIds,
-        })
+        },'POST',signal)
 
         return result
     }

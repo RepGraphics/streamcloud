@@ -7,6 +7,7 @@ import type { IUserToken } from 'xal-node/dist/lib/tokens/usertoken.js';
 import type { WebToken } from './types/webtoken.js';
 import AchievementsController from './controller/achievements.js';
 import GamepassController from './controller/gamepass.js';
+import DeviceAuth from './controller/deviceauth.js';
 import PresenceController from './controller/presence.js';
 import type SmartglassController from './controller/smartglass.js';
 import type { InstalledTitle } from './controller/smartglass.js';
@@ -156,6 +157,19 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             return smartglass.powerOffConsole(input.token,input.id,signal)
         }),
 
+        // Use a POST so the sign-in credential is never in a query string.
+        gamepass_owned_games: publicProcedure.input(z.object({accessToken:z.string().min(1).max(32768)}))
+            .mutation(async ({input,signal})=>{
+                try { return await new DeviceAuth(request).ownedGames(input.accessToken,signal) }
+                catch {
+                    signal?.throwIfAborted()
+                    throw new TRPCError({code:'INTERNAL_SERVER_ERROR',message:'Xbox game licences unavailable.'})
+                }
+            }),
+        gamepass_console_products: publicProcedure.input(z.object({
+            market:z.string().max(16), language:z.string().max(64),
+            productIds:z.array(z.string().regex(/^[A-Z0-9]{12}$/)).min(1).max(24),
+        })).query(({input,signal})=>gamepass.consoleProducts(input.market,input.language,input.productIds,signal)),
         gamepass_console_catalog: publicProcedure.input(z.object({
             market:z.string().max(16), language:z.string().max(64),
         })).query(({input,signal})=>gamepass.consoleGamePass(input.market,input.language,signal)),

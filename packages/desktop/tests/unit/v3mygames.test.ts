@@ -2,6 +2,17 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {filterGames,libraryGames,ownedProducts} from '../../../desktop-v3/renderer/utils/mygames'
 import {driveKey,driveLabel,namedConsoles,normalizeConsoles} from '../../../desktop-v3/renderer/utils/consoles'
+import {hydrateCloudTitles} from '../../../desktop-v3/renderer/utils/cloudlibrary'
+
+test('owned games include non-streaming titles without offering PC-only products for Xbox installation',()=>{
+    const owned=new Map([['AAAA11112222',''],['BBBB11112222','']])
+    const details=hydrateCloudTitles([...owned.keys()].map(productId=>({id:productId,productId,name:'',publisher:'',entitled:false})),
+        {data:{Products:{AAAA11112222:{ProductTitle:'Racing',AvailablePlatforms:['PC','XboxOne']},
+            BBBB11112222:{ProductTitle:'Flight',AvailablePlatforms:['PC','Handheld']}}}})
+    const games=libraryGames([],owned,new Set(),new Map(details.map(game=>[game.productId,game])))
+    assert.deepEqual(filterGames(games,'owned','','name').map(game=>game.name),['Flight','Racing'])
+    assert.deepEqual(filterGames(games,'available','','name').map(game=>game.name),['Racing'])
+})
 
 test('console labels honor local names and distinguish duplicate Xbox names regardless of list order',()=>{
     const devices=normalizeConsoles({data:{result:[{id:'b',name:'Xbox'},{id:'a',name:'Xbox'}]}})

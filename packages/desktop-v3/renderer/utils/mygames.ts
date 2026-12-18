@@ -11,6 +11,7 @@ export type LibraryGame = {
     owned:boolean
     pass:boolean
     art?:string
+    pcOnly?:boolean
 }
 
 export function ownedProducts(response:unknown) {
@@ -49,7 +50,8 @@ export function libraryGames(installed:InstalledTitle[], owned:Map<string,string
         const details = metadata.get(product)
         const name = details?.name || owned.get(product)
         if (!name || name===product) continue
-        games.push({key:product,name,productId:product,owned:owned.has(product),pass:pass.has(product),art:details?.tile ?? details?.cover})
+        const pcOnly=details?.platforms?.includes('PC') && !details.platforms.some(platform=>platform.startsWith('Xbox'))
+        games.push({key:product,name,productId:product,owned:owned.has(product),pass:pass.has(product),art:details?.tile ?? details?.cover,pcOnly})
     }
     return games
 }
@@ -58,7 +60,7 @@ export const gameFilters = {all:'All games',installed:'Installed',owned:'Owned',
 export type GameFilter = keyof typeof gameFilters
 export function filterGames(games:LibraryGame[],filter:GameFilter,query:string,order:string) {
     const search = query.trim().toLocaleLowerCase()
-    return games.filter(game=>(filter==='all' || (filter==='available' ? !game.installed : game[filter]))
+    return games.filter(game=>(filter==='all' || (filter==='available' ? !game.installed && !game.pcOnly : game[filter]))
         && game.name.toLocaleLowerCase().includes(search)).sort((a,b)=>{
         const name = a.name.localeCompare(b.name)
         if (order==='size') return (b.installed?.bytes ?? -1)-(a.installed?.bytes ?? -1) || name

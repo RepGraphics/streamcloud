@@ -26,7 +26,10 @@ export function setupDesktopServices(trusted: TrustedFrame, owner: BrowserWindow
         start: () => xboxAuth.startMsalAuth(),
         verify: code => xboxAuth.verifyDeviceCode(code),
         refresh: token => xboxAuth.refreshSavedAccount(token),
-        session: token => xboxAuth.getDesktopSession(token),
+        session: async token => {
+            const accessToken=token.access_token
+            return {...await xboxAuth.getDesktopSession(token),ownedGames:()=>xbox.gamepass_owned_games({accessToken})}
+        },
         profile: async credentials => {
             const response = await xbox.profile_get_current(credentials)
             const person = response.data?.profileUsers?.[0]
@@ -122,6 +125,7 @@ export function setupDesktopServices(trusted: TrustedFrame, owner: BrowserWindow
         return smartglass.wakeConsole(credentials, id, undefined, isCurrent)
     })
     handle('desktop:accounts:list', () => manager.list())
+    handle('desktop:accounts:owned-games', uhs => manager.ownedGames(uhs))
     handle('desktop:accounts:start', () => manager.start())
     handle('desktop:accounts:finish', () => manager.finish())
     handle('desktop:accounts:open', value => manager.open(id(value)))

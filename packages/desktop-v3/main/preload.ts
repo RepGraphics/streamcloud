@@ -32,6 +32,7 @@ const desktop: DesktopBridge = {
     wake: id => ipcRenderer.invoke('desktop:consoles:wake', id),
   },
   accounts: {
+    ownedGames: uhs => ipcRenderer.invoke('desktop:accounts:owned-games', uhs),
     list: () => ipcRenderer.invoke('desktop:accounts:list'),
     start: () => ipcRenderer.invoke('desktop:accounts:start'),
     finish: () => ipcRenderer.invoke('desktop:accounts:finish'),

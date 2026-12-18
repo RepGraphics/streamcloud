@@ -20,7 +20,9 @@ Fullscreen stays open during a brief network interruption while V3 waits for the
 
 ### Installed games and storage
 
-Open **My Games** in the sidebar, Guide or **My Consoles**. Select the Xbox at the top of the page. Use **Installed** to find copies on that console, **Game Pass** for the regional console catalogue, or **Not installed** for games in this library you can request for that Xbox. **Owned** shows titles Xbox identifies as owned in the streaming catalogue. Purchases outside that catalogue can be missing. A subscription, free access or an installation alone does not count as ownership.
+Open **My Games** in the sidebar, Guide or **My Consoles**. Select the Xbox at the top of the page. Use **Installed** to find copies on that console, **Game Pass** for the regional console catalogue, or **Not installed** for games in this library you can request for that Xbox.
+
+**Owned** looks up active digital game licences for the signed-in Microsoft account, including games outside Cloud Gaming. Subscriptions, trials, shared licences and discs alone do not count. PC-only titles appear without an Xbox install button. The Store may no longer list some games. If the licence check fails, StreamCloud labels any limited Cloud Gaming results. Select **Refresh** or sign back in to retry.
 
 With multiple linked consoles, **Installed on** shows the selected Xbox’s name, including any custom name you set. Switch the Xbox at the top to check another console. Select **Install on Xbox** or **Uninstall** on a game card and confirm the game and console. The list refreshes when you dismiss the result. If the request is pending, check the console queue and refresh later.
 

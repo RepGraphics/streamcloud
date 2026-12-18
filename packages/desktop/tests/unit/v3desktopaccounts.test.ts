@@ -33,6 +33,22 @@ function fixture() {
         disableStorage: () => {available=false}, read: () => structuredClone(entries)}
 }
 
+test('desktop licence requests are private to the active session and discard late replies after sign-out',async()=>{
+    const mock=fixture()
+    const session=mock.services.session
+    mock.services.session=async id=>({...await session(id),ownedGames:async()=>['AAAA11112222']})
+    const accounts=new DesktopAccounts(mock.services)
+    await accounts.start()
+    const result=await accounts.finish()
+    assert.equal('ownedGames' in result,false)
+    await assert.rejects(accounts.ownedGames('202'))
+    assert.deepEqual(await accounts.ownedGames('101'),['AAAA11112222'])
+    const pending=accounts.ownedGames('101')
+    accounts.cancel()
+    await assert.rejects(pending)
+    await assert.rejects(accounts.ownedGames('101'))
+})
+
 test('console authorization becomes stale when the same saved Xbox account is reopened', async () => {
     const mock = fixture()
     const accounts = new DesktopAccounts(mock.services)
