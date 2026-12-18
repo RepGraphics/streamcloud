@@ -87,6 +87,9 @@ final class XboxRequestPolicy {
             case "userpresence.xboxlive.com":
                 return get && "level=all".equals(query) && PRESENCE.matcher(path).matches();
             case "xccs.xboxlive.com":
+                if (path.equals("/lists/installedApps")) {
+                    return get && query != null && query.matches("deviceId=(?:[A-Za-z0-9._-]|%3A){1,128}");
+                }
                 return get && path.equals("/lists/devices") || post && "https://xccs.xboxlive.com/commands".equals(url);
             case "achievements.xboxlive.com":
                 return get && ACHIEVEMENTS.matcher(path).matches();

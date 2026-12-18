@@ -4,6 +4,30 @@ export interface ConsoleSummary {
     powerState:string
     remoteManagementEnabled:boolean|null
     consoleStreamingEnabled:boolean|null
+    drives?: ConsoleDrive[]
+}
+export type ConsoleDrive = {id: string; name: string; total: number; free: number; primary: boolean}
+
+function consoleDrives(value: unknown) {
+    const drives: ConsoleDrive[] = []
+    if (!Array.isArray(value)) return drives
+    for (const item of value.slice(0, 32)) {
+        const id = item?.storageDeviceId
+        if (typeof id !== 'string' || !id.trim() || id.length > 256 || drives.some(drive => drive.id === id)) continue
+        const total = item.totalSpaceBytes
+        const free = item.freeSpaceBytes
+        if (!Number.isSafeInteger(total) || !Number.isSafeInteger(free) || total <= 0 || free < 0 || free > total) continue
+        const label = typeof item.storageDeviceName === 'string' ? item.storageDeviceName.trim().slice(0, 100) : ''
+        drives.push({id, name: label || 'Storage ' + (drives.length + 1), total, free, primary: item.isDefault === true})
+    }
+    return drives.sort((a,b) => Number(b.primary) - Number(a.primary))
+}
+
+export function storageSize(bytes: number) {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+    let index = 0
+    while (bytes >= 1000 && index < units.length - 1) { bytes /= 1000; index++ }
+    return bytes.toLocaleString(undefined, {maximumFractionDigits: 1}) + ' ' + units[index]
 }
 export function normalizeConsoles(response:unknown):ConsoleSummary[]{
     const envelope=response as {data?:{result?:unknown}}|null
@@ -13,8 +37,10 @@ export function normalizeConsoles(response:unknown):ConsoleSummary[]{
     for(const item of envelope.data.result){
         if(!item||typeof item!=='object'||typeof item.id!=='string'||!item.id.trim()||item.id.length>128||ids.has(item.id))continue
         ids.add(item.id)
+        const drives = consoleDrives(item.storageDevices)
         consoles.push({
             id:item.id,
+            ...(drives.length ? {drives} : {}),
             name:typeof item.name==='string'&&item.name.trim()?item.name.slice(0,128):'Xbox console',
             powerState:typeof item.powerState==='string'&&item.powerState.trim()?item.powerState.slice(0,64):'Unknown',
             remoteManagementEnabled:typeof item.remoteManagementEnabled==='boolean'?item.remoteManagementEnabled:null,

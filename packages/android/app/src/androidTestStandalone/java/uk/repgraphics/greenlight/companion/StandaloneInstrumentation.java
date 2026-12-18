@@ -256,6 +256,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, """
                 document.querySelector('h1')?.textContent === 'My Consoles' && !location.search
                 """)), "Android Back reopened the last Xbox setup instead of returning to My Consoles");
+            verifyConsoleLibrary(web);
             verifyConsolePower(web);
             verifyGuide(web);
             require("\"\"".equals(evaluate(web, "window.remotePlayFixture.failure")), "unexpected Remote Play request");
@@ -263,6 +264,29 @@ public final class StandaloneInstrumentation extends Instrumentation {
             throw new AssertionError(error.getMessage() + " (fixture: "
                 + evaluate(web, "JSON.stringify(window.remotePlayFixture)") + ")", error);
         }
+    }
+
+    private void verifyConsoleLibrary(WebView web) {
+        scrollAndTapWebControl(web, "button[aria-label=\"My games and apps on Fixture Awake Xbox\"]");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelectorAll('.v3-console-library:modal .v3-installed-list li').length === 4
+                && document.querySelectorAll('.v3-library-drives button').length === 2
+                && document.querySelector('.v3-library-drives small')?.textContent === '125 GB free of 500 GB'
+            """)), "Xbox library did not show installed titles and storage");
+        scrollAndTapWebControl(web, ".v3-library-drives button:last-child");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelectorAll('.v3-installed-list li').length === 1
+                && document.querySelector('.v3-installed-list strong')?.textContent === 'Fixture Game'
+            """)), "storage filter included titles from another drive");
+        scrollAndTapWebControl(web, ".v3-installed-list summary");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-installed-list details[open] a')?.href.includes('/achievements/?title=500')
+            """)), "installed game did not link to title achievements");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('.v3-console-library') && document.activeElement?.matches('.v3-console-library-open')
+                && window.remotePlayFixture.manualPower.length === 0
+            """)), "Android Back did not return to the selected Xbox without a power command");
     }
 
     private void verifyConsolePower(WebView web) {

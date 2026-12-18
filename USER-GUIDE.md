@@ -18,6 +18,15 @@ Choose **Picture framing → Fill landscape** in **Settings → Video & audio** 
 
 Fullscreen stays open during a brief network interruption while V3 waits for the current stream to recover. The fullscreen exit control remains available.
 
+### Installed games and storage
+
+In **My Consoles**, choose **My games & apps** on an Xbox with remote management enabled. Browsing uses your signed-in Xbox account and sends no power or launch commands. The console card shows free space on the default drive when Xbox reports it.
+
+* Select a drive to see only its titles. Select it again to see all drives.
+* Search by name, switch between Games, Apps and Add-ons, or sort by size or last activity. Artwork, sizes and activity dates depend on what Xbox returns.
+* Expand a game to open its achievements when a title ID is available or search Cloud Gaming when signed in to that service. A local installation doesn't guarantee cloud access. **Remote Play** opens setup for the selected Xbox.
+* Use **Refresh titles** inside the library after installing a game. To update drive capacity, close the library and refresh **My Consoles**.
+
 ### Xbox profile and game history
 
 Open **Profile** from your gamerpic on desktop or the Android navigation bar. **Recently played** shows up to 12 games with visible play dates from Xbox, including games where you haven’t earned an achievement. Use the arrows, swipe, or move between tiles with your controller. **Achievement activity** below it has separate filters for unlocks and Gamerscore progress. If Xbox returns no visible play dates, only the achievement section appears.

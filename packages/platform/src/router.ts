@@ -8,6 +8,7 @@ import type { WebToken } from './types/webtoken.js';
 import AchievementsController from './controller/achievements.js';
 import GamepassController from './controller/gamepass.js';
 import PresenceController from './controller/presence.js';
+import type { InstalledTitle } from './controller/smartglass.js';
 import { recentPlayers } from './controller/recentplayers.js';
 import { createStreamingClient } from '@greenlight/player/server';
 
@@ -31,6 +32,7 @@ interface PlatformServices<DeviceCode, UserToken, RefreshedToken, StreamingToken
     };
     smartglass: {
         getConsolesList(token: WebToken, signal?: AbortSignal): Promise<Consoles>;
+        getInstalledApps(token: WebToken, id: string, signal?: AbortSignal): Promise<InstalledTitle[]>;
         wakeConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-on' | 'unavailable'>;
         powerOffConsole?(token: WebToken, id: string, signal?: AbortSignal): Promise<'sent' | 'already-off' | 'unavailable'>;
     };
@@ -125,6 +127,10 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             .query(({input, signal}) => achievements.details(input, signal)),
 
         smartglass_consoles_list: publicProcedure.input(zodWebToken).query(({input, signal}) => smartglass.getConsolesList(input, signal)),
+        smartglass_installed_apps: publicProcedure.input(z.object({
+            token: xboxAccountToken,
+            id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
+        })).query(({input, signal}) => smartglass.getInstalledApps(input.token, input.id, signal)),
         smartglass_wake_console: publicProcedure.input(z.object({
             token: xboxAccountToken,
             id: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
