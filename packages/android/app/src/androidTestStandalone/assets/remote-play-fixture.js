@@ -230,9 +230,16 @@
             case 'weu.core.gssv-play-prod.xboxlive.com/v2/titles':
                 check(headers.authorization === 'Bearer fixture-cloud', 'cloud catalog authorization')
                 return reply(200, {results: [
-                    {titleId: 'fixture-game', details: {title: 'Fixture Game', hasEntitlement: true}},
+                    {titleId: 'fixture-game', details: {title: 'Fixture Game', hasEntitlement: true, productId:'ABCD12345678', userPrograms:['BYOG']}},
                     {titleId: 'other-game', details: {title: 'Other Game', hasEntitlement: true}},
                 ]})
+            case 'catalog.gamepass.com/sigls/v2':
+                return reply(200,[{siglId:target.searchParams.get('id')},{id:'GAME12345678'}])
+            case 'catalog.gamepass.com/v3/products':
+                return reply(200,{Products:{
+                    ABCD12345678:{ProductTitle:'Fixture Game'},
+                    GAME12345678:{ProductTitle:'Game Pass Fixture'},
+                }})
             case 'xccs.xboxlive.com/lists/devices':
                 if (attempts[0]?.at(-1) === 'wake') attempts[0].push('power-on')
                 return reply(200, {result: [
@@ -246,6 +253,10 @@
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
                 ]})
             case 'xccs.xboxlive.com/lists/installedApps':
+                if (target.search === '?deviceId=fixture-standby') return reply(200,{result:[
+                    {name:'Fixture Game',contentType:'Game',oneStoreProductId:'ABCD12345678',instanceId:'standby!game'},
+                    ...(gameCommands.includes('InstallPackages') ? [{name:'Game Pass Fixture',contentType:'Game',oneStoreProductId:'GAME12345678',instanceId:'installed'}] : []),
+                ]})
                 check(method === 'GET' && target.search === '?deviceId=fixture-awake', 'installed titles for selected Xbox')
                 return reply(200, {result: [
                     {name: 'Fixture Game', titleId: 500, storageDeviceId: 'expansion', contentType: 'Game', sizeInBytes: 80e9,
@@ -256,6 +267,11 @@
                 ]})
             case 'xccs.xboxlive.com/commands': {
                 const command = json()
+                if (command.type === 'Shell' && command.command === 'InstallPackages') {
+                    check(command.linkedXboxId === 'fixture-standby' && command.parameters[0].bigCatIdList === 'GAME12345678','install on selected console')
+                    gameCommands.push(command.command)
+                    return reply(202)
+                }
                 if (command.type === 'Shell') {
                     check(method === 'POST' && command.linkedXboxId === 'fixture-awake' && command.command === 'UninstallPackage'
                         && command.parameters.length === 1 && command.parameters[0].instanceId === '{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012', 'uninstall selected game only')

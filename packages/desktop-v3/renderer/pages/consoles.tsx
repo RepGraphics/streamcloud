@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 import {useRouter} from 'next/router'
 import {ArrowRight, Gamepad2, History, LayoutGrid, Palette, Pin, Power, RefreshCw, Search, Stethoscope, X} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
@@ -207,7 +208,10 @@ export default function ConsolesPage(){
         <Head><title>StreamCloud — My Consoles</title></Head>
         <header className="v3-page-header v3-consoles-header">
             <div><h1>My Consoles</h1><p>Stream games from your own Xbox with Remote Play.</p></div>
+            <div className="v3-actions">
+            <Link href="/my-games/" className="v3-button v3-button-secondary"><LayoutGrid size={16} aria-hidden="true"/> My Games</Link>
             <button type="button" className="v3-button v3-button-secondary" disabled={loading||Boolean(powering)||!token||!uhs} onClick={()=>void load()}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
+            </div>
         </header>
         {lastShortcutMissing&&<p className="v3-notice" role="status">The last played Xbox isn’t available for Remote Play. Choose another console below.</p>}
         {lastPlayed&&<section className="v3-panel v3-console-shortcut" aria-labelledby="v3-last-console-title">

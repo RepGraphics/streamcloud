@@ -1,6 +1,6 @@
 import {useMemo, useState, type MouseEventHandler} from 'react'
 import Link from 'next/link'
-import {Activity, Cloud, Gamepad2, House, Images, PanelTop, Settings2, Trophy, UserRound, Users} from 'lucide-react'
+import {Activity, Cloud, Gamepad2, House, Images, Library, PanelTop, Settings2, Trophy, UserRound, Users} from 'lucide-react'
 import {useRouter} from 'next/router'
 import {useAuth} from '../contexts/AuthContext'
 import useXboxFriends from '../contexts/useXboxFriends'
@@ -11,6 +11,7 @@ import {FriendActivityButton} from './friendactivity'
 const groups = [
     {label: 'Play', pages: [
         {path: '/home', label: 'Home', Icon: House},
+        {path: '/my-games', label: 'My Games', Icon: Library},
         {path: '/consoles', label: 'My Consoles', Icon: Gamepad2},
     ]},
     {label: 'Social', pages: [

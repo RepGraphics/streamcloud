@@ -5,7 +5,7 @@ import {Blocks, ChevronDown, Gamepad2, HardDrive, LayoutGrid, Play, RefreshCw, S
 import {useAuth} from '../contexts/AuthContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
-import {storageSize, type ConsoleDrive, type ConsoleSummary} from '../utils/consoles'
+import {driveKey, driveLabel, storageSize, type ConsoleDrive, type ConsoleSummary} from '../utils/consoles'
 import {useTRPCClient} from '../utils/trpc'
 import {xboxStoreArtwork} from '../../shared/xboxart'
 import GameArt from './gameart'
@@ -46,7 +46,7 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
     const [sort, setSort] = useState('name')
     const [limit, setLimit] = useState(pageSize)
     const search = query.trim().toLocaleLowerCase()
-    const library = (titles.data ?? []).filter(item => (!drive || item.drive === drive) && item.name.toLocaleLowerCase().includes(search))
+    const library = (titles.data ?? []).filter(item => (!drive || driveKey(item.drive) === driveKey(drive)) && item.name.toLocaleLowerCase().includes(search))
     const matches = library.filter(item => kind === 'all' || item.kind === kind).sort((a,b) => {
         const byName = a.name.localeCompare(b.name)
         if (sort === 'size') return (b.bytes ?? -1) - (a.bytes ?? -1) || byName
@@ -105,7 +105,7 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
                     {matches.slice(0, limit).map((item,index) => {
                         const Icon = item.kind === 'game' ? Gamepad2 : item.kind === 'app' ? LayoutGrid : Blocks
                         const images = item.titleId && item.kind === 'game' ? art.get(item.titleId) : undefined
-                        const storage = drives.find(entry => entry.id === item.drive)
+                        const storage = driveLabel(device,item.drive)
                         return <li key={JSON.stringify([item.name, item.drive, item.kind, index])}>
                             <details>
                                 <summary>
@@ -117,13 +117,14 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
                                     <ChevronDown size={17} aria-hidden="true"/>
                                 </summary>
                                 <div>
-                                    <p>{storage?.name ?? 'Drive unavailable'} · {item.lastActive ? 'Last active ' + new Date(item.lastActive).toLocaleDateString() : 'No activity date'}</p>
+                                    <p>{storage} · {item.lastActive ? 'Last active ' + new Date(item.lastActive).toLocaleDateString() : 'No activity date'}</p>
                                     {item.kind === 'game' && <div className="v3-actions">
                                         {item.titleId && <Link href={{pathname:'/achievements/',query:{title:item.titleId}}} className="v3-button v3-button-secondary"><Trophy size={15} aria-hidden="true"/> Achievements</Link>}
                                         {getxCloudToken().token && <Link href={{pathname:'/home/',query:{search:item.name}}} className="v3-button v3-button-secondary"><Search size={15} aria-hidden="true"/> Search Cloud Gaming</Link>}
                                         {item.gameKey && item.launchable && device.powerState.trim().toLowerCase()==='on' &&
-                                            <ConsoleGameAction name={item.name} device={device} drive={storage?.name} action="launch" gameKey={item.gameKey}/>}
-                                        {item.gameKey && storage && <ConsoleGameAction name={item.name} device={device} drive={storage.name} action="uninstall" gameKey={item.gameKey}/>}
+                                            <ConsoleGameAction name={item.name} device={device} drive={storage} action="launch" gameKey={item.gameKey}/>}
+                                        {item.gameKey ? <ConsoleGameAction name={item.name} device={device} drive={storage} action="uninstall" gameKey={item.gameKey}/>
+                                            : <p>Xbox didn’t identify a unique copy. Refresh titles or uninstall on the console.</p>}
                                     </div>}
                                 </div>
                             </details>

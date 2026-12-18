@@ -6,6 +6,50 @@ const token = {uhs:'42', token:'fixture-token'}
 const id = 'console:1'
 
 describe('Xbox console library', () => {
+    it('can uninstall one identified game without drive metadata and checks the matching Xbox operation',async()=>{
+        let writes=0, checks=0
+        const opId='12345678-1234-1234-1234-123456789012'
+        const instanceId='{A1B2C3}#Example.Game!App'
+        const caller=createOnDeviceRouter(async(input,init)=>{
+            const request=new Request(input,init)
+            const path=new URL(request.url).pathname
+            if(path==='/lists/devices')return Response.json({result:[{id,remoteManagementEnabled:true}]})
+            if(path==='/lists/installedApps')return Response.json({result:[{instanceId,name:'Race',contentType:'Game',oneStoreProductId:'ABCD12345678'}]})
+            if(path==='/commands'){
+                writes++
+                assert.deepEqual((await request.json()).parameters,[{instanceId}])
+                return Response.json({status:{errorCode:'OK'},opId})
+            }
+            assert.equal(path,'/opStatus')
+            assert.equal(request.headers.get('x-xbl-opid'),opId)
+            assert.equal(request.headers.get('x-xbl-deviceid'),id)
+            assert.equal(request.headers.get('x-xbl-contract-version'),'3')
+            assert.equal(request.method,'GET')
+            return Response.json({opStatusList:[
+                {opId:'other',command:'UninstallPackage',operationStatus:'Completed',succeeded:true},
+                {opId,command:'UninstallPackage',operationStatus:++checks===1?'Pending':'Completed',succeeded:false},
+            ]})
+        }).createCaller({})
+        const [title]=await caller.smartglass_installed_apps({token,id})
+        assert.ok(title.gameKey)
+        assert.equal(title.productId,'ABCD12345678')
+        assert.equal(await caller.smartglass_manage_game({token,id,game:{action:'uninstall',gameKey:title.gameKey}}),'rejected')
+        assert.equal(checks,2)
+        assert.equal(writes,1)
+    })
+
+    it('retrieves console Game Pass IDs independently of account permissions',async()=>{
+        const caller=createOnDeviceRouter(async(input,init)=>{
+            const request=new Request(input,init)
+            const url=new URL(request.url)
+            assert.equal(url.origin+url.pathname,'https://catalog.gamepass.com/sigls/v2')
+            assert.equal(request.headers.has('authorization'),false)
+            assert.equal(url.searchParams.get('market'),'GB')
+            return Response.json([{siglId:url.searchParams.get('id')},{id:'AAAA11112222'},{id:'aaaa11112222'},{id:'bad'}])
+        }).createCaller({})
+        assert.deepEqual(await caller.gamepass_console_catalog({market:'GB',language:'en-GB'}),['AAAA11112222'])
+    })
+
     it('reads only the selected managed console without waking it and strips package identifiers', async () => {
         const requests: Request[] = []
         const entry = {instanceId:'private-id',name:'Race',titleId:45,contentType:'Game',storageDeviceId:'internal',

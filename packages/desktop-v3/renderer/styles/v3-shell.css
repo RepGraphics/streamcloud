@@ -312,6 +312,21 @@
 .v3-section-spacing { margin-block: 16px; }
 
 .v3-library-heading { margin-bottom: clamp(16px, 2vw, 24px); }
+.v3-games-heading .v3-actions { min-width: 0; max-width: 100%; }
+.v3-games-heading label { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; color: var(--v3-accent); }
+.v3-games-heading label svg { flex: none; }
+.v3-games-heading .v3-field { min-width: 0; max-width: 260px; color: var(--v3-text); }
+.v3-my-games { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,320px),1fr)); gap: 13px; }
+.v3-my-games > li { display: grid; grid-template-columns: min(36%,130px) minmax(0,1fr); overflow: hidden; border-radius: 9px; background: var(--v3-surface); }
+.v3-my-games .v3-game-art { min-height: 140px; }
+.v3-my-games .v3-game-art img { object-position: center; }
+.v3-my-game-copy { display: flex; flex-direction: column; align-items: start; gap: 4px; padding: 13px; overflow-wrap: anywhere; }
+.v3-my-game-copy strong { margin-bottom: 2px; font-size: .96rem; line-height: 1.24; }
+.v3-my-game-copy small { color: var(--v3-muted); line-height: 1.35; }
+.v3-my-game-copy small:first-of-type { color: var(--v3-accent); }
+.v3-my-game-copy > .v3-button { min-height: 38px; margin-top: auto; padding: 7px 10px; font-size: .83rem; }
+.v3-my-game-copy > small:last-of-type { margin-bottom: 7px; }
+.v3-platform-android .v3-my-game-copy > .v3-button { min-height: 44px; }
 .v3-library-feature { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(208px, 30vw, 296px); margin-bottom: 22px; overflow: hidden; border: 1px solid var(--v3-border); border-radius: 16px; background: #1c2926; }
 .v3-library-feature > .v3-game-art, .v3-library-feature::after { position: absolute; inset: 0; z-index: -1; }
 .v3-library-feature > .v3-game-art > svg { visibility: hidden; }

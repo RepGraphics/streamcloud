@@ -39,6 +39,14 @@ final class XboxRequestPolicy {
             && value.chars().noneMatch(character -> character < 32 || character == 127);
     }
 
+    static boolean allowsHeader(String url, String name, String value) {
+        if ("https://xccs.xboxlive.com/opStatus".equals(url)) {
+            if ("x-xbl-opId".equalsIgnoreCase(name)) return value.matches("[0-9a-fA-F-]{36}");
+            if ("x-xbl-deviceId".equalsIgnoreCase(name)) return value.matches("[A-Za-z0-9._:-]{1,128}");
+        }
+        return allowsHeader(name,value);
+    }
+
     private static URI https(String url) {
         try {
             URI uri = URI.create(url);
@@ -87,6 +95,7 @@ final class XboxRequestPolicy {
             case "userpresence.xboxlive.com":
                 return get && "level=all".equals(query) && PRESENCE.matcher(path).matches();
             case "xccs.xboxlive.com":
+                if (path.equals("/opStatus")) return get && "https://xccs.xboxlive.com/opStatus".equals(url);
                 if (path.equals("/lists/installedApps")) {
                     return get && query != null && query.matches("deviceId=(?:[A-Za-z0-9._-]|%3A){1,128}");
                 }

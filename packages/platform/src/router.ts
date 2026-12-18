@@ -156,6 +156,9 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             return smartglass.powerOffConsole(input.token,input.id,signal)
         }),
 
+        gamepass_console_catalog: publicProcedure.input(z.object({
+            market:z.string().max(16), language:z.string().max(64),
+        })).query(({input,signal})=>gamepass.consoleGamePass(input.market,input.language,signal)),
         gamepass_get_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getTitles(input)),
         gamepass_get_recent_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getRecentTitles(input)),
         gamepass_get_new_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getNewTitles(input)),

@@ -1,5 +1,6 @@
 export const startupPages = {
     cloud: {href: '/home/', label: 'Cloud Gaming'},
+    games: {href: '/my-games/', label: 'My Games'},
     consoles: {href: '/consoles/', label: 'My Consoles'},
     friends: {href: '/friends/', label: 'Friends'},
     profile: {href: '/profile/', label: 'Profile'},

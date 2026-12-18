@@ -24,7 +24,19 @@ export default class gamepassController {
     }
 
     private _sigls = {
-        new: 'f13cf6b4-57e6-4459-89df-6aec18cf0538'
+        new: 'f13cf6b4-57e6-4459-89df-6aec18cf0538',
+        console: 'f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e',
+    }
+
+    async consoleGamePass(market:string, language:string, signal?:AbortSignal):Promise<string[]> {
+        const query = new URLSearchParams({id:this._sigls.console,...catalogLocale(market,language)})
+        const {data} = await this._httpClient.getRequest('catalog.gamepass.com','/sigls/v2?'+query,{},'GET',signal)
+        if (!Array.isArray(data) || data[0]?.siglId !== this._sigls.console) throw Error('Game Pass catalogue unavailable')
+        const ids = new Set<string>()
+        for (const row of data.slice(1,5001)) {
+            if (typeof row?.id==='string' && /^[A-Z0-9]{12}$/i.test(row.id)) ids.add(row.id.toUpperCase())
+        }
+        return [...ids]
     }
 
     async getTitles(token:xHomeToken) {
