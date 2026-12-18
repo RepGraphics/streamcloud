@@ -8,7 +8,7 @@ import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {useTRPCClient} from '../utils/trpc'
 import {AuthAttempt} from '../contexts/authattempt'
-import {normalizeConsoles,searchConsoles,consoleReady,type ConsoleSummary} from '../utils/consoles'
+import {combinedStorage,normalizeConsoles,searchConsoles,consoleReady,type ConsoleSummary} from '../utils/consoles'
 import EditConsoleAppearance, {ConsoleArt} from '../components/consoleappearance'
 import ConsolePlayCheck from '../components/consoleplaycheck'
 import ConsoleLibrary, {DriveMeter} from '../components/consolelibrary'
@@ -40,7 +40,7 @@ export default function ConsolesPage(){
     const [checking,setChecking]=useState<ConsoleSummary|null>(null)
     const [powerOffTarget,setPowerOffTarget]=useState<ConsoleSummary|null>(null)
     const [powering,setPowering]=useState<string|null>(null)
-    const [powerFeedback,setPowerFeedback]=useState<{message:string;error:boolean}|null>(null)
+    const [powerFeedback,setPowerFeedback]=useState<{id:string;message:string;error:boolean}|null>(null)
     const attempts=useRef(new AuthAttempt())
     const powerAttempts=useRef(new AuthAttempt())
     const locked=useRef(false)
@@ -64,7 +64,10 @@ export default function ConsolesPage(){
         attempt.signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true})
         try{
             const response=await client.smartglass_consoles_list.query({uhs,token},{signal:attempt.signal})
-            if(attempt.current())setDiscovery({account:uhs,items:normalizeConsoles(response)})
+            if(attempt.current()){
+                setDiscovery({account:uhs,items:normalizeConsoles(response)})
+                setPowerFeedback(null)
+            }
         }catch{
             if(attempt.current())setFailed(true)
         }finally{
@@ -152,7 +155,7 @@ export default function ConsolesPage(){
         powerPending.current=true
         const attempt=powerAttempts.current.begin()
         setPowering(target.id)
-        setPowerFeedback(null)
+        setPowerFeedback({id:target.id,message:wake?'Waking Xbox…':'Requesting power off…',error:false})
         try{
             const result=wake
                 ? await wakeConsole?.(target.id,attempt.signal)
@@ -160,10 +163,10 @@ export default function ConsolesPage(){
             if(!attempt.current())return
             if(!wake)setPowerOffTarget(null)
             if(!result||result==='unavailable'){
-                setPowerFeedback({message:target.name+' is unavailable for remote management. Refresh the console list and try again.',error:true})
+                setPowerFeedback({id:target.id,message:target.name+' is unavailable for remote management. Refresh the console list and try again.',error:true})
                 return
             }
-            setPowerFeedback({message:'Checking power status for '+target.name+'…',error:false})
+            setPowerFeedback({id:target.id,message:wake?'Waiting for Xbox to wake…':'Waiting for standby or power off…',error:false})
             const signal=AbortSignal.any([attempt.signal,AbortSignal.timeout(25000)])
             const updated=await observeConsolePower(state=>{
                 const power=consolePowerCheck(state).value
@@ -174,14 +177,14 @@ export default function ConsolesPage(){
                 setDiscovery(previous=>previous?.account===uhs
                     ? {...previous,items:previous.items.map(item=>item.id===target.id?updated:item)}:previous)
                 const power=consolePowerCheck(updated.powerState).value.toLowerCase()
-                setPowerFeedback({message:target.name+(power==='standby'?' is in standby.':' is '+power+'.'),error:false})
+                setPowerFeedback({id:target.id,message:target.name+(power==='standby'?' is in standby.':' is '+power+'.'),error:false})
             }else{
-                setPowerFeedback({message:'Xbox hasn’t confirmed the power change for '+target.name+'. Refresh to check its status.',error:true})
+                setPowerFeedback({id:target.id,message:'Xbox hasn’t confirmed the power change for '+target.name+'. Refresh to check its status.',error:true})
             }
         }catch{
             if(attempt.current()){
                 if(!wake)setPowerOffTarget(null)
-                setPowerFeedback({message:'Couldn’t confirm the '+(wake?'wake':'power-off')+' request for '+target.name+'. Refresh to check its status before retrying.',error:true})
+                setPowerFeedback({id:target.id,message:'Couldn’t confirm the '+(wake?'wake':'power-off')+' request for '+target.name+'. Refresh to check its status before retrying.',error:true})
             }
         }finally{
             if(attempt.current()){powerPending.current=false;setPowering(null)}
@@ -234,7 +237,6 @@ export default function ConsolesPage(){
         </div>
         <section aria-busy={loading} aria-label="Xbox consoles" className="v3-section-spacing">
             {!storageAvailable&&<p className="v3-notice" role="status">Preference storage is unavailable. Changes apply until this window closes.</p>}
-            {powerFeedback&&<p className="v3-notice" role={powerFeedback.error?'alert':'status'}>{powerFeedback.message}</p>}
             {loading&&<p role="status">{items.length?'Refreshing consoles…':'Loading consoles…'}</p>}
             {(!token||!uhs)&&<p className="v3-notice" role="alert">Xbox account authorization is unavailable. Sign in again.</p>}
             {token&&uhs&&(!authorized||!region)&&<p className="v3-notice" role="status">{authorized?'Xbox returned no usable streaming region. Reopen your Xbox account to refresh it.':'Remote Play authorization is unavailable. Reopen your Xbox account to refresh it.'}</p>}
@@ -249,6 +251,12 @@ export default function ConsolesPage(){
                 {visible.map(item=>{
                     const ready=consoleReady(item)
                     const power=consolePowerCheck(item.powerState).value
+                    const feedback=powerFeedback?.id===item.id?powerFeedback:null
+                    const storage=combinedStorage(item.drives)
+                    const openLibrary=(event:React.MouseEvent<HTMLButtonElement>)=>{
+                        event.currentTarget.focus({preventScroll:true})
+                        setLibraryId(item.id)
+                    }
                     const canManage=item.remoteManagementEnabled===true
                     const powerDisabled=loading||failed||Boolean(powering)
                     const appearance=appearances.get(item.id)
@@ -256,7 +264,7 @@ export default function ConsolesPage(){
                     return <article key={item.id} className="v3-panel v3-console-card v3-console-device" data-pinned={isPinned}>
                         <div className="v3-console-card-visual">
                             <ConsoleArt icon={appearance?.icon} image={appearance?.image}/>
-                            <span className="v3-console-power"><Power size={14} aria-hidden="true"/>{power}</span>
+                            <span className="v3-console-power" data-state={power}><Power size={14} aria-hidden="true"/>{powering===item.id?'Updating…':feedback?.error?'Unconfirmed':power}</span>
                         </div>
                         <div className="v3-console-card-content">
                             <div className="v3-console-heading">
@@ -267,25 +275,28 @@ export default function ConsolesPage(){
                             </div>
                             {item.originalName!==item.name&&<p className="v3-muted">Xbox name · {item.originalName}</p>}
                             <p className={ready?'v3-console-ready':'v3-muted'}>{ready?'Remote Play enabled':'Check this Xbox’s Remote Play setup.'}</p>
-                            {item.drives?.[0] && <DriveMeter drive={item.drives[0]}/>}
+                            {storage && (canManage ? <button type="button" className="v3-storage-open" aria-haspopup="dialog"
+                                disabled={powerDisabled} onClick={openLibrary} aria-label={'Storage on '+item.name+', '+storage.name}>
+                                <DriveMeter drive={storage}/>
+                            </button> : <DriveMeter drive={storage}/>)}
                             {canManage && <button className="v3-console-library-open" type="button" disabled={powerDisabled}
-                                aria-haspopup="dialog" aria-label={'My games and apps on '+item.name} onClick={event=>{
-                                    event.currentTarget.focus({preventScroll:true})
-                                    setLibraryId(item.id)
-                                }}>
+                                aria-haspopup="dialog" aria-label={'My games and apps on '+item.name} onClick={openLibrary}>
                                 <LayoutGrid size={18} aria-hidden="true"/> My games &amp; apps <ArrowRight size={16} aria-hidden="true"/>
                             </button>}
                             <div className="v3-actions">
                                 <button type="button" disabled={!ready||!canStart||powering===item.id} className="v3-button v3-button-primary" onClick={()=>setSelected(item)}>Remote Play <ArrowRight size={16} aria-hidden="true"/></button>
                                 <button type="button" disabled={Boolean(powering)} className="v3-button v3-button-secondary" aria-label={'Check Remote Play for '+item.name} onClick={()=>openCheck(item)}><Stethoscope size={16} aria-hidden="true"/> Check Remote Play</button>
                                 <button type="button" disabled={!preferencesReady} className="v3-button v3-button-secondary" aria-label={'Personalize '+item.name} onClick={()=>setEditing({...item,name:item.originalName})}><Palette size={16} aria-hidden="true"/> Personalize</button>
-                                {canManage&&power==='On'&&
+                                {canManage&&(feedback?.error||power==='Unknown')&&<button type="button" disabled={loading||Boolean(powering)}
+                                    className="v3-button v3-button-secondary" onClick={()=>void load()}><RefreshCw size={16} aria-hidden="true"/> Check power</button>}
+                                {canManage&&!feedback?.error&&power==='On'&&
                                     <button type="button" disabled={powerDisabled} className="v3-button v3-button-secondary" aria-label={'Power off '+item.name}
                                         onClick={()=>{setPowerFeedback(null);setPowerOffTarget(item)}}><Power size={16} aria-hidden="true"/> Power off</button>}
-                                {canManage&&wakeConsole&&(power==='Standby'||power==='Off')&&
+                                {canManage&&!feedback?.error&&wakeConsole&&(power==='Standby'||power==='Off')&&
                                     <button type="button" disabled={powerDisabled} className="v3-button v3-button-secondary" aria-label={'Wake '+item.name}
                                         onClick={()=>void requestPower(item,true)}><Power size={16} aria-hidden="true"/> Wake Xbox</button>}
                             </div>
+                            {feedback&&<p className="v3-notice" role={feedback.error?'alert':'status'}>{feedback.message}</p>}
                         </div>
                     </article>
                 })}

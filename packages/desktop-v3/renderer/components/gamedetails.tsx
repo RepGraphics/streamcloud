@@ -1,6 +1,7 @@
 import {useEffect, useRef} from 'react'
 import {Play, Star, X} from 'lucide-react'
 import GameArt from './gameart'
+import ConsoleGameAction from './consolegameaction'
 import type {CloudTitle} from '../utils/cloudlibrary'
 
 export default function GameDetails({title, favorite, onFavorite, onPlay, onClose}: {
@@ -30,6 +31,7 @@ export default function GameDetails({title, favorite, onFavorite, onPlay, onClos
             {!title.entitled && <p className="v3-notice">Cloud access is unavailable for this title on your account.</p>}
             <div className="v3-actions">
                 <button type="button" className="v3-button v3-button-primary" disabled={!title.entitled} onClick={onPlay}><Play size={17} aria-hidden="true"/> Play</button>
+                {/^[A-Z0-9]{12}$/.test(title.productId) && <ConsoleGameAction action="install" productId={title.productId} name={title.name}/>}
                 <button type="button" className="v3-button v3-button-secondary" aria-pressed={favorite} onClick={onFavorite}><Star size={17} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true"/> Favourite</button>
             </div>
         </div>

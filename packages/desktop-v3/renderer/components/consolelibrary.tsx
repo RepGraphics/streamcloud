@@ -9,11 +9,12 @@ import {storageSize, type ConsoleDrive, type ConsoleSummary} from '../utils/cons
 import {useTRPCClient} from '../utils/trpc'
 import {xboxStoreArtwork} from '../../shared/xboxart'
 import GameArt from './gameart'
+import ConsoleGameAction from './consolegameaction'
 
 const kinds = {game:'Games', app:'Apps', addon:'Add-ons'}
 const pageSize = 36
 
-export function DriveMeter({drive}: {drive: ConsoleDrive}) {
+export function DriveMeter({drive}: {drive: Pick<ConsoleDrive,'name'|'free'|'total'>}) {
     return <span className="v3-drive-meter">
         <span><HardDrive size={16} aria-hidden="true"/>{drive.name}</span>
         <progress aria-label={'Used space on ' + drive.name} value={drive.total - drive.free} max={drive.total}/>
@@ -60,7 +61,7 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
 
     const close = () => {dialog.current?.close(); onClose()}
     return <dialog ref={dialog} className="v3-game-dialog v3-console-library" aria-labelledby="v3-console-library-title"
-        onCancel={event => {event.preventDefault(); close()}}>
+        onCancel={event => {if(event.target===event.currentTarget){event.preventDefault(); close()}}}>
         <header>
             <div><p>{device.name}</p><h2 id="v3-console-library-title">My games &amp; apps</h2></div>
             {onSetup && <button className="v3-button v3-button-primary" type="button" onClick={onSetup}><Play size={16} aria-hidden="true"/> Remote Play</button>}
@@ -120,6 +121,9 @@ export default function ConsoleLibrary({device, onClose, onSetup}: {
                                     {item.kind === 'game' && <div className="v3-actions">
                                         {item.titleId && <Link href={{pathname:'/achievements/',query:{title:item.titleId}}} className="v3-button v3-button-secondary"><Trophy size={15} aria-hidden="true"/> Achievements</Link>}
                                         {getxCloudToken().token && <Link href={{pathname:'/home/',query:{search:item.name}}} className="v3-button v3-button-secondary"><Search size={15} aria-hidden="true"/> Search Cloud Gaming</Link>}
+                                        {item.gameKey && item.launchable && device.powerState.trim().toLowerCase()==='on' &&
+                                            <ConsoleGameAction name={item.name} device={device} drive={storage?.name} action="launch" gameKey={item.gameKey}/>}
+                                        {item.gameKey && storage && <ConsoleGameAction name={item.name} device={device} drive={storage.name} action="uninstall" gameKey={item.gameKey}/>}
                                     </div>}
                                 </div>
                             </details>

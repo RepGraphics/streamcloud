@@ -23,6 +23,14 @@ function consoleDrives(value: unknown) {
     return drives.sort((a,b) => Number(b.primary) - Number(a.primary))
 }
 
+export function combinedStorage(drives?:ConsoleDrive[]) {
+    if (!drives?.length) return
+    const total = drives.reduce((sum,drive)=>sum+drive.total,0)
+    const free = drives.reduce((sum,drive)=>sum+drive.free,0)
+    if (!Number.isSafeInteger(total)) return
+    return {name:drives.length===1 ? drives[0].name : 'All storage · '+drives.length+' drives',total,free}
+}
+
 export function storageSize(bytes: number) {
     const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
     let index = 0

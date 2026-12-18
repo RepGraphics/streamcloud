@@ -267,7 +267,10 @@ public final class StandaloneInstrumentation extends Instrumentation {
     }
 
     private void verifyConsoleLibrary(WebView web) {
-        scrollAndTapWebControl(web, "button[aria-label=\"My games and apps on Fixture Awake Xbox\"]");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-storage-open small')?.textContent === '525 GB free of 1.5 TB'
+            """)), "console storage did not include expansion capacity");
+        scrollAndTapWebControl(web, ".v3-storage-open");
         await(() -> "true".equals(evaluate(web, """
             document.querySelectorAll('.v3-console-library:modal .v3-installed-list li').length === 4
                 && document.querySelectorAll('.v3-library-drives button').length === 2
@@ -282,9 +285,20 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('.v3-installed-list details[open] a')?.href.includes('/achievements/?title=500')
             """)), "installed game did not link to title achievements");
+        clickControl(web, ".v3-installed-list details[open] button", "Uninstall");
+        clickControl(web, ".v3-game-command[open] button", "Cancel");
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('.v3-game-command') && window.remotePlayFixture.gameCommands.length === 0
+            """)), "cancelling uninstall submitted a command");
+        clickControl(web, ".v3-installed-list details[open] button", "Uninstall");
+        clickControl(web, ".v3-game-command[open] button", "Uninstall");
+        clickControl(web, ".v3-game-command[open] button", "Done");
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('.v3-game-command') && window.remotePlayFixture.gameCommands.join(',') === 'UninstallPackage'
+            """)), "expected a single uninstall command for the selected Xbox");
         sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         await(() -> "true".equals(evaluate(web, """
-            !document.querySelector('.v3-console-library') && document.activeElement?.matches('.v3-console-library-open')
+            !document.querySelector('.v3-console-library') && document.activeElement?.matches('.v3-storage-open')
                 && window.remotePlayFixture.manualPower.length === 0
             """)), "Android Back did not return to the selected Xbox without a power command");
     }
@@ -317,10 +331,16 @@ public final class StandaloneInstrumentation extends Instrumentation {
              "sourceId":"com.microsoft.smartglass","parameters":[],"linkedXboxId":"fixture-console"}
             """;
         String sessionId = UUID.randomUUID().toString();
-        require(XboxTransport.allowsPowerCommand(request.formatted("TurnOff", sessionId)), "native transport blocked TurnOff");
-        require(XboxTransport.allowsPowerCommand(request.formatted("WakeUp", sessionId)), "native transport blocked WakeUp");
-        require(!XboxTransport.allowsPowerCommand(request.formatted("Reboot", sessionId)), "native transport allowed an unsupported command");
-        require(!XboxTransport.allowsPowerCommand(request.formatted("TurnOff", "invalid")), "native transport allowed an invalid session ID");
+        require(XboxTransport.allowsConsoleCommand(request.formatted("TurnOff", sessionId)), "native transport blocked TurnOff");
+        require(XboxTransport.allowsConsoleCommand(request.formatted("WakeUp", sessionId)), "native transport blocked WakeUp");
+        require(!XboxTransport.allowsConsoleCommand(request.formatted("Reboot", sessionId)), "native transport allowed an unsupported command");
+        require(!XboxTransport.allowsConsoleCommand(request.formatted("TurnOff", "invalid")), "native transport allowed an invalid session ID");
+        String shell = request.replace("Power", "Shell").replace("[]", "[{\"%s\":\"%s\"}]");
+        require(XboxTransport.allowsConsoleCommand(shell.formatted("InstallPackages", sessionId, "bigCatIdList", "ABCD12345678")), "install blocked");
+        require(XboxTransport.allowsConsoleCommand(shell.formatted("UninstallPackage", sessionId, "instanceId", "{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012")), "uninstall blocked");
+        require(XboxTransport.allowsConsoleCommand(shell.formatted("ActivateApplicationWithOneStoreProductId", sessionId, "oneStoreProductId", "ABCD12345678")), "launch blocked");
+        require(!XboxTransport.allowsConsoleCommand(shell.formatted("InstallPackages", sessionId, "bigCatIdList", "ABCD12345678,ABCD12345679")), "bulk install allowed");
+        require(!XboxTransport.allowsConsoleCommand(shell.formatted("UninstallPackage", sessionId, "bigCatIdList", "ABCD12345678")), "wrong package selector allowed");
     }
 
     private void verifyGuide(WebView web) {

@@ -97,7 +97,7 @@ export default function AccountPicker({onAdd}: {onAdd: () => void}) {
             <Brand showVersion={false}/>
             <div className="v3-picker-content">
                 <header className="v3-picker-header">
-                    <h1 id="v3-picker-title">Choose an Xbox account</h1>
+                    <h1 id="v3-picker-title">Who’s playing?</h1>
                 </header>
                 {!canSaveAccounts && <p className="v3-notice" role="status">Saved accounts are temporarily unavailable. You can sign in with Microsoft for this session.</p>}
                 {error && <p className="v3-notice" role="alert">{error}</p>}
@@ -107,10 +107,12 @@ export default function AccountPicker({onAdd}: {onAdd: () => void}) {
                         onClick={event => {lastTile.current = event.currentTarget; void open(account)}}>
                         <AccountAvatar account={account} name={account.name}/>
                         <span className="v3-account-tile-name" title={account.name}>{account.name}</span>
+                        <span className="v3-account-caption">{recentAccountId === account.id ? 'Last played' : 'Sign in'}</span>
                     </button>)}
                     <button type="button" className="v3-account-select v3-account-add" disabled={pending !== null} onClick={onAdd}>
                         <span className="v3-account-add-art" aria-hidden="true"><Plus size={32}/></span>
                         <span className="v3-account-tile-name">Add account</span>
+                        <span className="v3-account-caption">Microsoft sign-in</span>
                     </button>
                 </div>
                 <div className="v3-picker-actions">
