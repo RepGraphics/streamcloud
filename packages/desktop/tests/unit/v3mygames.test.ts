@@ -1,7 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {filterGames,libraryGames,ownedProducts} from '../../../desktop-v3/renderer/utils/mygames'
-import {driveKey,driveLabel} from '../../../desktop-v3/renderer/utils/consoles'
+import {driveKey,driveLabel,namedConsoles,normalizeConsoles} from '../../../desktop-v3/renderer/utils/consoles'
+
+test('console labels honor local names and distinguish duplicate Xbox names regardless of list order',()=>{
+    const devices=normalizeConsoles({data:{result:[{id:'b',name:'Xbox'},{id:'a',name:'Xbox'}]}})
+    assert.deepEqual(namedConsoles(devices,new Map()).map(item=>item.name),['Xbox · 2','Xbox · 1'])
+    assert.deepEqual(namedConsoles([...devices].reverse(),new Map()).map(item=>item.name),['Xbox · 1','Xbox · 2'])
+    assert.deepEqual(namedConsoles(devices,new Map([['a',{name:'Lounge'}]])).map(item=>item.name),['Xbox','Lounge'])
+    assert.equal(namedConsoles(devices.slice(0,1),new Map())[0].name,'Xbox')
+})
 
 test('My Games distinguishes ownership from subscription access, free games and catalogue availability',()=>{
     const owned = ownedProducts({data:{results:[

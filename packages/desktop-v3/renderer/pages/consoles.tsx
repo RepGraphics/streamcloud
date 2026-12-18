@@ -9,7 +9,7 @@ import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {useTRPCClient} from '../utils/trpc'
 import {AuthAttempt} from '../contexts/authattempt'
-import {combinedStorage,normalizeConsoles,searchConsoles,consoleReady,type ConsoleSummary} from '../utils/consoles'
+import {combinedStorage,namedConsoles,normalizeConsoles,searchConsoles,consoleReady,type ConsoleSummary} from '../utils/consoles'
 import EditConsoleAppearance, {ConsoleArt} from '../components/consoleappearance'
 import ConsolePlayCheck from '../components/consoleplaycheck'
 import ConsoleLibrary, {DriveMeter} from '../components/consolelibrary'
@@ -113,7 +113,7 @@ export default function ConsolesPage(){
     }
     const appearances=new Map(preferences.consoleAppearances.filter(entry=>entry.account===uhs).map(entry=>[entry.id,entry]))
     const pinned=new Set(preferences.consolePins.filter(entry=>entry.account===uhs).map(entry=>entry.id))
-    const consoleNames=items.map(item=>({...item,name:appearances.get(item.id)?.name??item.name,originalName:item.name}))
+    const consoleNames=namedConsoles(items,appearances)
     const lastPlayedId=preferences.lastPlayedConsoles.find(entry=>entry.account===uhs)?.id
     const lastPlayed=consoleNames.find(item=>item.id===lastPlayedId)
     const canStart=authorized&&region&&!loading&&!failed

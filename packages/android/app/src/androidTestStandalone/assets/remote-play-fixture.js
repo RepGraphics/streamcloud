@@ -248,7 +248,7 @@
                     {id: 'fixture-awake', name: 'Fixture Awake Xbox', powerState: secondAwake ? 'On' : 'ConnectedStandby',
                         storageDevices: [
                             {storageDeviceId: 'internal', storageDeviceName: 'Internal', isDefault: true, totalSpaceBytes: 500e9, freeSpaceBytes: 125e9},
-                            {storageDeviceId: 'expansion', storageDeviceName: 'Expansion', totalSpaceBytes: 1e12, freeSpaceBytes: 400e9},
+                            {storageDeviceId: '12345678-1234-1234-1234-123456789012', storageDeviceName: 'Expansion', totalSpaceBytes: 1e12, freeSpaceBytes: 400e9},
                         ],
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
                 ]})
@@ -259,8 +259,8 @@
                 ]})
                 check(method === 'GET' && target.search === '?deviceId=fixture-awake', 'installed titles for selected Xbox')
                 return reply(200, {result: [
-                    {name: 'Fixture Game', titleId: 500, storageDeviceId: 'expansion', contentType: 'Game', sizeInBytes: 80e9,
-                        instanceId: '{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012', oneStoreProductId: 'ABCD12345678'},
+                    {name: 'Fixture Game', titleId: 500, storageDeviceId: '12345678-1234-1234-1234-123456789012', contentType: 'Game', sizeInBytes: 80e9,
+                        uniqueId: 'ABCDEF01-2345-6789-ABCD-EF0123456789', oneStoreProductId: 'ABCD12345678'},
                     {name: 'Other Game', titleId: 501, storageDeviceId: 'internal', contentType: 'Game', sizeInBytes: 12e9},
                     {name: 'Movies', storageDeviceId: 'internal', contentType: 'App', sizeInBytes: 90e6},
                     {name: 'Extra pack', storageDeviceId: 'internal', contentType: 'Dlc', sizeInBytes: 45e6},
@@ -274,7 +274,7 @@
                 }
                 if (command.type === 'Shell') {
                     check(method === 'POST' && command.linkedXboxId === 'fixture-awake' && command.command === 'UninstallPackage'
-                        && command.parameters.length === 1 && command.parameters[0].instanceId === '{12345678-1234-1234-1234-123456789012}#12345678-1234-1234-1234-123456789012', 'uninstall selected game only')
+                        && command.parameters.length === 1 && command.parameters[0].instanceId === '{12345678-1234-1234-1234-123456789012}#ABCDEF01-2345-6789-ABCD-EF0123456789', 'uninstall selected game only')
                     gameCommands.push(command.command)
                     return reply(202)
                 }

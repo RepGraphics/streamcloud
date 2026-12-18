@@ -8,6 +8,16 @@ export interface ConsoleSummary {
 }
 export type ConsoleDrive = {id: string; name: string; total: number; free: number; primary: boolean}
 
+// Name all linked devices before filtering or sorting so the selector, cards
+// and confirmations agree even when two consoles share a display name.
+export function namedConsoles(items:ConsoleSummary[], appearances:ReadonlyMap<string,{name?:string}>) {
+    const named=items.map(item=>({...item,originalName:item.name,name:appearances.get(item.id)?.name || item.name}))
+    return named.map(item=>{
+        const same=named.filter(other=>other.name===item.name).map(other=>other.id).sort()
+        return same.length<2 ? item : {...item,name:item.name+' · '+(same.indexOf(item.id)+1)}
+    })
+}
+
 export function driveKey(id?:string) {
     return id?.replace(/^\{(.+)\}$/,'$1').toLowerCase()
 }

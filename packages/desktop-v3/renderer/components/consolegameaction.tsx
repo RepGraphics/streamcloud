@@ -4,7 +4,7 @@ import {Download, Play, Trash2} from 'lucide-react'
 import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {useTRPCClient} from '../utils/trpc'
-import {normalizeConsoles} from '../utils/consoles'
+import {namedConsoles,normalizeConsoles} from '../utils/consoles'
 
 type Props = {name:string} & (
     {action:'install'; productId:string; device?:{id:string;name:string}} |
@@ -42,14 +42,12 @@ function ConfirmGameAction(props:Props & {dismiss:()=>void}) {
     }, [])
     const consoles = useQuery({
         queryKey:['install-consoles',token.uhs],
-        queryFn:async ({signal}) => normalizeConsoles(await client.smartglass_consoles_list.query(token,{signal}))
-            .filter(item=>item.remoteManagementEnabled),
+        queryFn:async ({signal}) => normalizeConsoles(await client.smartglass_consoles_list.query(token,{signal})),
         enabled:props.action==='install' && !props.device,
         retry:false,
     })
-    const devices = consoles.data?.map(item=>({
-        ...item, name:preferences.consoleAppearances.find(entry=>entry.account===token.uhs && entry.id===item.id)?.name ?? item.name,
-    }))
+    const appearances=new Map(preferences.consoleAppearances.filter(entry=>entry.account===token.uhs).map(entry=>[entry.id,entry]))
+    const devices = namedConsoles(consoles.data ?? [],appearances).filter(item=>item.remoteManagementEnabled)
     const device = props.device ?? devices?.find(item=>item.id===selected)
     const label = {install:'Install',uninstall:'Uninstall',launch:'Launch'}[props.action]
     const send = async () => {
@@ -66,7 +64,7 @@ function ConfirmGameAction(props:Props & {dismiss:()=>void}) {
                 rejected:'Xbox rejected the '+label.toLowerCase()+' request. Check the console’s connection and try managing this game on the Xbox.',
                 accepted:'Xbox accepted the '+label.toLowerCase()+' request on '+device.name+'. Check My games & apps for progress.',
                 changed:'This copy changed or was removed. Refresh the library before trying again.',
-                installed:'This game is already installed on this Xbox.',
+                installed:'This game is already installed on '+device.name+'.',
                 unavailable:'Launch is unavailable. Check that the console is on and refresh its library.',
                 busy:'Another console command is in progress.',
                 sent:label+' request sent to '+device.name+'. '+(props.action==='launch' ? 'Check the console for playback.' : 'Check My games & apps on Xbox for progress.'),
@@ -96,7 +94,7 @@ function ConfirmGameAction(props:Props & {dismiss:()=>void}) {
                         : devices?.length ? <label className="v3-setting">Choose a console
                             <select className="v3-field" value={selected} disabled={pending} onChange={event=>setSelected(event.target.value)}>
                                 <option value="">Select Xbox</option>
-                                {devices.map((item,i)=><option key={item.id} value={item.id}>{item.name}{devices.some(other=>other.id!==item.id && other.name===item.name) ? ' · '+(i+1) : ''}</option>)}
+                                {devices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
                             </select>
                         </label> : <p>Enable remote management on your Xbox to install games.</p>}
                     <p>Xbox chooses the installation drive. Availability depends on your console and licence. This won’t purchase the game.</p>

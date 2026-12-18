@@ -484,7 +484,13 @@
 .v3-library-tools select { flex: 1 0 145px; }
 .v3-library-tools .v3-search { flex: 3 1 210px; }
 .v3-installed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); gap: 10px; align-items: start; }
-.v3-installed-list details { border-radius: 8px; background: var(--v3-control); }
+.v3-installed-list > li { min-width: 0; border-radius: 8px; background: var(--v3-control); }
+.v3-installed-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 8px; padding: 7px 0; border-top: 1px solid var(--v3-border); }
+.v3-installed-controls > small { flex: 1 1 80px; padding-left: 4px; }
+.v3-installed-controls > .v3-button { margin-left: auto; padding: 7px 10px; font-size: .83rem; background: var(--v3-surface); }
+.v3-installed-controls > .v3-button:hover { background: var(--v3-hover); }
+.v3-platform-android .v3-installed-controls > .v3-button { min-height: 44px; }
+.v3-games-collections button { max-width: 100%; overflow-wrap: anywhere; }
 .v3-installed-list summary { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 8px; cursor: pointer; list-style: none; }
 .v3-installed-list summary:hover { background: color-mix(in srgb, var(--v3-control), var(--v3-accent) 9%); }
 .v3-installed-list summary::-webkit-details-marker { display: none; }
