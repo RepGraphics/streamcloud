@@ -259,11 +259,31 @@ public final class StandaloneInstrumentation extends Instrumentation {
             verifyConsoleLibrary(web);
             verifyConsolePower(web);
             verifyGuide(web);
+            verifyMyGames(web);
             require("\"\"".equals(evaluate(web, "window.remotePlayFixture.failure")), "unexpected Remote Play request");
         } catch (AssertionError error) {
             throw new AssertionError(error.getMessage() + " (fixture: "
                 + evaluate(web, "JSON.stringify(window.remotePlayFixture)") + ")", error);
         }
+    }
+
+    private void verifyMyGames(WebView web) {
+        clickControl(web, ".v3-consoles-header a", "My Games");
+        clickControl(web, ".v3-collections button", "Owned");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-my-games strong')?.textContent === 'Fixture Game'
+                && document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
+                && document.querySelector('.v3-my-games').textContent.includes('Drive not reported')
+            """)), "missing drive information hid uninstall on an identified game");
+        clickControl(web, ".v3-collections button", "Game Pass");
+        clickControl(web, ".v3-my-games button", "Install on Xbox");
+        clickControl(web, ".v3-game-command[open] button", "Install");
+        clickControl(web, ".v3-game-command[open] button", "Done");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
+                && window.remotePlayFixture.gameCommands.join(',') === 'UninstallPackage,InstallPackages'
+            """)), "install did not refresh the selected Xbox");
+        clickControl(web, ".v3-android-navigation a", "Consoles");
     }
 
     private void verifyConsoleLibrary(WebView web) {

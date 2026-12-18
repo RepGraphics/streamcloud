@@ -138,7 +138,7 @@ final class XboxTransport implements AutoCloseable {
             while (names.hasNext()) {
                 String name = names.next();
                 String value = headers.getString(name);
-                if (!XboxRequestPolicy.allowsHeader(name, value)) return Response.failed("blocked");
+                if (!XboxRequestPolicy.allowsHeader(url, name, value)) return Response.failed("blocked");
                 connection.setRequestProperty(name, value);
             }
             if (body != null) {
@@ -195,7 +195,7 @@ final class XboxTransport implements AutoCloseable {
         return switch (action) {
             case "InstallPackages" -> entry.opt("bigCatIdList") instanceof String id && id.matches("[A-Z0-9]{12}");
             case "ActivateApplicationWithOneStoreProductId" -> entry.opt("oneStoreProductId") instanceof String id && id.matches("[A-Z0-9]{12}");
-            case "UninstallPackage" -> entry.opt("instanceId") instanceof String id && id.matches("[A-Za-z0-9._:{}#-]{1,200}");
+            case "UninstallPackage" -> entry.opt("instanceId") instanceof String id && id.matches("[A-Za-z0-9._:{}#!+@~-]{1,256}");
             default -> false;
         };
     }

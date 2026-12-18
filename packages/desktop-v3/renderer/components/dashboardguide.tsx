@@ -1,7 +1,7 @@
 import {useEffect, useRef, type RefObject} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/router'
-import {ArrowRight, House, Settings2, Trophy, Users, X} from 'lucide-react'
+import {ArrowRight, House, Library, Settings2, Trophy, Users, X} from 'lucide-react'
 import {useAuth} from '../contexts/AuthContext'
 import useLastConsoleShortcut, {lastConsoleSetup} from '../hooks/uselastconsoleshortcut'
 import {AccountAvatar} from './accountpicker'
@@ -9,6 +9,7 @@ import {ConsoleArt} from './consoleappearance'
 
 const destinations = [
     {path: '/home', label: 'Home', Icon: House},
+    {path: '/my-games', label: 'My Games', Icon: Library},
     {path: '/friends', label: 'Friends', Icon: Users},
     {path: '/achievements', label: 'Achievements', Icon: Trophy},
     {path: '/settings', label: 'Settings', Icon: Settings2},

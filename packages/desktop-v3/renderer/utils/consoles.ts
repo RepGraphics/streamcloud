@@ -8,6 +8,15 @@ export interface ConsoleSummary {
 }
 export type ConsoleDrive = {id: string; name: string; total: number; free: number; primary: boolean}
 
+export function driveKey(id?:string) {
+    return id?.replace(/^\{(.+)\}$/,'$1').toLowerCase()
+}
+
+export function driveLabel(device:ConsoleSummary, id?:string) {
+    if (!id) return 'Drive not reported'
+    return device.drives?.find(item=>driveKey(item.id)===driveKey(id))?.name ?? 'Drive …'+id.slice(-6)
+}
+
 function consoleDrives(value: unknown) {
     const drives: ConsoleDrive[] = []
     if (!Array.isArray(value)) return drives

@@ -20,6 +20,10 @@ Fullscreen stays open during a brief network interruption while V3 waits for the
 
 ### Installed games and storage
 
+Open **My Games** in the sidebar, Guide or **My Consoles**. Select the Xbox at the top of the page. Use **Installed** to find copies on that console, **Game Pass** for the regional console catalogue, or **Not installed** for games in this library you can request for that Xbox. **Owned** shows titles Xbox identifies as owned in the streaming catalogue. Purchases outside that catalogue can be missing. A subscription, free access or an installation alone does not count as ownership.
+
+Select **Install on Xbox** or **Uninstall** on a game card and confirm the game and console. Removing a game requires a unique installation ID. Xbox may omit the drive name. In that case the app can still manage a uniquely identified copy. The list refreshes when you dismiss the result. If the request is pending, check the console queue and refresh later.
+
 In **My Consoles**, open the storage bar or **My games & apps** on an Xbox with remote management enabled. The card combines free and total space across all reported drives, including external storage. Browsing sends no power or launch commands.
 
 * Select a drive to see only its titles. Select it again to see all drives.

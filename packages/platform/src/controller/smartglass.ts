@@ -7,6 +7,7 @@ export type InstalledTitle = {
     name: string
     kind: 'game' | 'app' | 'addon'
     titleId?: string
+    productId?: string
     drive?: string
     bytes?: number
     lastActive?: number
@@ -20,7 +21,7 @@ const product = /^[A-Z0-9]{12}$/
 
 // Never accept raw package identifiers from a renderer. Resolve the selected
 // copy again against the console's current inventory immediately before use.
-async function packageKey(id:string, row:GamePackage, drive:string, name:string) {
+async function packageKey(id:string, row:GamePackage, drive:string | undefined, name:string) {
     const input = JSON.stringify([id, row.instanceId, row.productId, drive, name])
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
     return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('')
@@ -39,7 +40,7 @@ async function installedTitles(id:string, rows: unknown) {
         const kind = type === 'dlc' ? 'addon' : type === 'game' ? 'game' : type === 'app' ? 'app'
             : typeof row.isGame === 'boolean' ? row.isGame ? 'game' : 'app' : undefined
         if (!kind) continue
-        const drive = typeof row.storageDeviceId === 'string' ? row.storageDeviceId.slice(0, 256) : undefined
+        const drive = typeof row.storageDeviceId === 'string' ? row.storageDeviceId.trim().slice(0, 256) || undefined : undefined
         const instanceId = row.instanceId
         if (typeof instanceId === 'string' && instanceId) {
             const locations = drives.get(instanceId) ?? new Set<string>()
@@ -51,16 +52,19 @@ async function installedTitles(id:string, rows: unknown) {
         }
         const time = typeof row.lastActiveTime === 'string' ? Date.parse(row.lastActiveTime) : NaN
         const titleId = typeof row.titleId === 'number' || typeof row.titleId === 'string' ? String(row.titleId) : ''
-        const productId = typeof row.oneStoreProductId === 'string' ? row.oneStoreProductId.toUpperCase() : ''
+        const productId = typeof row.oneStoreProductId === 'string' ? row.oneStoreProductId.trim().toUpperCase() : ''
         if (product.test(productId)) products.add(productId)
         const title: InstalledTitle = {
             name: row.name.trim().slice(0, 256), kind, drive,
+            ...(product.test(productId) ? {productId} : {}),
             titleId: /^[1-9]\d{0,9}$/.test(titleId) ? titleId : undefined,
             bytes: Number.isSafeInteger(row.sizeInBytes) && row.sizeInBytes >= 0 ? row.sizeInBytes : undefined,
             lastActive: Number.isFinite(time) && time > 0 ? time : undefined,
         }
-        if (kind === 'game' && drive && typeof instanceId === 'string' && /^[A-Za-z0-9._:{}#-]{1,200}$/.test(instanceId)) {
-            const entry = {instanceId, productId: product.test(productId) ? productId : undefined}
+        // Xbox can omit the drive list or use a different ID format for external
+        // drives. The command itself addresses exactly one package instance.
+        if (kind === 'game' && typeof instanceId === 'string' && /^[A-Za-z0-9._:{}#!+@~-]{1,256}$/.test(instanceId)) {
+            const entry = {instanceId, productId:title.productId}
             title.gameKey = await packageKey(id,entry,drive,title.name)
             title.launchable = Boolean(entry.productId)
             packages.set(title.gameKey, entry)
@@ -138,24 +142,51 @@ export default class SmartglassController {
             if (game.action === 'install') {
                 if (!product.test(game.productId)) throw Error('Invalid Xbox product')
                 if (inventory.products.has(game.productId)) return 'installed' as const
-                await this.command(token,id,'Shell','InstallPackages',[{bigCatIdList:game.productId}],signal)
+                return await this.command(token,id,'Shell','InstallPackages',[{bigCatIdList:game.productId}],signal)
             } else {
                 const entry = inventory.packages.get(game.gameKey)
                 if (!entry) return 'changed' as const
                 if (game.action === 'launch') {
                     if (!inventory.on || !entry.productId) return 'unavailable' as const
-                    await this.command(token,id,'Shell','ActivateApplicationWithOneStoreProductId',[{oneStoreProductId:entry.productId}],signal)
+                    return await this.command(token,id,'Shell','ActivateApplicationWithOneStoreProductId',[{oneStoreProductId:entry.productId}],signal)
                 } else if (game.action === 'uninstall') {
-                    await this.command(token,id,'Shell','UninstallPackage',[{instanceId:entry.instanceId}],signal)
+                    return await this.command(token,id,'Shell','UninstallPackage',[{instanceId:entry.instanceId}],signal)
                 } else throw Error('Invalid Xbox game action')
             }
-            return 'sent' as const
         } catch {
             signal?.throwIfAborted()
             throw Error('Xbox game request could not be confirmed')
         } finally {
             this.pendingCommands.delete(key)
         }
+    }
+
+    private async operation(token:WebToken,id:string,opId:string,command:string,signal?:AbortSignal) {
+        const timeout = AbortSignal.timeout(6000)
+        const pending = signal ? AbortSignal.any([signal,timeout]) : timeout
+        try {
+            for (let attempt=0;attempt<3;attempt++) {
+                if (attempt) await new Promise(resolve=>setTimeout(resolve,1000))
+                pending.throwIfAborted()
+                const {data} = await new Http(this.request).getRequest('xccs.xboxlive.com','/opStatus',{
+                    ...this.headers(token),'x-xbl-contract-version':'3','x-xbl-opId':opId,'x-xbl-deviceId':id,
+                },'GET',pending)
+                if (!Array.isArray(data?.opStatusList)) break
+                const op = data.opStatusList.find((item:any)=>item?.opId===opId && item.command===command)
+                if (!op) continue
+                const state = String(op.operationStatus).toLowerCase()
+                // Pending operations also carry succeeded=false. Only trust terminal states.
+                if (['failed','canceled','cancelled','rejected'].includes(state)) return 'rejected' as const
+                if (['completed','complete','succeeded'].includes(state)) {
+                    if (op.succeeded===true) return 'accepted' as const
+                    if (op.succeeded===false) return 'rejected' as const
+                }
+            }
+        } catch {
+            signal?.throwIfAborted()
+        }
+        // A missing status is never grounds to replay a write.
+        return 'sent' as const
     }
 
     private async command(token:WebToken, id:string, type:'Shell'|'Power', command:string,
@@ -171,13 +202,22 @@ export default class SmartglassController {
         })
         if (!response.ok) {
             await response.body?.cancel().catch(() => {})
+            if (type==='Shell' && [401,403].includes(response.status)) return 'denied' as const
+            if (type==='Shell' && response.status>=400 && response.status<500) return 'rejected' as const
             throw Error('Xbox ' + type.toLowerCase() + ' request failed (HTTP ' + response.status + ')')
         }
         const text = await response.text()
         if (text.trim()) {
-            const status = JSON.parse(text)?.status
-            if (status?.errorCode && status.errorCode !== 'OK') throw Error('Xbox rejected the command')
+            const data = JSON.parse(text)
+            if (data?.status?.errorCode && data.status.errorCode !== 'OK') {
+                if (type==='Shell') return 'rejected' as const
+                throw Error('Xbox rejected the command')
+            }
+            if (type==='Shell' && typeof data?.opId==='string' && /^[0-9a-f-]{36}$/i.test(data.opId)) {
+                return this.operation(token,id,data.opId,command,signal)
+            }
         }
+        return 'sent' as const
     }
 
     wakeConsole(token: WebToken, id: string, signal?: AbortSignal, isCurrent?: () => boolean) {

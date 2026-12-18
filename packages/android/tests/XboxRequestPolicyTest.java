@@ -34,6 +34,14 @@ public final class XboxRequestPolicyTest {
         check(!XboxRequestPolicy.allows(recent + "&other=1", "GET"));
         check(!XboxRequestPolicy.allows(recent.replace("me/", "xuid(123)/"), "GET"));
         String library = "https://xccs.xboxlive.com/lists/installedApps?deviceId=";
+        String operation = "https://xccs.xboxlive.com/opStatus";
+        check(XboxRequestPolicy.allows(operation,"GET"));
+        check(!XboxRequestPolicy.allows(operation,"POST"));
+        check(!XboxRequestPolicy.allows(operation+"?extra=1","GET"));
+        check(XboxRequestPolicy.allowsHeader(operation,"x-xbl-deviceId","console-1"));
+        check(XboxRequestPolicy.allowsHeader(operation,"x-xbl-opId","11111111-1234-1234-1234-123456789012"));
+        check(!XboxRequestPolicy.allowsHeader(library,"x-xbl-deviceId","console-1"));
+        check(!XboxRequestPolicy.allowsHeader(operation,"x-xbl-opId","wrong"));
         check(XboxRequestPolicy.allows(library + "fixture-xbox", "GET"));
         check(XboxRequestPolicy.allows(library + "xbox%3A123", "GET"));
         check(!XboxRequestPolicy.allows(library + "console&other=1", "GET"));
