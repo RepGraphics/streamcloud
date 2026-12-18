@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import Head from 'next/head'
 import {useRouter} from 'next/router'
-import {ArrowRight, Gamepad2, History, Palette, Pin, Power, RefreshCw, Search, Stethoscope, X} from 'lucide-react'
+import {ArrowRight, Gamepad2, History, LayoutGrid, Palette, Pin, Power, RefreshCw, Search, Stethoscope, X} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
 import RemotePlay from '../components/remoteplay'
 import {useAuth} from '../contexts/AuthContext'
@@ -11,6 +11,7 @@ import {AuthAttempt} from '../contexts/authattempt'
 import {normalizeConsoles,searchConsoles,consoleReady,type ConsoleSummary} from '../utils/consoles'
 import EditConsoleAppearance, {ConsoleArt} from '../components/consoleappearance'
 import ConsolePlayCheck from '../components/consoleplaycheck'
+import ConsoleLibrary, {DriveMeter} from '../components/consolelibrary'
 import {consolePowerCheck,hasRemotePlayRegion,observeConsolePower,waitForConsoleWake,type ConsoleLookup} from '../utils/remoteplaycheck'
 import type {ConsoleReference} from '../../shared/dashboardappearance'
 
@@ -34,6 +35,7 @@ export default function ConsolesPage(){
     const [readyOnly,setReadyOnly]=useState(false)
     const [pinnedOnly,setPinnedOnly]=useState(false)
     const [editing,setEditing]=useState<ConsoleSummary|null>(null)
+    const [libraryId,setLibraryId]=useState<string>()
     const [selected,setSelected]=useState<ConsoleSummary|null>(null)
     const [checking,setChecking]=useState<ConsoleSummary|null>(null)
     const [powerOffTarget,setPowerOffTarget]=useState<ConsoleSummary|null>(null)
@@ -72,6 +74,7 @@ export default function ConsolesPage(){
     },[client,isAuthenticated,uhs,token])
     useEffect(()=>{
         setDiscovery(undefined);setFailed(false);setEditing(null);setSelected(null);setChecking(null)
+        setLibraryId(undefined)
         setPowerOffTarget(null);setPowerFeedback(null);setPowering(null)
         if(isAuthenticated&&token&&uhs)void load()
         else setLoading(false)
@@ -127,6 +130,7 @@ export default function ConsolesPage(){
     const visible=searchConsoles(consoleNames.filter(item=>(!readyOnly||consoleReady(item))&&(!pinnedOnly||pinned.has(item.id))),search,pinned)
     const hasDiscoveredPins=items.some(item=>pinned.has(item.id))
     const checkedConsole=checking?consoleNames.find(item=>item.id===checking.id):undefined
+    const libraryDevice=consoleNames.find(item=>item.id===libraryId && item.remoteManagementEnabled)
     const lookup:ConsoleLookup=failed?{state:'unavailable'}:checkedConsole?{state:'found',console:checkedConsole}:{state:'missing'}
     const rememberConsole=(id:string|null)=>{
         if(!uhs||lastPlayedId===(id??undefined))return
@@ -263,6 +267,14 @@ export default function ConsolesPage(){
                             </div>
                             {item.originalName!==item.name&&<p className="v3-muted">Xbox name · {item.originalName}</p>}
                             <p className={ready?'v3-console-ready':'v3-muted'}>{ready?'Remote Play enabled':'Check this Xbox’s Remote Play setup.'}</p>
+                            {item.drives?.[0] && <DriveMeter drive={item.drives[0]}/>}
+                            {canManage && <button className="v3-console-library-open" type="button" disabled={powerDisabled}
+                                aria-haspopup="dialog" aria-label={'My games and apps on '+item.name} onClick={event=>{
+                                    event.currentTarget.focus({preventScroll:true})
+                                    setLibraryId(item.id)
+                                }}>
+                                <LayoutGrid size={18} aria-hidden="true"/> My games &amp; apps <ArrowRight size={16} aria-hidden="true"/>
+                            </button>}
                             <div className="v3-actions">
                                 <button type="button" disabled={!ready||!canStart||powering===item.id} className="v3-button v3-button-primary" onClick={()=>setSelected(item)}>Remote Play <ArrowRight size={16} aria-hidden="true"/></button>
                                 <button type="button" disabled={Boolean(powering)} className="v3-button v3-button-secondary" aria-label={'Check Remote Play for '+item.name} onClick={()=>openCheck(item)}><Stethoscope size={16} aria-hidden="true"/> Check Remote Play</button>
@@ -280,6 +292,8 @@ export default function ConsolesPage(){
             </div>
         </section>
         {check}
+        {libraryDevice && <ConsoleLibrary device={libraryDevice} onClose={()=>setLibraryId(undefined)}
+            onSetup={canStart && consoleReady(libraryDevice) ? ()=>{setLibraryId(undefined);setSelected(libraryDevice)} : undefined}/>}
         {editing&&<EditConsoleAppearance key={editing.id} originalName={editing.name}
             value={appearances.get(editing.id)??{account:uhs,id:editing.id,icon:'console'}}
             onClose={()=>setEditing(null)}

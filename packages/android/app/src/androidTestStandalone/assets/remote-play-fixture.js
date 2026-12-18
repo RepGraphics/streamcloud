@@ -238,7 +238,19 @@
                     {id: 'fixture-standby', name: 'Fixture Standby Xbox', powerState: awake ? 'On' : 'ConnectedStandby',
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
                     {id: 'fixture-awake', name: 'Fixture Awake Xbox', powerState: secondAwake ? 'On' : 'ConnectedStandby',
+                        storageDevices: [
+                            {storageDeviceId: 'internal', storageDeviceName: 'Internal', isDefault: true, totalSpaceBytes: 500e9, freeSpaceBytes: 125e9},
+                            {storageDeviceId: 'expansion', storageDeviceName: 'Expansion', totalSpaceBytes: 1e12, freeSpaceBytes: 400e9},
+                        ],
                         remoteManagementEnabled: true, consoleStreamingEnabled: true},
+                ]})
+            case 'xccs.xboxlive.com/lists/installedApps':
+                check(method === 'GET' && target.search === '?deviceId=fixture-awake', 'installed titles for selected Xbox')
+                return reply(200, {result: [
+                    {name: 'Fixture Game', titleId: 500, storageDeviceId: 'expansion', contentType: 'Game', sizeInBytes: 80e9},
+                    {name: 'Other Game', titleId: 501, storageDeviceId: 'internal', contentType: 'Game', sizeInBytes: 12e9},
+                    {name: 'Movies', storageDeviceId: 'internal', contentType: 'App', sizeInBytes: 90e6},
+                    {name: 'Extra pack', storageDeviceId: 'internal', contentType: 'Dlc', sizeInBytes: 45e6},
                 ]})
             case 'xccs.xboxlive.com/commands': {
                 const command = json()

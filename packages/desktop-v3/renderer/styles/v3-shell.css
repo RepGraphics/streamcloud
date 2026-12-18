@@ -435,6 +435,49 @@
 .v3-console-card-content { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; }
 .v3-console-card-content > p { font-size: .85rem; overflow-wrap: anywhere; }
 .v3-console-card-content .v3-actions { margin-top: auto; padding-top: 5px; }
+.v3-drive-meter { display: grid; gap: 6px; min-width: 0; text-align: left; }
+.v3-drive-meter > span { display: flex; align-items: center; gap: 8px; font-size: .91rem; font-weight: 650; overflow-wrap: anywhere; }
+.v3-drive-meter svg { flex: none; color: var(--v3-accent); }
+.v3-drive-meter progress { width: 100%; height: 7px; accent-color: var(--v3-accent); }
+.v3-drive-meter small { color: var(--v3-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.v3-console-card-content > .v3-drive-meter { margin-block: 6px; }
+.v3-console-library-open { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 12px; border-radius: 7px; background: color-mix(in srgb, var(--v3-control), var(--v3-accent) 9%); font-size: .93rem; font-weight: 650; cursor: pointer; }
+.v3-console-library-open svg { color: var(--v3-accent); }
+.v3-console-library-open svg:last-child { margin-left: auto; }
+.v3-console-library-open:hover { background: color-mix(in srgb, var(--v3-control), var(--v3-accent) 18%); }
+.v3-console-library { width: min(920px, calc(100% - 32px)); overscroll-behavior: contain; }
+.v3-console-library > header { display: flex; align-items: center; gap: 9px; padding: 20px; background: linear-gradient(115deg, color-mix(in srgb, var(--v3-surface), var(--v3-accent) 16%), var(--v3-surface)); }
+.v3-console-library > header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.v3-console-library > header p { font-size: .82rem; font-weight: 600; color: var(--v3-accent); }
+.v3-console-library > header h2 { font-size: clamp(1.25rem, 3vw, 1.8rem); font-weight: 700; letter-spacing: -.03em; }
+.v3-library-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 16px 20px 22px; }
+.v3-library-content .v3-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.v3-library-drives { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.v3-library-drives button { padding: 13px; border: 1px solid var(--v3-border); border-radius: 8px; cursor: pointer; }
+.v3-library-drives button:hover, .v3-library-drives button[aria-pressed=true] { background: var(--v3-control); border-color: var(--v3-accent); }
+.v3-library-drives button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--v3-accent); }
+.v3-library-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.v3-library-tools select { flex: 1 0 145px; }
+.v3-library-tools .v3-search { flex: 3 1 210px; }
+.v3-installed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); gap: 10px; align-items: start; }
+.v3-installed-list details { border-radius: 8px; background: var(--v3-control); }
+.v3-installed-list summary { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 8px; cursor: pointer; list-style: none; }
+.v3-installed-list summary:hover { background: color-mix(in srgb, var(--v3-control), var(--v3-accent) 9%); }
+.v3-installed-list summary::-webkit-details-marker { display: none; }
+.v3-installed-list details[open] summary > svg { transform: rotate(180deg); }
+.v3-installed-list .v3-game-art, .v3-installed-icon { display: grid; place-items: center; height: 58px; border-radius: 5px; color: var(--v3-accent); background: var(--v3-surface); }
+.v3-installed-list strong { display: block; overflow-wrap: anywhere; font-size: .93rem; font-weight: 650; }
+.v3-installed-list small, .v3-installed-list p { font-size: .8rem; color: var(--v3-muted); overflow-wrap: anywhere; }
+.v3-installed-list details > div { padding: 6px 12px 13px; }
+.v3-installed-list .v3-actions:not(:empty) { margin-top: 10px; }
+@media (max-width: 580px) {
+  .v3-console-library { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .v3-console-library > header { flex-wrap: wrap; padding: 13px; }
+  .v3-console-library > header .v3-button-primary { order: 1; width: 100%; }
+  .v3-library-content { padding: 12px; gap: 12px; }
+  .v3-library-content .v3-collections { gap: 4px; }
+  .v3-library-content .v3-collections button { gap: 3px; padding-inline: 4px; }
+}
 .v3-console-preview .v3-console-art { min-height: 170px; }
 .v3-settings-panel { align-self: start; display: grid; gap: 13px; padding: 19px; }
 .v3-settings-panel h2 { display: flex; align-items: center; gap: 8px; font-size: 1.16rem; font-weight: 690; }
