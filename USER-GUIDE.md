@@ -154,7 +154,7 @@ Not every release contains every package. Check that release's assets and notes 
   ```
 
 - **macOS:** Open the DMG and drag StreamCloud into Applications. Classic's universal DMG supports Intel and Apple silicon Macs; the current V3 DMG is for Apple silicon.
-- **Android:** Install the standalone APK on Android 8.0 or later with an up-to-date Android System WebView. If prompted, allow APK installation for the browser or file manager that opened it. Alpha.2 is signed with a temporary CI debug key because a maintained release key is not configured. Export settings, uninstall the previous APK, install alpha.2 and sign in again; future preview APKs may also require reinstalling.
+- **Android:** Install the standalone APK on Android 8.0 or later with an up-to-date Android System WebView. If prompted, allow APK installation for the browser or file manager that opened it. The Android preview uses a CI debug key. If Android rejects the update because the signature differs, export your settings, uninstall the earlier preview, install the new APK and sign in again.
 - **Self-hosted web:** Extract the archive on a host with Node.js 24, configure `STREAMCLOUD_USERNAME` and `STREAMCLOUD_PASSWORD`, then run `node server.cjs`. Set `STREAMCLOUD_COOKIE_SECURE=true` behind an HTTPS proxy. Follow [Self-host StreamCloud V3](packages/pages/SELF-HOSTING.md) for private-network setup.
 
 Maintainers can manually run the installer workflow with **draft_release** enabled to prepare an unpublished development prerelease containing all three platform artifacts, SHA-256 checksums and recent commit notes. Review the draft before publishing.
