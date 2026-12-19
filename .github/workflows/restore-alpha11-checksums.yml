@@ -1,0 +1,31 @@
+name: Restore alpha.11 release checksums
+
+on:
+  push:
+    branches: [work/restore-alpha11-checksums]
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    if: github.repository_id == '1386031075'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the published asset names and restore the manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=streamcloud-v3.0.0-alpha.11
+          manifest="$RUNNER_TEMP/SHA256SUMS.txt"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          jq -e '.id == 489231192 and .prerelease and (.draft | not)
+            and (.assets | length == 8)
+            and all(.assets[]; .state == "uploaded" and .name != "SHA256SUMS.txt"
+              and (.digest | test("^sha256:[0-9a-f]{64}$")))' "$RUNNER_TEMP/release.json"
+          jq -r '.assets | sort_by(.name)[] | (.digest | ltrimstr("sha256:")) + "  " + .name' \
+            "$RUNNER_TEMP/release.json" > "$manifest"
+          printf '%s  %s\n' 'b2f87ae072a724e68bb77352997ddb5804d65a356441630205700d889d649ae7' "$manifest" | sha256sum --check
+          gh release upload "$tag" "$manifest" --repo "$GITHUB_REPOSITORY"
