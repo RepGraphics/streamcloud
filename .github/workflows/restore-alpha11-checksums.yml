@@ -27,5 +27,5 @@ jobs:
               and (.digest | test("^sha256:[0-9a-f]{64}$")))' "$RUNNER_TEMP/release.json"
           jq -r '.assets | sort_by(.name)[] | (.digest | ltrimstr("sha256:")) + "  " + .name' \
             "$RUNNER_TEMP/release.json" > "$manifest"
-          printf '%s  %s\n' 'b2f87ae072a724e68bb77352997ddb5804d65a356441630205700d889d649ae7' "$manifest" | sha256sum --check
+          printf '%s  %s\n' 'bdddcba8373f78de5f6f2e478e27d270a78328cd3ae2f67e4e5656e7608aa910' "$manifest" | sha256sum --check
           gh release upload "$tag" "$manifest" --repo "$GITHUB_REPOSITORY"
