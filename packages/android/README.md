@@ -4,7 +4,7 @@ The standalone APK opens directly to Microsoft sign-in. It bundles the V3 interf
 
 ## Install and use
 
-Download the **StreamCloud Android** APK from the [V3 releases](https://github.com/RepGraphics/streamcloud/releases). Use Android 8.0 or later with an up-to-date Android System WebView. Open the APK and, if Android asks, allow your browser or file manager to install it. Alpha.2 uses the CI debug key because a maintained release key is not configured. Its signature is incompatible with alpha.1 and later builds, so export settings, uninstall the previous APK, install alpha.2 and sign in again. Future preview APKs may also require reinstalling. Android does not allow an APK signed with a different key to replace an installed app.
+Download the **StreamCloud Android** APK from the [V3 releases](https://github.com/RepGraphics/streamcloud/releases). Use Android 8.0 or later with an up-to-date Android System WebView. Open the APK and, if Android asks, allow your browser or file manager to install it. The Android preview uses a CI debug key. If Android rejects an update because the signature differs, export your settings, uninstall the earlier preview, install the new APK and sign in again.
 
 1. Open **StreamCloud Android** and select **Sign in with Microsoft**.
 2. Copy the device code and open the Microsoft sign-in link. Enter the code in your browser and return to StreamCloud.
@@ -50,7 +50,7 @@ The APK is `app/build/outputs/apk/standalone/debug/app-standalone-debug.apk`. Th
 
 ### Preview APK signing
 
-The V3 alpha.2 release uses the default CI debug key so no signing secrets are needed. This makes the APK installable, but it is not suitable for updating existing installations. Before a stable release, configure a long-lived signing key using repository Actions secrets named `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Create the key and back it up securely:
+The alpha preview APKs use CI debug signing. Android requires matching signatures for in-place updates. To produce consistently signed release APKs, configure a long-lived signing key using repository Actions secrets named `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Create the key and back it up securely:
 
 ```sh
 keytool -genkeypair -keystore streamcloud-release.jks -alias streamcloud -keyalg RSA -keysize 2048 -validity 10000
