@@ -4,7 +4,7 @@ import {bindKeyboardAction, keyboardActions, mouseKeyboardPreset, normalizeKeybo
 import {keyboardActionLabel} from '../utils/keyboardlabels'
 
 const mouseLabels = ['Left click','Middle click','Right click','Mouse back','Mouse forward']
-const showBinding = (code: string) => code.startsWith('Mouse') ? mouseLabels[Number(code.slice(5))]
+export const showBinding = (code: string) => code.startsWith('Mouse') ? mouseLabels[Number(code.slice(5))]
     : code.replace(/^(Key|Digit)/, '').replace(/([a-z])([A-Z])/g, '$1 $2') || 'Unbound'
 
 export default function KeyboardBindings({value,onChange}: {value: KeyboardController; onChange: (value: KeyboardController) => void}) {

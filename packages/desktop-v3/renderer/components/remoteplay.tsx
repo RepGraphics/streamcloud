@@ -39,7 +39,7 @@ import {hasStablePlaybackForRetry,playbackRecoveryDelay} from '../../../desktop/
 import {parseSessionBitrate,sessionBitrates,sessionBitrateLabel} from '../../../desktop/renderer/lib/sessionquality'
 import {webSessionInputOptions,type WebTouchMode} from '../utils/sessionoptions'
 import ControllerBindings from './controllerbindings'
-import KeyboardBindings from './keyboardbindings'
+import KeyboardProfiles from './keyboardprofiles'
 import {webControllerPresets,selectWebControllerPreset,parseWebDeadzone,webControllerOptions} from '../utils/controlleroptions'
 import {webMicrophoneSupported,microphoneRequested,toggleWebMicrophone,webMicrophoneResult,type WebMicrophoneState} from '../utils/microphoneoptions'
 import type {communicationHandler} from '@greenlight/player/client'
@@ -147,6 +147,9 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     const [touch,setTouch]=useState<WebTouchMode>(initial.touch)
     const [keyboard,setKeyboard]=useState(initial.keyboard)
     const [keyboardControls,setKeyboardControls]=useState(initial.keyboardControls??preferences.keyboardControls)
+    const [bindingProfile,setBindingProfile]=useState(initial.bindingProfile??'')
+    const bindingEditor=<KeyboardProfiles session={{target,name:bindingProfile,controls:keyboardControls,
+        onSelect:(name,value)=>{setBindingProfile(name);setKeyboardControls(value)}}}/>
     useEffect(()=>{
         const inStreamWindow=new URLSearchParams(window.location.search).has('handoff')
             &&window.location.pathname.replace(/\/+$/,'')==='/stream-window'
@@ -367,7 +370,8 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         rememberSetup(target.type,currentSetup())
         setSetupMessage('Setup remembered for this sign-in only.')
     }
-    const applySetup=(next:WebSetupPreferences,custom:boolean)=>{
+    const applySetup=(next:WebSetupPreferences & {bindingProfile?:string},custom:boolean)=>{
+        setBindingProfile(next.bindingProfile??'')
         setResolution(next.resolution);setBitrate(next.bitrate);setConsolePaired(next.consolePaired);setMultipleControllers(next.multipleControllers)
         setVolume(next.volume);setShowStats(next.showStats);setFilters(next.filters);setVideoUpscale(next.videoUpscale??preferences.videoUpscale);setProfile(next.profile);setVibration(next.vibration);setTouch(next.touch);setKeyboard(next.keyboard);setKeyboardControls(next.keyboardControls??preferences.keyboardControls)
         setPreset(custom||customControllerDefaults?'custom':preferences.preset)
@@ -511,7 +515,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                             {inputOptions.directTouch&&<p className="v3-muted">Direct touch requires a compatible Xbox title.</p>}
                             {keyboard&&<>
                                 <p className="v3-muted">Click the video to play. When mouse capture is active, press Escape to release the pointer.</p>
-                                <KeyboardBindings value={keyboardControls} onChange={setKeyboardControls}/>
+                                {bindingEditor}
                             </>}
                         </>}
                         {micAvailable&&adapter.sendChatSDP?<>
@@ -635,7 +639,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             {!cloud&&<label className="flex items-center gap-2"><input type="checkbox" checked={consolePaired} onChange={event=>{setConsolePaired(event.target.checked);if(event.target.checked)setAdvancedOpen(false)}}/> Controller connected directly to Xbox</label>}
             {!inputOptions.consoleController&&<label className="flex items-center gap-2"><input type="checkbox" checked={multipleControllers} onChange={event=>setMultipleControllers(event.target.checked)}/> Multiple local controllers (experimental)</label>}
             {!inputOptions.consoleController&&<label className="flex items-center gap-2"><input type="checkbox" checked={keyboard} onChange={event=>setKeyboard(event.target.checked)}/> Keyboard &amp; mouse controller emulation</label>}
-            {!inputOptions.consoleController&&keyboard&&<KeyboardBindings value={keyboardControls} onChange={setKeyboardControls}/>}
+            {!inputOptions.consoleController&&keyboard&&bindingEditor}
             {!inputOptions.consoleController&&<label className="v3-setting">Touch input <select className="v3-field" value={touch} onChange={event=>{const value=event.target.value;setTouch(value==='direct'||value==='controller'?value:'off')}}><option value="off">Off</option><option value="controller">On-screen controller</option><option value="direct">Direct touch (experimental)</option></select></label>}
             {!inputOptions.consoleController&&<details className="w-full rounded border border-white/10 p-3" onToggle={event=>{if(event.target===event.currentTarget)setAdvancedOpen(event.currentTarget.open)}}><summary className="cursor-pointer">Advanced physical controller options</summary><div className="flex flex-wrap gap-3 mt-3 items-center">
                 <label>Preset <select className="bg-[#202020] rounded p-2" value={preset} onChange={event=>{if(event.target.value==='custom')return;setProfile(selectWebControllerPreset(event.target.value));setPreset(event.target.value)}}>{Object.entries(webControllerPresets).map(([id,item])=><option key={id} value={id}>{item.name}</option>)}{preset==='custom'&&<option value="custom">Custom</option>}</select></label>

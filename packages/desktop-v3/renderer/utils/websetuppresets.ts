@@ -1,4 +1,5 @@
 import {preferredControllerProfile,preferredStreamQuality,type StreamPreferences} from '../../shared/streampreferences'
+import {assignedProfile} from '../../shared/keyboardprofiles'
 import {findTargetSetup,snapshotWebSetup,type WebSetupMode,type WebSetupPreferences} from '../../shared/websetup'
 
 export {snapshotWebSetup,type WebSetupMode,type WebSetupPreferences} from '../../shared/websetup'
@@ -20,8 +21,10 @@ export function deviceWebSetup(mode:WebSetupMode,preferences:StreamPreferences){
         volume:preferences.volume,showStats:preferences.showStats,filters:preferences.videoFilters,videoUpscale:preferences.videoUpscale,
     })
 }
-export function resolveWebSetup(mode:WebSetupMode,preferences:StreamPreferences,remembered:WebSetupPresets,id?:string){
+export function resolveWebSetup(mode:WebSetupMode,preferences:StreamPreferences,remembered:WebSetupPresets,id?:string):WebSetupPreferences & {bindingProfile?:string}{
     const saved=id?findTargetSetup(preferences.targetSetups,mode,id):undefined
     const setup=saved??remembered[mode]
-    return setup?snapshotWebSetup(mode,{videoUpscale:preferences.videoUpscale,keyboardControls:preferences.keyboardControls,...setup}):deviceWebSetup(mode,preferences)
+    const base=setup?snapshotWebSetup(mode,{videoUpscale:preferences.videoUpscale,keyboardControls:preferences.keyboardControls,...setup}):deviceWebSetup(mode,preferences)
+    const linked=id && !base.consolePaired && assignedProfile(preferences.keyboardProfiles,{type:mode,id})
+    return linked ? {...base,keyboard:true,keyboardControls:linked.controls,bindingProfile:linked.name} : base
 }
