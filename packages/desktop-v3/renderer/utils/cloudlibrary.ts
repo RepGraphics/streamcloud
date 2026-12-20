@@ -94,8 +94,8 @@ export function preserveCloudMetadata(titles: CloudTitle[], previous: CloudTitle
     return titles.map(title => {
         const saved = existing.get(title.id)
         if (!saved || saved.productId !== title.productId) return title
-        const {name, publisher, cover, tile, hero, description, genres} = saved
-        return {...title, name, publisher, cover, tile, hero, description, genres}
+        const {name, publisher, cover, tile, hero, description, genres, xboxTitleId, platforms} = saved
+        return {...title, name, publisher, cover, tile, hero, description, genres, xboxTitleId, platforms}
     })
 }
 

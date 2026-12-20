@@ -44,6 +44,31 @@ describe('Microsoft game licences',()=>{
 })
 
 describe('Cloud Gaming catalog metadata', () => {
+    it('uses cloud authorization for Xbox history and a public regional catalogue for new games',async()=>{
+        const caller=createOnDeviceRouter(async(input,init)=>{
+            const request=new Request(input,init)
+            const url=new URL(request.url)
+            assert.equal(request.method,'GET')
+            if(url.hostname==='catalog.gamepass.com'){
+                assert.equal(request.headers.has('authorization'),false)
+                assert.equal(url.pathname,'/sigls/v2')
+                assert.equal(url.searchParams.get('market'),'GB')
+                assert.equal(url.searchParams.get('language'),'en-gb')
+                assert.equal(url.searchParams.get('id'),'f13cf6b4-57e6-4459-89df-6aec18cf0538')
+                return Response.json([{siglId:url.searchParams.get('id')},{id:'ABCD12345678'}])
+            }
+            assert.equal(request.url,'https://weu.core.gssv-play-prod.xboxlive.com/v2/titles/mru?mr=25')
+            assert.equal(request.headers.get('authorization'),'Bearer fixture')
+            return Response.json({results:[{titleId:'game'}]})
+        }).createCaller({})
+        const locale={market:'',language:'en_GB'}
+        assert.equal((await caller.gamepass_get_new_titles(locale)).data[1].id,'ABCD12345678')
+        assert.deepEqual((await caller.gamepass_get_recent_titles({...locale,token:'fixture'})).data.results,[{titleId:'game'}])
+        await assert.rejects(caller.gamepass_get_recent_titles({...locale,token:''}),{code:'UNAUTHORIZED'})
+        const invalid=new GamePassController(async()=>Response.json([{siglId:'other'}]))
+        await assert.rejects(invalid.getNewTitles(locale),/unavailable/)
+    })
+
     it('looks up public artwork when Xbox omits the market', async () => {
         const catalog = new GamePassController(async (input, init) => {
             const request = new Request(input, init)

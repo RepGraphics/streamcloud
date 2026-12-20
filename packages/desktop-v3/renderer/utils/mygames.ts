@@ -74,12 +74,13 @@ export function libraryGames(installed:InstalledTitle[], owned:Map<string,string
 
 export const gameFilters = {all:'All games',installed:'Installed',owned:'Owned',pass:'Game Pass',available:'Not installed'}
 export type GameFilter = keyof typeof gameFilters
-export const libraryFilters={all:'All titles',played:'Played',started:'In progress',complete:'Completed',console:'Xbox console',pc:'PC only'}
+export const libraryFilters={all:'All titles',added:'Recently added to Game Pass',played:'Played',started:'In progress',complete:'Completed',console:'Xbox console',pc:'PC only'}
 export type LibraryFilter=keyof typeof libraryFilters
 
-function matchesLibraryFilter(game:LibraryGame,filter:LibraryFilter) {
+function matchesLibraryFilter(game:LibraryGame,filter:LibraryFilter,added?:ReadonlySet<string>) {
     const progress=game.title?.progress
     switch (filter) {
+        case 'added': return game.pass && game.productId && added?.has(game.productId)
         case 'played': return Boolean(game.title?.played)
         case 'started': return progress && progress.currentAchievements>0 && progress.currentAchievements<progress.totalAchievements
         case 'complete': return progress && progress.currentAchievements===progress.totalAchievements
@@ -88,10 +89,10 @@ function matchesLibraryFilter(game:LibraryGame,filter:LibraryFilter) {
         default: return true
     }
 }
-export function filterGames(games:LibraryGame[],filter:GameFilter,query:string,order:string,extra:LibraryFilter='all') {
+export function filterGames(games:LibraryGame[],filter:GameFilter,query:string,order:string,extra:LibraryFilter='all',added?:ReadonlySet<string>) {
     const search = query.trim().toLocaleLowerCase()
     return games.filter(game=>(filter==='all' || (filter==='available' ? !game.installed && !game.pcOnly : game[filter]))
-        && matchesLibraryFilter(game,extra) && game.name.toLocaleLowerCase().includes(search)).sort((a,b)=>{
+        && matchesLibraryFilter(game,extra,added) && game.name.toLocaleLowerCase().includes(search)).sort((a,b)=>{
         const name = a.name.localeCompare(b.name)
         if (order==='size') return (b.installed?.bytes ?? -1)-(a.installed?.bytes ?? -1) || name
         if (order==='recent') return (b.installed?.lastActive ?? 0)-(a.installed?.lastActive ?? 0) || name

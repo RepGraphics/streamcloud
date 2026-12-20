@@ -244,6 +244,9 @@
                 return reply(200, {gsToken: 'fixture-cloud', market: 'GB', offeringSettings: {regions: []}})
             case 'xgpuwebf2p.gssv-play-prod.xboxlive.com/v2/login/user':
                 return reply(403)
+            case 'weu.core.gssv-play-prod.xboxlive.com/v2/titles/mru':
+                check(headers.authorization === 'Bearer fixture-cloud' && target.searchParams.get('mr')==='25', 'cloud history')
+                return reply(200,{results:[{titleId:'unknown-game'},{titleId:'other-game'},{titleId:'other-game'}]})
             case 'weu.core.gssv-play-prod.xboxlive.com/v2/titles':
                 check(headers.authorization === 'Bearer fixture-cloud', 'cloud catalog authorization')
                 return reply(200, {results: [
@@ -251,6 +254,10 @@
                     {titleId: 'other-game', details: {title: 'Other Game', hasEntitlement: true}},
                 ]})
             case 'catalog.gamepass.com/sigls/v2':
+                if(target.searchParams.get('id')==='f13cf6b4-57e6-4459-89df-6aec18cf0538'){
+                    check(!headers.authorization,'public Game Pass list')
+                    return reply(200,[{siglId:target.searchParams.get('id')},{id:'ABCD12345678'},{id:'GAME12345678'}])
+                }
                 return reply(200,[{siglId:target.searchParams.get('id')},{id:'GAME12345678'}])
             case 'catalog.gamepass.com/v3/products':
                 return reply(200,{Products:{

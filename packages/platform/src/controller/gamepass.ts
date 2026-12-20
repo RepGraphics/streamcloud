@@ -54,7 +54,7 @@ export default class gamepassController {
         return titles
     }
 
-    async getRecentTitles(token:xHomeToken) {
+    async getRecentTitles(token:xHomeToken,signal?:AbortSignal) {
         if(token.token === '') {
             throw new TRPCError({
                 code: 'UNAUTHORIZED',
@@ -64,23 +64,15 @@ export default class gamepassController {
 
         const titles = await this._httpClient.getRequest('weu.core.gssv-play-prod.xboxlive.com', '/v2/titles/mru?mr=25', {
             'Authorization': `Bearer ${token.token}`,
-        })
+        },'GET',signal)
         
         return titles
     }
 
-    async getNewTitles(token:xHomeToken) {
-        if(token.market === '' || token.token === '' || token.language === '') {
-            throw new TRPCError({
-                code: 'UNAUTHORIZED',
-                message: '(xHomeToken) No correct token provided',
-            });
-        }
-
-        const titles = await this._httpClient.getRequest('catalog.gamepass.com', '/sigls/v2?'+new URLSearchParams({id:this._sigls.new,market:token.market,language:token.language}).toString(), {
-            'Authorization': `Bearer ${token.token}`,
-        })
-        
+    async getNewTitles({market,language}:Pick<xHomeToken,'market'|'language'>,signal?:AbortSignal) {
+        const query=new URLSearchParams({id:this._sigls.new,...catalogLocale(market,language)})
+        const titles=await this._httpClient.getRequest('catalog.gamepass.com','/sigls/v2?'+query,{},'GET',signal)
+        if (!Array.isArray(titles.data) || titles.data[0]?.siglId!==this._sigls.new) throw Error('Recently added games unavailable')
         return titles
     }
 

@@ -1,8 +1,9 @@
-import {useEffect, useRef, useState} from 'react'
+import {useRef, useState} from 'react'
+import RailControls from '../components/railcontrols'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useInfiniteQuery} from '@tanstack/react-query'
-import {Activity, ChevronLeft, ChevronRight, ImagePlus, Images, RefreshCw, Trophy, Users} from 'lucide-react'
+import {Activity, ChevronRight, ImagePlus, Images, RefreshCw, Trophy, Users} from 'lucide-react'
 import AccountAction from '../components/accountaction'
 import {AccountAvatar} from '../components/accountpicker'
 import DashboardLayout from '../components/dashboardlayout'
@@ -29,35 +30,10 @@ const shelfPageSize = 6
 
 function RecentlyPlayed({games, revision,minutes}: {games: ReturnType<typeof recentlyPlayed>; revision: number;minutes?:Record<string,number>}) {
     const rail = useRef<HTMLUListElement>(null)
-    const [previous, setPrevious] = useState(false)
-    const [next, setNext] = useState(false)
-    useEffect(() => {
-        const list = rail.current
-        if (!list) return
-        const update = () => {
-            setPrevious(list.scrollLeft > 1)
-            setNext(list.scrollLeft + list.clientWidth < list.scrollWidth - 1)
-        }
-        const observer = new ResizeObserver(update)
-        observer.observe(list)
-        list.addEventListener('scroll', update)
-        update()
-        return () => {
-            observer.disconnect()
-            list.removeEventListener('scroll', update)
-        }
-    }, [games.length])
-    const move = (direction: number) => {
-        const list = rail.current
-        if (list) list.scrollBy({left: direction * list.clientWidth * .8})
-    }
     return <section className="v3-home-recent v3-profile-played" aria-labelledby="v3-played-title">
         <header>
             <h2 id="v3-played-title">Recently played</h2>
-            {(previous || next) && <div className="v3-actions">
-                <button type="button" className="v3-button v3-button-secondary v3-icon-button" aria-label="Previous games" disabled={!previous} onClick={() => move(-1)}><ChevronLeft size={18}/></button>
-                <button type="button" className="v3-button v3-button-secondary v3-icon-button" aria-label="Next games" disabled={!next} onClick={() => move(1)}><ChevronRight size={18}/></button>
-            </div>}
+            <div className="v3-actions"><RailControls rail={rail} count={games.length}/></div>
         </header>
         <ul className="v3-home-recent-rail" ref={rail}>
             {games.map(game => <li key={game.titleId}>
