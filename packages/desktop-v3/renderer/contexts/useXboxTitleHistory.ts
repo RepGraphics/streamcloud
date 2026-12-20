@@ -4,6 +4,18 @@ import {useTRPCClient, type RouterOutputs} from '../utils/trpc'
 
 export type XboxTitle = RouterOutputs['achievements_get_artwork'][number]
 
+export function recentlyPlayed(titles: XboxTitle[] = [],limit=12) {
+    const games = titles.flatMap(({titleId, played, urls, landscape,progress}) =>
+        played ? [{titleId, ...played, urls, landscape,progress}] : [])
+    games.sort((a, b) => b.at - a.at)
+    const seen = new Set<string>()
+    return games.filter(game => {
+        if (seen.has(game.titleId)) return false
+        seen.add(game.titleId)
+        return true
+    }).slice(0,limit)
+}
+
 export default function useXboxTitleHistory(xuid?: string) {
     const client = useTRPCClient()
     const {getWebToken} = useAuth()

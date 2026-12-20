@@ -171,8 +171,8 @@
                 return reply(200, {state:'Offline'})
             case 'userpresence.xboxlive.com/users/me':
             case 'userpresence.xboxlive.com/users/xuid(1001)':
-                return reply(200, {state:'Online',devices:[{titles:[{
-                    name:'Fixture Game',state:'Active',placement:'Full',lastModified:'2026-01-02T03:04:05.000Z',
+                return reply(200, {state:'Online',devices:[{type:'XboxOne',titles:[{
+                    id:'500',name:'Fixture Game',state:'Active',placement:'Full',lastModified:'2026-01-02T03:04:05.000Z',
                     activity:{richPresence:'Playing the fixture'},
                 }]}]})
             case 'userstats.xboxlive.com/batch':
@@ -207,7 +207,8 @@
                     ]})
                 }
                 return reply(200, {achievements:[
-                    {id:'a', name:'Explorer', lockedDescription:'Find the silver key', progressState:'NotStarted'},
+                    {id:'a', name:'Explorer', lockedDescription:'Find the silver key', progressState:'InProgress',
+                        progression:{requirements:[{current:'2',target:'5'}]}},
                     {id:'b', name:'Champion', description:'Win a match', progressState:'Achieved'},
                 ],pagingInfo:{continuationToken:'game-achievements-page-2'}})
             case 'login.microsoftonline.com/consumers/oauth2/v2.0/devicecode':

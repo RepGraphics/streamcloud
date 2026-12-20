@@ -8,6 +8,7 @@ import DashboardLayout from '../components/dashboardlayout'
 import GameArt from '../components/gameart'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
+import useGameAchievements from '../contexts/useGameAchievements'
 import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
 import {useAuth} from '../contexts/AuthContext'
 import {useTRPCClient} from '../utils/trpc'
@@ -160,23 +161,14 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
 }
 
 function GameAchievements({account, title, fromProfile,fromLibrary}: {account: Account; title: string; fromProfile: boolean;fromLibrary:boolean}) {
-    const client = useTRPCClient()
     const {getxCloudToken} = useAuth()
     const artwork = useXboxTitleHistory(account.xuid)
     const game = artwork.data?.find(item => item.titleId === title)
     const [search,setSearch] = useState('')
     const {preferences, savePreferences, ready, storageAvailable} = useStreamPreferences()
     const {achievementsFilter: filter, achievementsSort: sort} = preferences
-    const {xuid, ...token} = account
     const orderBy = sort === 'recent' ? 'UnlockTime' as const : undefined
-    const query = useInfiniteQuery({
-        queryKey: ['xbox-achievements', token.uhs, xuid, title, orderBy],
-        queryFn: ({pageParam, signal}) => client.achievements_get_title.query({xuid, token, titleId: title, continuationToken: pageParam, orderBy}, {signal}),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: nextAchievementPage,
-        staleTime: 60 * 1000,
-        retry: false,
-    })
+    const query=useGameAchievements(account.xuid,title,orderBy)
     useEffect(() => {
         if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
             void query.fetchNextPage({cancelRefetch: false})
@@ -240,6 +232,10 @@ function GameAchievements({account, title, fromProfile,fromLibrary}: {account: A
                 <div className="v3-achievement-copy">
                     <h2>{item.name}</h2>
                     {item.description && <p>{item.description}</p>}
+                    {item.progress && <div className="v3-objective">
+                        <progress aria-label={item.name} value={item.progress.current} max={item.progress.target}/>
+                        <span>{item.progress.current.toLocaleString()} / {item.progress.target.toLocaleString()}</span>
+                    </div>}
                     <p className={item.unlocked ? 'v3-achievement-unlocked' : undefined}>
                         {item.unlocked ? item.unlockedAt ? 'Unlocked ' + new Date(item.unlockedAt).toLocaleDateString() : 'Unlocked' : 'Locked'}
                         {item.gamerscore !== undefined ? ' · ' + item.gamerscore + ' G' : ''}

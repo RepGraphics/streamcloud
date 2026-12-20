@@ -13,7 +13,7 @@ import useXboxPlaytime from '../contexts/useXboxPlaytime'
 import {playtimeLabel} from '../utils/mygames'
 import useXboxFriends from '../contexts/useXboxFriends'
 import useXboxPresence from '../contexts/useXboxPresence'
-import useXboxTitleHistory, {type XboxTitle} from '../contexts/useXboxTitleHistory'
+import useXboxTitleHistory, {recentlyPlayed} from '../contexts/useXboxTitleHistory'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import {imageFileTypes, readLocalArtwork} from '../utils/localart'
 import {useTRPCClient} from '../utils/trpc'
@@ -26,18 +26,6 @@ const gameViews = [
     {id: 'complete', label: 'Gamerscore complete', empty: 'No games with full Gamerscore in the loaded history.'},
 ] as const
 const shelfPageSize = 6
-
-function recentlyPlayed(titles: XboxTitle[] = []) {
-    const games = titles.flatMap(({titleId, played, urls, landscape}) =>
-        played ? [{titleId, ...played, urls, landscape}] : [])
-    games.sort((a, b) => b.at - a.at)
-    const seen = new Set<string>()
-    return games.filter(game => {
-        if (seen.has(game.titleId)) return false
-        seen.add(game.titleId)
-        return true
-    }).slice(0, 12)
-}
 
 function RecentlyPlayed({games, revision,minutes}: {games: ReturnType<typeof recentlyPlayed>; revision: number;minutes?:Record<string,number>}) {
     const rail = useRef<HTMLUListElement>(null)

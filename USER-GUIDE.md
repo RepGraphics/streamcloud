@@ -192,6 +192,16 @@ Press **F8** (default) to pin the streaming toolbar. Configure additional stream
 
 Recording is opt-in, local WebM capture (up to five minutes, with a 128 MiB stop threshold). Screenshots and clips do not include visual filters or interface overlays. Save recordings before leaving the session; temporary clips are held in memory. Explicitly save screenshots and clips to the local Capture library under Settings for preview, rename, download or deletion. The library is limited to 512 MiB or 200 items and does not automatically delete existing captures.
 
+### Track achievements during play (V3)
+
+Open **Stream controls → Tracker** during Cloud Gaming or Remote Play. Cloud Gaming selects the game when its Xbox title ID is available. Remote Play can suggest a foreground Xbox game from your account activity. That activity can come from another console. Choose the game from Xbox history if the suggestion is missing or incorrect.
+
+Pin up to three locked achievements, then close the controls to see them over the video. Choose **Move to right** or **Move to left** to keep the tracker clear of the game’s HUD. **Load more achievements** retrieves the next page. Turn off **Locked only** to see earned achievements.
+
+While you have pins, the app checks progress about once a minute in the foreground. You can also refresh manually. Xbox may delay updates. The tracker and the Achievements page show a numeric counter when Xbox supplies one unambiguous objective. Secret achievements stay hidden until unlocked.
+
+Pins last for the current stream. Selecting a different game or choosing **Clear pins** removes them. The overlay is hidden while controls or picture-in-picture are open.
+
 ### Game binding profiles (V3)
 
 1. Open **Settings → Controller → Game binding profiles**. Choose **New profile**, enter a name and select **Create profile**. This copies the currently selected layout. Select **Device defaults** to edit the original layout.

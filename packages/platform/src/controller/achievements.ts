@@ -37,13 +37,23 @@ const progress = z.object({
 const artTypes = ['Tile', 'FeaturePromotionalSquareArt', 'BoxArt', 'Poster']
 const landscapeTypes = ['TitledHeroArt', 'Hero', 'SuperHeroArt', 'WideBackgroundImage']
 
+function objectiveProgress(input:unknown) {
+    // Multiple requirements can have different units. Do not combine their counters.
+    if (!Array.isArray(input) || input.length!==1) return
+    const counter=(value:unknown)=>typeof value==='string' && /^\d{1,15}$/.test(value) ? Number(value) : value
+    const current=counter(input[0]?.current)
+    const target=counter(input[0]?.target)
+    if (typeof current==='number' && typeof target==='number' && Number.isSafeInteger(current)
+        && Number.isSafeInteger(target) && current>=0 && target>0 && current<=target) return {current,target}
+}
+
 const achievement = z.object({
     id: z.string().min(1).max(128),
     serviceConfigId: z.string().max(128).nullish(),
     name: z.string().trim().max(256).nullish(),
     progressState: z.string().max(64).nullish(),
     isSecret: z.boolean().nullish(),
-    progression: z.object({timeUnlocked: z.string().max(64).nullish()}).nullish(),
+    progression: z.object({timeUnlocked: z.string().max(64).nullish(),requirements:z.unknown().optional()}).nullish(),
     description: z.string().max(2000).nullish(),
     lockedDescription: z.string().max(2000).nullish(),
     rewards: z.array(z.object({type: z.string(), value: z.string()})).nullish(),
@@ -51,6 +61,7 @@ const achievement = z.object({
 }).transform(item => {
     const unlocked = item.progressState === 'Achieved'
     const hidden = Boolean(item.isSecret) && !unlocked
+    const progress=!hidden && !unlocked && objectiveProgress(item.progression?.requirements)
     const reward = item.rewards?.find(entry => entry.type === 'Gamerscore')?.value
     const unlockedAt = unlocked && item.progression?.timeUnlocked ? Date.parse(item.progression.timeUnlocked) : NaN
     return {
@@ -60,6 +71,7 @@ const achievement = z.object({
         gamerscore: !hidden && reward && /^\d{1,6}$/.test(reward) ? Number(reward) : undefined,
         game: item.titleAssociations?.[0]?.name || undefined,
         unlocked,
+        ...(progress ? {progress} : {}),
         unlockedAt: Number.isFinite(unlockedAt) && unlockedAt > 0 ? unlockedAt : undefined,
     }
 })
