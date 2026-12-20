@@ -279,6 +279,21 @@
 .v3-page-header > .v3-button { min-height: 38px; font-size: .85rem; }
 .v3-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .v3-actions .v3-button { min-height: 39px; }
+.v3-key-profiles { display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0,1fr); padding: 12px; border-radius: 10px; background: var(--v3-background); overflow-wrap: anywhere; }
+.v3-key-profiles .v3-field { width: 100%; }
+.v3-key-profiles summary { cursor: pointer; }
+.v3-key-profile-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.v3-key-profile-header svg { color: var(--v3-accent); }
+.v3-key-profile-header .v3-button { margin-left: auto; }
+.v3-key-profile-header span { flex: 1 1 140px; }
+.v3-key-profiles details .v3-key-profile-header { margin-top: 8px; }
+.v3-key-profiles small { line-height: 1.45; }
+.v3-key-preview { display: flex; flex-wrap: wrap; gap: 7px 16px; }
+.v3-key-preview span { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; }
+.v3-key-preview b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #101419; background: #83d989; font-size: .75rem; }
+.v3-key-preview span:nth-child(2) b { background: #ff8383; }
+.v3-key-preview span:nth-child(3) b { background: #75bfff; }
+.v3-key-preview span:nth-child(4) b { background: #f8d870; }
 .v3-keyboard-editor { min-width: 0; padding: 12px; border: 1px solid var(--v3-border); border-radius: 9px; background: var(--v3-surface); }
 .v3-keyboard-editor summary { cursor: pointer; font-weight: 650; }
 .v3-keyboard-fields { display: grid; gap: 11px; padding-top: 13px; }

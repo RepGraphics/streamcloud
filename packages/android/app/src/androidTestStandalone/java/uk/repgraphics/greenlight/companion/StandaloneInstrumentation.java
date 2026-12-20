@@ -155,6 +155,19 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 !document.querySelector('dialog[open]') && document.querySelector('h1')?.textContent === 'My Consoles'
                 """)) && windowFocused(web), "Android Back did not dismiss console personalization");
             clickControl(web, "article button", "Remote Play", "Fixture Standby Xbox");
+            clickControl(web, ".v3-session-setup label", "Keyboard & mouse controller emulation");
+            clickControl(web, ".v3-key-profiles summary", "Keyboard & mouse bindings");
+            clickControl(web, ".v3-key-profiles button", "Use WASD + mouse preset");
+            clickControl(web, ".v3-key-profiles button", "New profile");
+            clickControl(web, ".v3-key-profiles button", "Create profile");
+            clickControl(web, "button", "Back to consoles");
+            clickControl(web, "article button", "Remote Play", "Fixture Standby Xbox");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelector('.v3-key-profiles select')?.value === 'Fixture Standby Xbox'
+                    && document.querySelector('.v3-keyboard-map dd')?.textContent === 'Space'
+                """)), "Remote Play did not restore the keyboard profile for this Xbox");
+            clickControl(web, ".v3-key-profiles button", "Remove automatic profile");
+            clickControl(web, ".v3-session-setup label", "Keyboard & mouse controller emulation");
             clickControl(web, "button", "Start Remote Play");
             verifyRemotePlayReport(web);
             clickControl(web, "button", "End stream and return to setup");
@@ -165,6 +178,9 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, "document.querySelector('h1')?.textContent === 'My Consoles'")),
                 "Android Back did not exit stream setup");
             clickControl(web, "article button", "Remote Play", "Fixture Awake Xbox");
+            await(() -> "true".equals(evaluate(web, """
+                !!document.querySelector('.v3-session-setup') && !document.querySelector('.v3-key-profiles')
+                """)), "Keyboard profile changed the device defaults");
             await(() -> "true".equals(evaluate(web, """
                 (() => {
                     const input = [...document.querySelectorAll('select')].find(element =>

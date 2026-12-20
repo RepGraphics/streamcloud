@@ -192,6 +192,18 @@ Press **F8** (default) to pin the streaming toolbar. Configure additional stream
 
 Recording is opt-in, local WebM capture (up to five minutes, with a 128 MiB stop threshold). Screenshots and clips do not include visual filters or interface overlays. Save recordings before leaving the session; temporary clips are held in memory. Explicitly save screenshots and clips to the local Capture library under Settings for preview, rename, download or deletion. The library is limited to 512 MiB or 200 items and does not automatically delete existing captures.
 
+### Game binding profiles (V3)
+
+1. Open **Settings → Controller → Game binding profiles**. Choose **New profile**, enter a name and select **Create profile**. This copies the currently selected layout. Select **Device defaults** to edit the original layout.
+2. Expand **Keyboard & mouse bindings**. Choose **Use WASD + mouse preset** or select a controller action and a primary or alternate input. Select **Bind input** and press a key, click a mouse button or scroll in the capture area. Use **Test keyboard & mouse bindings** to try the profile without starting a stream.
+3. In stream setup, enable **Keyboard & mouse controller emulation**, choose the profile and select **Always use for this game** or **Always use for this Xbox**. You can also create a profile here from the current session and opt into automatic loading.
+
+Cloud Gaming matches the game ID. Remote Play connects to the Xbox dashboard, so automatic loading uses the console ID. When you change games on that Xbox, open **Input** during playback to switch profiles without reconnecting. A controller connected directly to the console takes precedence.
+
+Settings edits save immediately. In a stream, edits last for that session unless you select **Update profile** to change every linked game or **New profile** to save a separate copy. **Remove automatic profile** leaves the current session unchanged. On the next launch, the ordinary saved setup or device defaults apply. Profiles override only keyboard emulation and mouse bindings. They leave video quality, audio and physical controller mappings alone.
+
+Profiles and assignments stay on this device across restarts and are excluded from settings exports. You can store up to 50 profiles and 100 automatic assignments. Rename, unlink or delete profiles under **Settings → Controller**.
+
 ### Keyboard gamepad emulation
 
 Enable keyboard emulation in input settings. Default mappings include:

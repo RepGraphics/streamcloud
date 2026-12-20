@@ -8,6 +8,7 @@ import type {WebTouchMode} from '../renderer/utils/sessionoptions'
 import type {CloudSort} from '../renderer/utils/cloudlibrary'
 import {webRecordingPreferences, webReplayDurations} from './recordingpreferences'
 import {normalizeTargetSetups,type SavedTargetSetup} from './websetup'
+import {normalizeKeyboardProfiles,type KeyboardProfile} from './keyboardprofiles'
 import {normalizeConsoleAppearances,normalizeConsoleReferences,normalizeProfileAppearances,type ConsoleAppearance,type ConsoleReference,type ProfileAppearance} from './dashboardappearance'
 import {normalizeVideoUpscale,type VideoUpscale} from './upscaling'
 import {normalizeKeyboardController,type KeyboardController} from '../../player/src/client/lib/input/keyboardcontroller'
@@ -53,6 +54,7 @@ export interface StreamPreferences {
     multipleControllers: boolean
     keyboard: boolean
     keyboardControls: KeyboardController
+    keyboardProfiles: KeyboardProfile[]
     playbackShortcuts: PlaybackShortcuts
     theme: typeof appearanceThemes[number]
     accent: typeof appearanceAccents[number]
@@ -97,7 +99,7 @@ export interface StreamPreferences {
 
 export const defaultStreamPreferences: StreamPreferences = {
     resolution: 1080, bitrate: 0, showStats: true, keepScreenAwake: false, startPage: 'cloud', recordSessionHistory: false, multipleControllers: true,
-    keyboard: false, keyboardControls: normalizeKeyboardController(null), ...normalizeAppearance(null,null), vibration: true, preset: 'standard', deadzone: null,
+    keyboard: false, keyboardControls: normalizeKeyboardController(null), keyboardProfiles: [], ...normalizeAppearance(null,null), vibration: true, preset: 'standard', deadzone: null,
     playbackShortcuts: normalizePlaybackShortcuts(null),
     remoteResolution: null, remoteBitrate: null, remoteAutoReconnect: true, remoteAdaptiveReconnect: false, gameLanguage: '',
     volume: 1, muted: false, videoFilters: validateVideoFilters(null), videoUpscale: 'off', videoFraming: 'fit',
@@ -123,6 +125,7 @@ export function normalizeStreamPreferences(input: unknown): StreamPreferences {
         multipleControllers: typeof value.multipleControllers === 'boolean' ? value.multipleControllers : defaults.multipleControllers,
         keyboard: typeof value.keyboard === 'boolean' ? value.keyboard : defaults.keyboard,
         keyboardControls: normalizeKeyboardController(value.keyboardControls),
+        keyboardProfiles: normalizeKeyboardProfiles(value.keyboardProfiles),
         playbackShortcuts: normalizePlaybackShortcuts(value.playbackShortcuts),
         ...normalizeAppearance(value.theme,value.accent),
         vibration: typeof value.vibration === 'boolean' ? value.vibration : defaults.vibration,
@@ -178,7 +181,7 @@ export function preferredControllerProfile(preferences: StreamPreferences) {
 }
 
 export function portableStreamPreferences(preferences: StreamPreferences) {
-    const {targetSetups, consoleAppearances, consolePins, lastPlayedConsoles, profileAppearances, ...portable} = preferences
+    const {targetSetups, keyboardProfiles, consoleAppearances, consolePins, lastPlayedConsoles, profileAppearances, ...portable} = preferences
     return portable
 }
 
@@ -186,6 +189,7 @@ export function applyPortableStreamPreferences(defaults: StreamPreferences, loca
     return {
         ...defaults,
         targetSetups: local.targetSetups,
+        keyboardProfiles: local.keyboardProfiles,
         consoleAppearances: local.consoleAppearances,
         consolePins: local.consolePins,
         lastPlayedConsoles: local.lastPlayedConsoles,

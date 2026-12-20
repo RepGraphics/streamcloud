@@ -5,8 +5,7 @@ import DeviceCompatibility from '../components/devicecompatibility'
 import {ArrowLeft, AudioLines, ChevronRight, Cloud, Gamepad2, HardDrive, LayoutGrid, ListChecks, Video, Monitor, Palette} from 'lucide-react'
 import ControllerBindings from '../components/controllerbindings'
 import ControllerCalibration from '../components/controllercalibration'
-import KeyboardBindings from '../components/keyboardbindings'
-import KeyboardInputTest from '../components/keyboardinputtest'
+import KeyboardProfiles from '../components/keyboardprofiles'
 import DashboardLayout from '../components/dashboardlayout'
 import SavedStreamSetups from '../components/savedstreamsetups'
 import TouchOpacitySelect from '../components/touchopacityselect'
@@ -260,8 +259,7 @@ export default function SettingsPage() {
             <Section title="Input modes">
                 <Toggle id="controller-paired" title="Controller connected directly to Xbox" description="Use only the controller paired with your Xbox during Remote Play." checked={preferences.consolePaired} onChange={consolePaired => update({consolePaired})}/>
                 <Toggle id="controller-keyboard" title="Keyboard & mouse controller emulation" checked={preferences.keyboard} onChange={keyboard => update({keyboard})}/>
-                <KeyboardBindings value={preferences.keyboardControls} onChange={keyboardControls => void update({keyboardControls})}/>
-                <KeyboardInputTest bindings={preferences.keyboardControls}/>
+                <KeyboardProfiles/>
                 <Row id="controller-touch" title="Touch input">
                     <select id="controller-touch" className="v3-field" value={preferences.touch} onChange={event => update({touch: event.target.value as WebTouchMode})}>
                         <option value="off">Off</option><option value="controller">On-screen controller</option><option value="direct">Direct touch</option>
