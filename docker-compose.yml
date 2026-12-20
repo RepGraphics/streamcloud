@@ -1,0 +1,16 @@
+services:
+  streamcloud:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "8787"
+    environment:
+      STREAMCLOUD_USERNAME: ${STREAMCLOUD_USERNAME:?Set a private site username}
+      STREAMCLOUD_PASSWORD: ${STREAMCLOUD_PASSWORD:?Set a private site password}
+      STREAMCLOUD_COOKIE_SECURE: "true"

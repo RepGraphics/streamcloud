@@ -1,0 +1,38 @@
+name: Self-host Docker Compose
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/self-host-compose.yml'
+      - '.dockerignore'
+      - 'Dockerfile'
+      - 'docker-compose*.yml'
+      - 'packages/pages/scripts/**'
+      - 'packages/pages/src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check proxy and local deployments
+        shell: bash
+        run: |
+          set -euo pipefail
+          export STREAMCLOUD_USERNAME=preview
+          STREAMCLOUD_PASSWORD="$(openssl rand -hex 32)"
+          export STREAMCLOUD_PASSWORD
+          trap 'docker compose down' EXIT
+          docker compose up -d --build --wait --wait-timeout 60
+          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$(docker compose ps -q streamcloud)")" = 0
+          docker compose run --rm -T --no-deps streamcloud node - < packages/pages/scripts/check-compose.cjs
+          docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --wait --wait-timeout 60
+          test "$(docker compose port streamcloud 8787)" = '127.0.0.1:8787'
+          node packages/pages/scripts/check-compose.cjs --local

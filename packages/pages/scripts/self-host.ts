@@ -10,6 +10,7 @@ import {isRpcPath} from '../src/rpcpolicy'
 
 const username = process.env.STREAMCLOUD_USERNAME
 const password = process.env.STREAMCLOUD_PASSWORD
+const host = process.env.STREAMCLOUD_HOST ?? '127.0.0.1'
 const port = Number(process.env.STREAMCLOUD_PORT ?? 8787)
 const secureCookieSetting = process.env.STREAMCLOUD_COOKIE_SECURE ?? 'false'
 const root = resolve(__dirname, 'public')
@@ -25,6 +26,9 @@ if (!username || username.includes(':') || !password) {
 }
 if (secureCookieSetting !== 'true' && secureCookieSetting !== 'false') {
     throw new Error('STREAMCLOUD_COOKIE_SECURE must be true or false.')
+}
+if (host !== '127.0.0.1' && host !== '0.0.0.0') {
+    throw new Error('STREAMCLOUD_HOST must be 127.0.0.1 or 0.0.0.0.')
 }
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('STREAMCLOUD_PORT must be an integer between 1 and 65535.')
@@ -345,6 +349,6 @@ createServer({requestTimeout: 30_000}, (request, response) => {
         if (response.headersSent) response.destroy()
         else reply(response, 500, 'StreamCloud could not complete the request.')
     })
-}).listen(port, '127.0.0.1', () => {
-    console.log('StreamCloud listening on http://127.0.0.1:' + port)
+}).listen(port, host, () => {
+    console.log('StreamCloud listening on http://' + host + ':' + port)
 })

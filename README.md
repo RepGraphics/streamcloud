@@ -42,7 +42,7 @@ Classic remains the recommended default. V3 and advanced input/rendering feature
 | Linux / handheld PCs | AppImage or DEB |
 | macOS | Classic Universal DMG or V3 Apple silicon DMG |
 | Android | Standalone V3 preview APK |
-| Web | Private self-host archive |
+| Web | [Dokploy or Docker Compose](packages/pages/SELF-HOSTING.md#deploy-on-dokploy) or private Node.js archive |
 
 Download a [published release](https://github.com/RepGraphics/streamcloud/releases), or get the latest successful [development build](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml) for this fork. Development builds may be unsigned and require GitHub sign-in.
 

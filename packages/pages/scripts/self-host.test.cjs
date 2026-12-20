@@ -16,6 +16,18 @@ test('self-host with missing credentials exits before serving', () => {
     assert.match(result.stderr, /Set STREAMCLOUD_USERNAME/)
 })
 
+test('invalid bind addresses cannot turn the HTTP listener into a named pipe', () => {
+    const env = {
+        ...process.env,
+        STREAMCLOUD_USERNAME: username,
+        STREAMCLOUD_PASSWORD: password,
+        STREAMCLOUD_HOST: 'invalid-host',
+    }
+    const result = spawnSync(process.execPath, [server], {env, encoding:'utf8', timeout:5000})
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /STREAMCLOUD_HOST must be/)
+})
+
 test('site credentials protect pages, assets and Xbox RPC with an expiring session', {timeout: 15000}, async t => {
     const portFinder = createServer()
     portFinder.listen(0, '127.0.0.1')
@@ -30,10 +42,13 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
         STREAMCLOUD_COOKIE_SECURE: 'true',
         STREAMCLOUD_PORT: String(port),
     }
+    delete env.STREAMCLOUD_HOST
     const child = spawn(process.execPath, [server], {env, stdio: ['ignore', 'pipe', 'inherit']})
     t.after(() => child.kill())
     await Promise.race([
-        once(child.stdout, 'data'),
+        once(child.stdout, 'data').then(([line]) => {
+            assert.equal(line.toString().trim(), 'StreamCloud listening on http://127.0.0.1:' + port)
+        }),
         once(child, 'exit').then(([code]) => { throw Error('Self-host stopped with code ' + code) }),
     ])
 
