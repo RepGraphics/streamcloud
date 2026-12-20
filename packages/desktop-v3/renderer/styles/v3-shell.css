@@ -316,17 +316,56 @@
 .v3-games-heading label { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; color: var(--v3-accent); }
 .v3-games-heading label svg { flex: none; }
 .v3-games-heading .v3-field { min-width: 0; max-width: 260px; color: var(--v3-text); }
-.v3-my-games { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,320px),1fr)); gap: 13px; }
-.v3-my-games > li { display: grid; grid-template-columns: min(36%,130px) minmax(0,1fr); overflow: hidden; border-radius: 9px; background: var(--v3-surface); }
-.v3-my-games .v3-game-art { min-height: 140px; }
-.v3-my-games .v3-game-art img { object-position: center; }
-.v3-my-game-copy { display: flex; flex-direction: column; align-items: start; gap: 4px; padding: 13px; overflow-wrap: anywhere; }
-.v3-my-game-copy strong { margin-bottom: 2px; font-size: .96rem; line-height: 1.24; }
-.v3-my-game-copy small { color: var(--v3-muted); line-height: 1.35; }
+.v3-my-games { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,176px),1fr)); gap: clamp(10px,1.1vw,18px); }
+.v3-library-card { display: flex; flex-direction: column; min-width: 0; border-radius: 9px; background: var(--v3-surface); }
+.v3-library-card[data-complete=true] { background: color-mix(in srgb,var(--v3-accent) 11%,var(--v3-surface)); }
+.v3-library-card:focus-within { outline: 2px solid var(--v3-accent); outline-offset: 3px; }
+.v3-library-open { display: flex; flex: 1; flex-direction: column; text-align: left; cursor: pointer; border-radius: inherit; min-width: 0; }
+.v3-library-open:hover { background: var(--v3-control); }
+.v3-library-cover { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.v3-library-cover .v3-game-art { position: absolute; inset: 0; border-radius: 9px 9px 0 0; }
+.v3-library-cover .v3-game-art img { object-position: center; }
+.v3-library-pass { position: absolute; left: 7px; bottom: 7px; padding: 3px 6px; color: #fff; background: #080b0dee; border-radius: 3px; text-transform: uppercase; font-size: .65rem; font-weight: 800; letter-spacing: .035em; }
+.v3-library-complete { position: absolute; right: 7px; bottom: 7px; padding: 2px; background: var(--v3-accent-ink); color: var(--v3-accent); border-radius: 50%; }
+.v3-my-game-copy { display: flex; flex-direction: column; width: 100%; flex: 1; min-width: 0; gap: 4px; padding: 11px; overflow-wrap: anywhere; }
+.v3-my-game-copy strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .94rem; line-height: 1.24; }
+.v3-my-game-copy small, .v3-library-card > small { color: var(--v3-muted); font-size: .78rem; line-height: 1.35; }
+.v3-my-game-copy small:empty { display: none; }
 .v3-my-game-copy small:first-of-type { color: var(--v3-accent); }
-.v3-my-game-copy > .v3-button { min-height: 38px; margin-top: auto; padding: 7px 10px; font-size: .83rem; }
-.v3-my-game-copy > small:last-of-type { margin-bottom: 7px; }
-.v3-platform-android .v3-my-game-copy > .v3-button { min-height: 44px; }
+.v3-library-progress, .v3-library-played { margin-top: auto; padding-top: 6px; }
+.v3-library-progress > span, .v3-library-played { display: flex; gap: 5px; align-items: center; font-size: .76rem; font-weight: 600; color: var(--v3-muted); }
+.v3-library-progress > span > span { margin-left: auto; }
+.v3-library-progress progress, .v3-hub-stats progress { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: var(--v3-accent); }
+.v3-library-card > .v3-button, .v3-library-card > small { margin: 0 9px 9px; }
+.v3-library-card > .v3-button { min-height: 36px; padding: 6px 8px; font-size: .8rem; }
+.v3-platform-android .v3-library-card > .v3-button { min-height: 44px; }
+.v3-my-games[data-layout=list] { grid-template-columns: repeat(auto-fill,minmax(min(100%,340px),1fr)); }
+.v3-my-games[data-layout=list] .v3-library-open { flex-direction: row; align-items: center; }
+.v3-my-games[data-layout=list] .v3-library-cover { width: min(32%,110px); margin: 9px 0 9px 9px; }
+.v3-my-games[data-layout=list] .v3-game-art { border-radius: 5px; }
+.v3-my-games[data-layout=list] .v3-library-pass { font-size: .57rem; left: 4px; bottom: 4px; }
+.v3-my-games[data-layout=list] .v3-library-complete { top: 4px; right: 4px; }
+.v3-library-hub.v3-game-dialog { width: min(760px,calc(100% - 24px)); }
+.v3-library-hub .v3-game-dialog-visual .v3-game-art { height: clamp(120px,32dvh,290px); }
+.v3-library-hub .v3-game-dialog-visual .v3-icon-button { z-index: 1; }
+.v3-library-hub .v3-game-dialog-body { overflow-wrap: anywhere; }
+.v3-hub-location { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--v3-accent); }
+.v3-hub-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); margin-top: 8px; padding: 15px; background: var(--v3-control); border-radius: 8px; }
+.v3-hub-stats dt { color: var(--v3-muted); font-size: .8rem; }
+.v3-hub-stats dd { font-size: clamp(1rem,1.7vw,1.22rem); font-weight: 650; }
+@media (max-width: 610px) {
+  .v3-my-games[data-layout=grid] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .v3-library-filters.v3-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 6px; }
+  .v3-library-filters .v3-search { grid-column: 1/-1; }
+  .v3-library-filters .v3-field { width: 100%; min-width: 0; padding-inline: 6px; font-size: .78rem; }
+  .v3-library-filters .v3-search .v3-field { padding-left: 32px; }
+  .v3-library-card > .v3-button { font-size: .76rem; padding-inline: 3px; gap: 4px; }
+  .v3-my-game-copy { padding: 9px; }
+  .v3-hub-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 350px) {
+  .v3-library-card > .v3-button svg { display:none; }
+}
 .v3-library-feature { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(208px, 30vw, 296px); margin-bottom: 22px; overflow: hidden; border: 1px solid var(--v3-border); border-radius: 16px; background: #1c2926; }
 .v3-library-feature > .v3-game-art, .v3-library-feature::after { position: absolute; inset: 0; z-index: -1; }
 .v3-library-feature > .v3-game-art > svg { visibility: hidden; }

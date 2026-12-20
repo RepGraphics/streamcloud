@@ -274,16 +274,27 @@ public final class StandaloneInstrumentation extends Instrumentation {
             document.querySelector('.v3-my-games strong')?.textContent === 'Fixture Game'
                 && document.querySelectorAll('.v3-my-games li').length === 1
                 && document.querySelector('.v3-my-games').textContent.includes('Owned')
-                && document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
+                && document.querySelector('.v3-library-card > .v3-button')?.textContent.trim() === 'Uninstall'
+                && document.querySelector('.v3-library-progress progress')?.value === 2
                 && document.querySelector('.v3-my-games').textContent.includes('Installed on Fixture Standby Xbox')
                 && document.querySelector('.v3-my-games').textContent.includes('Drive not reported')
             """)), "missing drive information hid uninstall on an identified game");
+        scrollAndTapWebControl(web, ".v3-library-open");
+        await(() -> "true".equals(evaluate(web, """
+            document.querySelector('.v3-library-hub:modal')?.textContent.includes('2h 5m')
+                && document.querySelector('.v3-hub-stats')?.textContent.includes('75 / 500')
+                && document.querySelector('.v3-library-hub a')?.href.includes('title=500')
+            """)), "My Games did not show Xbox time played, Gamerscore and the correct title link");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> "true".equals(evaluate(web, """
+            !document.querySelector('.v3-library-hub') && !!document.querySelector('.v3-library-open')
+            """)), "Back did not close the game details");
         clickControl(web, ".v3-collections button", "Game Pass");
         clickControl(web, ".v3-my-games button", "Install on Xbox");
         clickControl(web, ".v3-game-command[open] button", "Install");
         clickControl(web, ".v3-game-command[open] button", "Done");
         await(() -> "true".equals(evaluate(web, """
-            document.querySelector('.v3-my-games button')?.textContent.trim() === 'Uninstall'
+            document.querySelector('.v3-library-card > .v3-button')?.textContent.trim() === 'Uninstall'
                 && window.remotePlayFixture.gameCommands.join(',') === 'UninstallPackage,InstallPackages'
             """)), "install did not refresh the selected Xbox");
         clickControl(web, ".v3-android-navigation a", "Consoles");
@@ -885,6 +896,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
             """)), "the Xbox-style profile game shelf or Gamerscore did not load");
         await(() -> "true".equals(evaluate(web, """
             [...document.querySelectorAll('.v3-profile-played strong')].map(item => item.textContent).join(',') === 'Fixture Game,Zero-point Fixture'
+                && document.querySelector('.v3-profile-played')?.textContent.includes('2h 5m')
             """)), "recently played games did not follow visible Xbox play dates");
         scrollAndTapWebControl(web, ".v3-profile-played a");
         await(() -> "true".equals(evaluate(web, """

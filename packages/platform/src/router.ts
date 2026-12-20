@@ -120,6 +120,9 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             xuid: xboxUserId.optional(),
         })).query(({input, signal}) => presence.get(input.token, input.xuid, signal)),
 
+        xbox_playtime: publicProcedure.input(z.object({
+            token:xboxAccountToken,xuid:xboxUserId,titleIds:z.array(z.string().regex(/^[1-9]\d{0,9}$/)).min(1).max(12),
+        })).query(({input,signal})=>achievements.playtime(input,signal)),
         achievements_get_games: publicProcedure.input(achievementAccount).query(({input, signal}) => achievements.games(input, signal)),
         achievements_get_artwork: publicProcedure.input(achievementAccount.omit({continuationToken: true}))
             .query(({input, signal}) => achievements.artwork(input, signal)),

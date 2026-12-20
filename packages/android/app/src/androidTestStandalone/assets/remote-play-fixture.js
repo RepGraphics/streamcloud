@@ -175,10 +175,17 @@
                     name:'Fixture Game',state:'Active',placement:'Full',lastModified:'2026-01-02T03:04:05.000Z',
                     activity:{richPresence:'Playing the fixture'},
                 }]}]})
-            case 'titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image':
+            case 'userstats.xboxlive.com/batch':
+                check(method==='POST' && json().xuids.join(',')==='1234'
+                    && json().stats.every(row=>row.name==='MinutesPlayed'), 'playtime batch')
+                return reply(200,{statlistscollection:[{arrangebyfieldid:'1234',stats:[
+                    {xuid:'1234',titleid:'500',name:'MinutesPlayed',value:'125'},
+                ]}]})
+            case 'titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image,achievement':
                 return reply(200, {titles:[
                     {type:'Game',titleId:'200',name:'Zero-point Fixture',titleHistory:{visible:true,lastTimePlayed:'2026-01-03T00:00:00Z'}},
-                    {type:'Game',titleId:'500',name:'Fixture Game',titleHistory:{visible:true,lastTimePlayed:'2026-02-03T00:00:00Z'}},
+                    {type:'Game',titleId:'500',name:'Fixture Game',titleHistory:{visible:true,lastTimePlayed:'2026-02-03T00:00:00Z'},
+                        achievement:{currentAchievements:2,totalAchievements:10,currentGamerscore:75,totalGamerscore:500}},
                     {type:'Game',titleId:'500',name:'Older duplicate',titleHistory:{visible:true,lastTimePlayed:'2026-01-01T00:00:00Z'}},
                     {type:'Game',titleId:'600',name:'Hidden',titleHistory:{visible:false,lastTimePlayed:'2026-03-03T00:00:00Z'}},
                 ]})
@@ -246,7 +253,7 @@
                 return reply(200,[{siglId:target.searchParams.get('id')},{id:'GAME12345678'}])
             case 'catalog.gamepass.com/v3/products':
                 return reply(200,{Products:{
-                    ABCD12345678:{ProductTitle:'Fixture Game'},
+                    ABCD12345678:{ProductTitle:'Fixture Game',XboxTitleId:'500'},
                     GAME12345678:{ProductTitle:'Game Pass Fixture'},
                 }})
             case 'xccs.xboxlive.com/lists/devices':

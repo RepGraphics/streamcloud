@@ -1,8 +1,26 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {filterGames,libraryGames,ownedProducts} from '../../../desktop-v3/renderer/utils/mygames'
+import {filterGames,libraryGames,ownedProducts,playtimeLabel} from '../../../desktop-v3/renderer/utils/mygames'
 import {driveKey,driveLabel,namedConsoles,normalizeConsoles} from '../../../desktop-v3/renderer/utils/consoles'
 import {hydrateCloudTitles} from '../../../desktop-v3/renderer/utils/cloudlibrary'
+
+test('My Games matches Xbox history by title ID, respects separate editions and filters by unlocks',()=>{
+    const owned=new Map([['AAAA11112222','Race'],['BBBB11112222','Race']])
+    const metadata=hydrateCloudTitles([...owned.keys()].map(productId=>({id:productId,productId,name:'',publisher:'',entitled:false})),
+        {data:{Products:{AAAA11112222:{XboxTitleId:'512'},BBBB11112222:{XboxTitleId:513}}}})
+    const game={titleId:'512',urls:[],played:{name:'Race',at:400},progress:{currentAchievements:3,totalAchievements:5,currentGamerscore:90,totalGamerscore:100}}
+    const games=libraryGames([{name:'Race',kind:'game',productId:'AAAA11112222',titleId:'511'}],
+        owned,new Set(),new Map(metadata.map(row=>[row.productId,row])),[
+            game,{...game,titleId:'511',played:{name:'Race',at:300}},
+            {...game,titleId:'513',progress:{...game.progress,currentAchievements:5}},
+            {...game,titleId:'513',played:{name:'Race',at:100}},
+        ])
+    assert.deepEqual(filterGames(games,'all','','played').map(row=>row.title?.titleId),['513','511'])
+    assert.deepEqual(filterGames(games,'owned','','name','complete').map(row=>row.productId),['BBBB11112222'])
+    assert.deepEqual(filterGames(games,'installed','','name','started').map(row=>row.productId),['AAAA11112222'])
+    assert.equal(filterGames(games,'all','','name','console').length,1)
+    assert.deepEqual([0,45,120,125].map(playtimeLabel),['0m','45m','2h','2h 5m'])
+})
 
 test('owned games include non-streaming titles without offering PC-only products for Xbox installation',()=>{
     const owned=new Map([['AAAA11112222',''],['BBBB11112222','']])

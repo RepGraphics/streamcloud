@@ -1,19 +1,17 @@
 import {useEffect, useMemo, useState} from 'react'
 import Head from 'next/head'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {Gamepad2, RefreshCw, Search} from 'lucide-react'
+import {Gamepad2, LayoutGrid, List, RefreshCw, Search} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
-import ConsoleGameAction from '../components/consolegameaction'
-import GameArt from '../components/gameart'
+import LibraryGameCard from '../components/librarygame'
 import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
 import {useTRPCClient} from '../utils/trpc'
-import {driveLabel, namedConsoles, normalizeConsoles, storageSize} from '../utils/consoles'
+import {namedConsoles, normalizeConsoles} from '../utils/consoles'
 import {hydrateCloudTitles, type CloudTitle} from '../utils/cloudlibrary'
-import {filterGames, gameFilters, libraryGames, ownedProducts, type GameFilter} from '../utils/mygames'
-import {xboxStoreArtwork} from '../../shared/xboxart'
+import {filterGames, gameFilters, libraryFilters, libraryGames, ownedProducts, type GameFilter, type LibraryFilter} from '../utils/mygames'
 
 const pageSize = 36
 const emptyOwned = new Map<string,string>()
@@ -72,7 +70,8 @@ function MyGames() {
     const {getxCloudToken,getxHomeToken,authState} = useAuth()
     const cloud = getxCloudToken()
     const market = cloud.market || getxHomeToken().market
-    const {preferences} = useStreamPreferences()
+    const {preferences,savePreferences} = useStreamPreferences()
+    const [extra,setExtra]=useState<LibraryFilter>('all')
     const client = useTRPCClient()
     const [chosen,setChosen] = useState('')
     const [filter,setFilter] = useState<GameFilter>('all')
@@ -127,15 +126,16 @@ function MyGames() {
         ...passIds,
     ])],[ownedIds,passIds,inventory.data])
     const {details,failed,loading} = useProductDetails(ids,refresh)
-    const games = useMemo(()=>libraryGames(inventory.data ?? [],ownedIds,passIds,details),
-        [inventory.data,ownedIds,passIds,details])
+    const games = useMemo(()=>libraryGames(inventory.data ?? [],ownedIds,passIds,details,history.data),
+        [inventory.data,ownedIds,passIds,details,history.data])
     const namedOwned=new Set(games.filter(game=>game.owned).map(game=>game.productId)).size
-    const matches = filterGames(games,filter,search,order)
-    const artwork = new Map(history.data?.map(item=>[item.titleId,item.urls]))
-    const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching
+    const matches = filterGames(games,filter,search,order,extra)
+    const historyFilter=extra==='played'||extra==='started'||extra==='complete'
+    const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching || (historyFilter && history.isFetching)
     const canManage = device && inventory.isSuccess && !devices.isError
     const reload = () => {
         void devices.refetch()
+        if (profile.data?.xuid) void history.refetch()
         if (device) void inventory.refetch()
         void owned.refetch()
         void pass.refetch()
@@ -166,16 +166,30 @@ function MyGames() {
                 {gameFilters[key]}{(key==='installed'||key==='available') && location}
             </button>)}
         </div>
-        <div className="v3-filters v3-section-spacing">
+        <div className="v3-filters v3-section-spacing v3-library-filters">
             <label className="v3-search"><Search size={17} aria-hidden="true"/>
                 <input type="search" className="v3-field" maxLength={100} aria-label="Search My Games" placeholder="Search My Games"
                     value={search} onChange={event=>{setSearch(event.target.value);setLimit(pageSize)}}/>
             </label>
+            <select className="v3-field" aria-label="Filter My Games" value={extra} onChange={event=>{setExtra(event.target.value as LibraryFilter);setLimit(pageSize)}}>
+                {Object.entries(libraryFilters).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select>
             <select className="v3-field" aria-label="Sort My Games" value={order} onChange={event=>{setOrder(event.target.value);setLimit(pageSize)}}>
                 <option value="installed">Installed first</option><option value="name">Name A–Z</option>
-                <option value="size">Largest first</option><option value="recent">Last active</option>
+                <option value="played">Recently played</option><option value="size">Largest first</option><option value="recent">Last active</option>
             </select>
+            <div className="v3-view-switch" role="group" aria-label="Library layout">
+                {(['grid','list'] as const).map(layout=>{
+                    const Icon=layout==='grid' ? LayoutGrid : List
+                    const label=layout==='grid' ? 'Cover grid' : 'Compact list'
+                    return <button key={layout} type="button" title={label} aria-label={label}
+                        aria-pressed={preferences.libraryLayout===layout}
+                        onClick={()=>savePreferences(previous=>({...previous,libraryLayout:layout}))}><Icon size={18} aria-hidden="true"/></button>
+                })}
+            </div>
         </div>
+        {(historyFilter || order==='played') && (history.isError || profile.isError) &&
+            <p className="v3-notice">Couldn’t load your Xbox play history. Refresh to try again.</p>}
         {devices.isError || inventory.isError ? <p className="v3-notice" role="alert">Couldn’t check your Xbox library. Refresh to manage games.</p>
             : !devices.isPending && !device && <p className="v3-notice">Select a linked Xbox with remote management enabled to manage installations.</p>}
         {owned.isError && <p className="v3-notice" role="alert">Couldn’t verify your game licences. Refresh or sign in again to retry.</p>}
@@ -187,27 +201,11 @@ function MyGames() {
             : filter==='owned' && owned.isError && !owned.data ? 'Owned games unavailable.'
             : busy || loading ? (matches.length ? matches.length+' results · Loading more…' : 'Loading games…')
             : matches.length ? matches.length+' results'
-            : filter==='owned' && !search.trim() ? (ownedIds.size ? 'Game names unavailable.' : 'No active digital game licences found.')
+            : filter==='owned' && extra==='all' && !search.trim() ? (ownedIds.size ? 'Game names unavailable.' : 'No active digital game licences found.')
             : 'No matching games.'}</p>
-        <ul className="v3-my-games">
-            {matches.slice(0,limit).map(game=>{
-                const copy = game.installed
-                const drive = device && copy ? driveLabel(device,copy.drive) : undefined
-                const images = copy?.titleId ? artwork.get(copy.titleId) : undefined
-                return <li key={game.key}>
-                    <GameArt sources={[game.art,...(images ?? []).map(url=>xboxStoreArtwork(url,192))]} revision={refresh}/>
-                    <div className="v3-my-game-copy">
-                        <strong>{game.name}</strong>
-                        <small>{[game.owned && 'Owned',game.pass && 'Game Pass',copy && 'Installed'+location].filter(Boolean).join(' · ')}</small>
-                        {copy && <small>{[drive,copy.bytes!==undefined && storageSize(copy.bytes)].filter(Boolean).join(' · ')}</small>}
-                        {game.pcOnly && <small>PC only</small>}
-                        {!game.pcOnly && canManage && device && (copy ? copy.gameKey ?
-                            <ConsoleGameAction action="uninstall" gameKey={copy.gameKey} name={game.name} device={device} drive={drive}/>
-                            : <small>Xbox didn’t identify a unique copy. Manage on console.</small>
-                            : game.productId && <ConsoleGameAction action="install" name={game.name} productId={game.productId} device={device}/>)}
-                    </div>
-                </li>
-            })}
+        <ul className="v3-my-games" data-layout={preferences.libraryLayout}>
+            {matches.slice(0,limit).map(game=><LibraryGameCard key={game.key} game={game} xuid={profile.data?.xuid}
+                device={device} canManage={Boolean(canManage)} location={location} revision={refresh}/>)}
         </ul>
         {matches.length>limit && <button className="v3-button v3-button-secondary v3-section-spacing" type="button" onClick={()=>setLimit(limit+pageSize)}>Show more games</button>}
     </>

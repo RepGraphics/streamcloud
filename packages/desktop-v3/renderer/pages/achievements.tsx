@@ -159,7 +159,7 @@ function Games({account,gamerscore,search,onSearch}: {account: Account;gamerscor
     </>
 }
 
-function GameAchievements({account, title, fromProfile}: {account: Account; title: string; fromProfile: boolean}) {
+function GameAchievements({account, title, fromProfile,fromLibrary}: {account: Account; title: string; fromProfile: boolean;fromLibrary:boolean}) {
     const client = useTRPCClient()
     const {getxCloudToken} = useAuth()
     const artwork = useXboxTitleHistory(account.xuid)
@@ -191,7 +191,7 @@ function GameAchievements({account, title, fromProfile}: {account: Account; titl
     const unlocked = items.filter(item => item.unlocked).length
 
     return <>
-        <Link className="v3-achievement-back" href={fromProfile ? '/profile/' : '/achievements/'} shallow={!fromProfile}><ArrowLeft size={17} aria-hidden="true"/> {fromProfile ? 'Back to profile' : 'All achievements'}</Link>
+        <Link className="v3-achievement-back" href={fromLibrary ? '/my-games/' : fromProfile ? '/profile/' : '/achievements/'} shallow={!fromProfile && !fromLibrary}><ArrowLeft size={17} aria-hidden="true"/> {fromLibrary ? 'Back to My Games' : fromProfile ? 'Back to profile' : 'All achievements'}</Link>
         <header className="v3-page-header v3-game-progress">
             {game && <GameArt sources={[game.landscape, ...game.urls].map(url => xboxStoreArtwork(url, 1080))} lazy={false} revision={artwork.dataUpdatedAt}/>}
             <div><h1>{name || 'Game achievements'}</h1>
@@ -256,16 +256,18 @@ export default function AchievementsPage() {
     const router = useRouter()
     const title = typeof router.query.title === 'string' && /^\d{1,10}$/.test(router.query.title) ? router.query.title : undefined
     const fromProfile = router.query.from === 'profile'
+    const fromLibrary = router.query.from === 'library'
     const account = profile.data ? {...credentials, xuid: profile.data.xuid} : undefined
 
     return <DashboardLayout onBack={()=>{
         if (!title) return false
-        if (fromProfile) void router.replace('/profile/')
+        if (fromLibrary) void router.replace('/my-games/')
+        else if (fromProfile) void router.replace('/profile/')
         else void router.replace('/achievements/', undefined, {shallow: true})
         return true
     }}>
         <Head><title>StreamCloud V3 — Achievements</title></Head>
-        {account ? (title ? <GameAchievements key={title} account={account} title={title} fromProfile={fromProfile}/> : <Games account={account} gamerscore={profile.data?.gamerscore} search={search} onSearch={setSearch}/>) : <>
+        {account ? (title ? <GameAchievements key={title} account={account} title={title} fromProfile={fromProfile} fromLibrary={fromLibrary}/> : <Games account={account} gamerscore={profile.data?.gamerscore} search={search} onSearch={setSearch}/>) : <>
             <header className="v3-page-header"><h1>Achievements</h1>
                 {signedIn && <Refresh pending={profile.isFetching} refresh={() => void profile.refetch()}/>}
             </header>

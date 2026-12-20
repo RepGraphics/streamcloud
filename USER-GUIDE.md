@@ -33,6 +33,14 @@ In **My Consoles**, open the storage bar or **My games & apps** on an Xbox with 
 * Expand a game to open its achievements when a title ID is available or search Cloud Gaming when signed in to that service. A local installation doesn't guarantee cloud access. **Remote Play** opens setup for the selected Xbox.
 * Use **Refresh titles** inside the library after installing a game. To update drive capacity, close the library and refresh **My Consoles**.
 
+### Game details and progress
+
+Choose **Cover grid** or **Compact list** in My Games. Home and My Games share the saved layout. Select a cover to see the game’s details, installation drive and available actions. For installed games on a powered-on Xbox, **Launch** opens a confirmation before changing the active game.
+
+Use **Played**, **In progress** or **Completed** to filter by Xbox history within the current collection. Completed means every reported achievement is unlocked. **Recently played** sorts by your Xbox account’s play history, while **Last active** uses activity reported by the selected console. The PC-only and Xbox console filters use Store platform information and the console inventory.
+
+Where Xbox provides them, game details show unlocked achievements, Gamerscore, time played and the last play date. Your profile’s **Recently played** row also shows total playtime. Xbox does not report playtime for every title. These figures are separate from local streaming session duration.
+
 #### Console commands (preview)
 
 * **Install** — Open a game’s details from Home. Select **Install on Xbox**, choose the destination console and confirm. This option requires a Store product ID. Xbox chooses the drive and checks availability. Installing a game doesn't purchase it.

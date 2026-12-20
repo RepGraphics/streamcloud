@@ -209,7 +209,7 @@ describe('Xbox achievement history', () => {
             const url = new URL(request.url)
             assert.equal(request.headers.get('authorization'), 'XBL3.0 x=42;fixture-token')
             if (url.hostname === 'titlehub.xboxlive.com') {
-                assert.equal(url.pathname, '/users/xuid(1234567890123456)/titles/titlehistory/decoration/image')
+                assert.equal(url.pathname, '/users/xuid(1234567890123456)/titles/titlehistory/decoration/image,achievement')
                 return Response.json({titles: [{
                     titleId: 1234,
                     images: [{type: 'Tile', url: 'https://store-images.microsoft.com/image/example'}],
