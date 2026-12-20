@@ -5,6 +5,39 @@ import {appRouter} from '../src/trpc.js'
 const account={xuid:'1234567890123456',token:{uhs:'42',token:'fixture-token'}}
 
 describe('Xbox achievement history',()=>{
+    it('returns progress only for visible games with consistent counts',async()=>{
+        const achievement={currentAchievements:8,totalAchievements:20,currentGamerscore:300,totalGamerscore:1000}
+        const game={type:'Game',titleId:'1',name:'Race',displayImage:'art',achievement,
+            titleHistory:{visible:true,lastTimePlayed:'2026-03-03T12:00:00Z'}}
+        const service=new AchievementsController(async()=>Response.json({titles:[
+            game,{...game,titleId:'2',achievement:{...achievement,currentAchievements:21}},
+            {...game,titleId:'3',titleHistory:{...game.titleHistory,visible:false}},
+        ]}))
+        const result=await service.artwork(account)
+        assert.deepEqual(result.map(t=>t.progress),[achievement,undefined,undefined])
+    })
+
+    it('requests only playtime and discards unrelated, missing and invalid stats',async()=>{
+        const stat={xuid:account.xuid,name:'MinutesPlayed',titleid:'1',value:'125'}
+        const service=new AchievementsController(async(input,init)=>{
+            const request=new Request(input,init)
+            assert.equal(request.url,'https://userstats.xboxlive.com/batch')
+            assert.equal(request.method,'POST')
+            assert.equal(request.headers.get('x-xbl-contract-version'),'2')
+            assert.deepEqual(await request.json(),{arrangebyfield:'xuid',xuids:[account.xuid],
+                stats:['1','2','3'].map(titleid=>({titleid,name:'MinutesPlayed'}))})
+            return Response.json({statlistscollection:[{arrangebyfieldid:account.xuid,stats:[
+                stat,{...stat,titleid:'2',value:'0'},{...stat,titleid:'4'},
+                {...stat,titleid:'3',value:''},{...stat,titleid:'3',value:-1},
+                {...stat,titleid:'3',xuid:'222'},{...stat,titleid:'3',name:'Other'},
+            ]}]})
+        })
+        assert.deepEqual(await service.playtime({...account,titleIds:['1','2','2','3']}),{'1':125,'2':0})
+        const caller=appRouter.createCaller({})
+        for(const titleIds of [[],['bad'],Array(13).fill('1')])
+            await assert.rejects(caller.xbox_playtime({...account,titleIds}),{code:'BAD_REQUEST'})
+    })
+
     it('encodes pagination and keeps locked secret details out of the response',async()=>{
         const requests: URL[]=[]
         const achievements=new AchievementsController(async(input,init)=>{
@@ -58,7 +91,7 @@ describe('Xbox achievement history',()=>{
     it('looks up artwork from TitleHub without depending on achievement history to include images',async()=>{
         const achievements=new AchievementsController(async(input,init)=>{
             const request=new Request(input,init)
-            assert.equal(request.url,'https://titlehub.xboxlive.com/users/xuid(1234567890123456)/titles/titlehistory/decoration/image')
+            assert.equal(request.url,'https://titlehub.xboxlive.com/users/xuid(1234567890123456)/titles/titlehistory/decoration/image,achievement')
             assert.equal(request.headers.get('authorization'),'XBL3.0 x=42;fixture-token')
             return Response.json({titles:[
                 {titleId:1234,displayImage:'http://store-images.microsoft.com/image/title',images:[

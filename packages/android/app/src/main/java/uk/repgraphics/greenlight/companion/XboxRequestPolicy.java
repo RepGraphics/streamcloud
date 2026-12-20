@@ -16,7 +16,7 @@ final class XboxRequestPolicy {
     private static final Pattern ACHIEVEMENTS = Pattern.compile(
         "/users/xuid\\([0-9]{1,20}\\)/(?:history/titles|achievements)");
     private static final Pattern TITLE_ART = Pattern.compile(
-        "/users/xuid\\([0-9]{1,20}\\)/titles/titlehistory/decoration/image");
+        "/users/xuid\\([0-9]{1,20}\\)/titles/titlehistory/decoration/image,achievement");
     private static final Pattern PRESENCE = Pattern.compile("/users/(?:me|xuid\\([0-9]{1,20}\\))");
     private static final Pattern SESSION = Pattern.compile(
         "/v5/sessions/(home|cloud)/([A-Za-z0-9][A-Za-z0-9_-]{0,159})(?:/(state|sdp|ice|connect|keepalive))?");
@@ -102,6 +102,8 @@ final class XboxRequestPolicy {
                 return get && path.equals("/lists/devices") || post && "https://xccs.xboxlive.com/commands".equals(url);
             case "achievements.xboxlive.com":
                 return get && ACHIEVEMENTS.matcher(path).matches();
+            case "userstats.xboxlive.com":
+                return post && "https://userstats.xboxlive.com/batch".equals(url);
             case "titlehub.xboxlive.com":
                 return get && query == null && TITLE_ART.matcher(path).matches();
             case "catalog.gamepass.com":

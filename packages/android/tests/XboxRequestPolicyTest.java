@@ -23,10 +23,15 @@ public final class XboxRequestPolicyTest {
         check(XboxRequestPolicy.allows("https://achievements.xboxlive.com/users/xuid(1234)/achievements?titleid=123", "GET"));
         check(!XboxRequestPolicy.allows("https://achievements.xboxlive.com/users/xuid(1234)/achievements", "POST"));
         check(!XboxRequestPolicy.allows("https://achievements.xboxlive.com/users/xuid(invalid)/history/titles", "GET"));
-        String titleArt = "https://titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image";
+        String titleArt = "https://titlehub.xboxlive.com/users/xuid(1234)/titles/titlehistory/decoration/image,achievement";
         check(XboxRequestPolicy.allows(titleArt, "GET"));
         check(!XboxRequestPolicy.allows(titleArt, "POST"));
         check(!XboxRequestPolicy.allows(titleArt + "?unknown=1", "GET"));
+        String stats = "https://userstats.xboxlive.com/batch";
+        check(XboxRequestPolicy.allows(stats, "POST"));
+        check(!XboxRequestPolicy.allows(stats, "GET"));
+        check(!XboxRequestPolicy.allows(stats + "?other", "POST"));
+        check(!XboxRequestPolicy.allows(stats + "/other", "POST"));
         String presence = "https://userpresence.xboxlive.com/users/";
         check(XboxRequestPolicy.allows(presence + "me?level=all", "GET"));
         check(XboxRequestPolicy.allows(presence + "xuid(1234)?level=all", "GET"));

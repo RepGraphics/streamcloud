@@ -28,6 +28,12 @@ const playedGame = z.object({
     }),
 })
 const artImage = z.object({type: z.string(), url: z.string().min(1).max(2048)})
+const progress = z.object({
+    currentAchievements: z.number().int().nonnegative(),
+    totalAchievements: z.number().int().positive(),
+    currentGamerscore: z.number().int().nonnegative(),
+    totalGamerscore: z.number().int().nonnegative(),
+}).refine(item=>item.currentAchievements<=item.totalAchievements && item.currentGamerscore<=item.totalGamerscore)
 const artTypes = ['Tile', 'FeaturePromotionalSquareArt', 'BoxArt', 'Poster']
 const landscapeTypes = ['TitledHeroArt', 'Hero', 'SuperHeroArt', 'WideBackgroundImage']
 
@@ -110,7 +116,7 @@ export default class AchievementsController {
 
     async artwork(account: Account, signal?: AbortSignal) {
         const headers = xboxHeaders(account.token)
-        const path = '/users/xuid(' + account.xuid + ')/titles/titlehistory/decoration/image'
+        const path = '/users/xuid(' + account.xuid + ')/titles/titlehistory/decoration/image,achievement'
         try {
             const {data} = await this.http.getRequest('titlehub.xboxlive.com', path, headers, 'GET', signal)
             const rows: unknown = data?.titles
@@ -133,16 +139,37 @@ export default class AchievementsController {
                 const landscape = landscapeTypes.map(type => images.get(type)).find(url => url !== undefined)
                 // Play history is independent of unlocks and can exist without any artwork.
                 const {data: game} = playedGame.safeParse(value)
+                const summary=game && progress.safeParse((value as {achievement?:unknown}).achievement).data
                 return urls.length || landscape || game ? [{
                     titleId: title.titleId, urls,
                     ...(landscape && {landscape}),
                     ...(game && {played: {name: game.name, at: game.titleHistory.lastTimePlayed}}),
+                    ...(summary && {progress:summary}),
                 }] : []
             })
         } catch {
             signal?.throwIfAborted()
             throw Error('Xbox title artwork is unavailable')
         }
+    }
+
+    async playtime(account:Account & {titleIds:string[]},signal?:AbortSignal) {
+        const requested=new Set(account.titleIds)
+        const {data}=await this.http.postRequest('userstats.xboxlive.com','/batch',xboxHeaders(account.token),{
+            arrangebyfield:'xuid',xuids:[account.xuid],
+            stats:[...requested].map(titleid=>({name:'MinutesPlayed',titleid})),
+        },'POST',signal)
+        if (!Array.isArray(data?.statlistscollection)) throw Error('Xbox playtime unavailable')
+        const minutes:Record<string,number>={}
+        for (const list of data.statlistscollection) {
+            if (list?.arrangebyfieldid!==account.xuid || !Array.isArray(list.stats)) continue
+            for (const stat of list.stats) {
+                if (stat?.xuid!==account.xuid || stat.name!=='MinutesPlayed' || !requested.has(stat.titleid)) continue
+                const value=typeof stat.value==='string' && /^\d{1,9}(?:\.\d+)?$/.test(stat.value) ? Number(stat.value) : stat.value
+                if (Number.isFinite(value) && value>=0 && value<1e9) minutes[stat.titleid]=Math.floor(value)
+            }
+        }
+        return minutes
     }
 
     async details(account: Account & {titleId: string; orderBy?: 'UnlockTime'}, signal?: AbortSignal) {

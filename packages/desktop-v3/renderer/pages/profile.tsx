@@ -9,6 +9,8 @@ import DashboardLayout from '../components/dashboardlayout'
 import GameArt from '../components/gameart'
 import XboxPresence from '../components/xboxpresence'
 import useXboxProfile from '../contexts/useXboxProfile'
+import useXboxPlaytime from '../contexts/useXboxPlaytime'
+import {playtimeLabel} from '../utils/mygames'
 import useXboxFriends from '../contexts/useXboxFriends'
 import useXboxPresence from '../contexts/useXboxPresence'
 import useXboxTitleHistory, {type XboxTitle} from '../contexts/useXboxTitleHistory'
@@ -37,7 +39,7 @@ function recentlyPlayed(titles: XboxTitle[] = []) {
     }).slice(0, 12)
 }
 
-function RecentlyPlayed({games, revision}: {games: ReturnType<typeof recentlyPlayed>; revision: number}) {
+function RecentlyPlayed({games, revision,minutes}: {games: ReturnType<typeof recentlyPlayed>; revision: number;minutes?:Record<string,number>}) {
     const rail = useRef<HTMLUListElement>(null)
     const [previous, setPrevious] = useState(false)
     const [next, setNext] = useState(false)
@@ -75,7 +77,8 @@ function RecentlyPlayed({games, revision}: {games: ReturnType<typeof recentlyPla
                     <span className="v3-home-recent-art"><GameArt sources={[game.landscape, ...game.urls].map(url => xboxStoreArtwork(url, 640))} revision={revision}/></span>
                     <span className="v3-home-recent-copy">
                         <strong>{game.name}</strong>
-                        <small>Played <time dateTime={new Date(game.at).toISOString()}>{new Date(game.at).toLocaleDateString()}</time></small>
+                        <small>Played <time dateTime={new Date(game.at).toISOString()}>{new Date(game.at).toLocaleDateString()}</time>
+                            {minutes?.[game.titleId]!==undefined && ' · '+playtimeLabel(minutes[game.titleId])+' total'}</small>
                     </span>
                     <Trophy size={16} aria-label="Achievements"/>
                 </Link>
@@ -116,6 +119,7 @@ export default function ProfilePage() {
     const onlineFriends = friends.data?.filter(friend => friend.online).length
     const artwork = useXboxTitleHistory(account?.xuid)
     const played = recentlyPlayed(artwork.data)
+    const playtime=useXboxPlaytime(account?.xuid,played.map(game=>game.titleId))
     const hero = xboxStoreArtwork(played[0]?.landscape, 1440)
     const artByTitle = new Map(artwork.data?.map(item => [item.titleId, item]))
     const refresh = <button className="v3-button v3-button-secondary" disabled={!signedIn || profile.isFetching || friends.isFetching || presence.isFetching || gameHistory.isFetching || artwork.isFetching}
@@ -125,6 +129,7 @@ export default function ProfilePage() {
             if (account) {
                 void gameHistory.refetch()
                 void artwork.refetch()
+                if (played.length) void playtime.refetch()
                 if (showPresence) void presence.refetch()
             }
         }}><RefreshCw size={16} aria-hidden="true"/> Refresh</button>
@@ -198,7 +203,7 @@ export default function ProfilePage() {
             <Link className="v3-button v3-button-secondary" href="/captures/"><Images size={17} aria-hidden="true"/> Captures</Link>
             <Link className="v3-button v3-button-secondary" href="/activity/"><Activity size={17} aria-hidden="true"/> Activity</Link>
         </div>}
-        {account && played.length > 0 && <RecentlyPlayed games={played} revision={artwork.dataUpdatedAt}/>}
+        {account && played.length > 0 && <RecentlyPlayed games={played} revision={artwork.dataUpdatedAt} minutes={playtime.data}/>}
         {account && artwork.isError && <p className="v3-muted v3-section-spacing" role="status">Couldn’t update recently played games. Select Refresh to try again.</p>}
         {account && <section className="v3-profile-recent v3-section-spacing" aria-labelledby="v3-profile-recent-title">
             <h2 id="v3-profile-recent-title">Achievement activity</h2>

@@ -3,6 +3,7 @@ import {xboxStoreArtwork} from '../../shared/xboxart'
 export interface CloudTitle {
     id:string
     productId:string
+    xboxTitleId?:string
     name:string
     publisher:string
     entitled:boolean
@@ -67,7 +68,9 @@ export function hydrateCloudTitles(titles:CloudTitle[],response:unknown):CloudTi
         const localizedGenres=genresFrom(item.LocalizedCategories)
         const genres=localizedGenres.length?localizedGenres:genresFrom(item.Categories)
         const platforms=Array.isArray(item.AvailablePlatforms) ? item.AvailablePlatforms.filter((p):p is string=>typeof p==='string') : []
+        const xboxTitleId=typeof item.XboxTitleId==='string' || typeof item.XboxTitleId==='number' ? String(item.XboxTitleId) : ''
         const metadata={
+            ...(/^[1-9]\d{0,9}$/.test(xboxTitleId)?{xboxTitleId}:{}),
             ...(platforms.length?{platforms}:{}),
             ...(name?{name}:{}),
             ...(publisher?{publisher}:{}),
