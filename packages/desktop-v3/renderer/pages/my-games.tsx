@@ -8,6 +8,7 @@ import {useAuth} from '../contexts/AuthContext'
 import {useStreamPreferences} from '../contexts/StreamPreferencesContext'
 import useXboxProfile from '../contexts/useXboxProfile'
 import useXboxTitleHistory from '../contexts/useXboxTitleHistory'
+import useGamePassAdditions from '../contexts/useGamePassAdditions'
 import {useTRPCClient} from '../utils/trpc'
 import {namedConsoles, normalizeConsoles} from '../utils/consoles'
 import {hydrateCloudTitles, type CloudTitle} from '../utils/cloudlibrary'
@@ -129,9 +130,10 @@ function MyGames() {
     const games = useMemo(()=>libraryGames(inventory.data ?? [],ownedIds,passIds,details,history.data),
         [inventory.data,ownedIds,passIds,details,history.data])
     const namedOwned=new Set(games.filter(game=>game.owned).map(game=>game.productId)).size
-    const matches = filterGames(games,filter,search,order,extra)
+    const additions=useGamePassAdditions(market,cloud.language,extra==='added')
+    const matches = filterGames(games,filter,search,order,extra,new Set(additions.data))
     const historyFilter=extra==='played'||extra==='started'||extra==='complete'
-    const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching || (historyFilter && history.isFetching)
+    const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching || (historyFilter && history.isFetching) || additions.isFetching
     const canManage = device && inventory.isSuccess && !devices.isError
     const reload = () => {
         void devices.refetch()
@@ -139,6 +141,7 @@ function MyGames() {
         if (device) void inventory.refetch()
         void owned.refetch()
         void pass.refetch()
+        if (extra==='added') void additions.refetch()
         setRefresh(n=>n+1)
     }
 
@@ -197,7 +200,8 @@ function MyGames() {
         {filter==='owned' && !busy && !loading && namedOwned<ownedIds.size &&
             <p className="v3-muted">The Store returned titles for {namedOwned} of {ownedIds.size} owned games.</p>}
         {(pass.isError || failed) && <p className="v3-notice">Part of the catalogue couldn’t load. Refresh to try again.</p>}
-        <p className="v3-browse-count" role="status">{filter==='owned' && owned.isFetching ? 'Checking game licences…'
+        <p className="v3-browse-count" role="status">{extra==='added' && additions.isError && !additions.data ? 'Recent Game Pass additions unavailable. Refresh to retry.'
+            : filter==='owned' && owned.isFetching ? 'Checking game licences…'
             : filter==='owned' && owned.isError && !owned.data ? 'Owned games unavailable.'
             : busy || loading ? (matches.length ? matches.length+' results · Loading more…' : 'Loading games…')
             : matches.length ? matches.length+' results'

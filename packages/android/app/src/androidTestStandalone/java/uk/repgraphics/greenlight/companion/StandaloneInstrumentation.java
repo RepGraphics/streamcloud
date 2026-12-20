@@ -277,7 +277,24 @@ public final class StandaloneInstrumentation extends Instrumentation {
             await(() -> "true".equals(evaluate(web, """
                 Boolean(document.querySelector('.v3-home-recent-card[href*="resume=last-console"]'))
                 """)), "Home did not show the last played Xbox");
-            tapWebControl(web, ".v3-home-recent-card[href*=\"resume=last-console\"]");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelectorAll('.v3-home-quick button.v3-home-recent-card').length === 1
+                    && document.querySelector('.v3-home-quick button.v3-home-recent-card strong')?.textContent === 'Other Game'
+                    && document.querySelector('.v3-showcase h3')?.textContent === 'Fixture Game'
+                    && document.querySelector('.v3-showcase')?.scrollWidth <= document.querySelector('.v3-showcase')?.clientWidth + 1
+                """)), "Xbox cloud history and Game Pass additions did not match the current library");
+            clickControl(web, ".v3-showcase button", "See all");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelectorAll('.v3-game-link').length === 1
+                    && document.querySelector('.v3-game-link strong')?.textContent === 'Fixture Game'
+                """)), "Recently added did not filter cloud products");
+            clickControl(web, ".v3-collections button", "Cloud history");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelectorAll('.v3-game-link').length === 1
+                    && document.querySelector('.v3-game-link strong')?.textContent === 'Other Game'
+                """)), "Cloud history did not filter by Xbox title");
+            clickControl(web, ".v3-collections button", "All games");
+            scrollAndTapWebControl(web, ".v3-home-recent-card[href*=\"resume=last-console\"]");
             await(() -> "true".equals(evaluate(web, """
                 document.querySelector('h1')?.textContent === 'Fixture Awake Xbox'
                     && [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Start Remote Play')

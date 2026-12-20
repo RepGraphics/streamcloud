@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useRouter} from 'next/router'
-import {ChevronLeft, ChevronRight, Cloud, History, LayoutGrid, List, Play, RefreshCw, Search, Star} from 'lucide-react'
+import {ChevronLeft, ChevronRight, Cloud, History, LayoutGrid, List, Play, RefreshCw, Search, Sparkles, Star} from 'lucide-react'
 import DashboardLayout from '../components/dashboardlayout'
 import {ConsoleArt} from '../components/consoleappearance'
 import GameArt from '../components/gameart'
@@ -15,11 +15,17 @@ import {AuthAttempt} from '../contexts/authattempt'
 import useLastConsoleShortcut, {lastConsoleSetup} from '../hooks/uselastconsoleshortcut'
 import {normalizeCloudTitles,catalogBatches,hydrateCloudTitles,filterCloudTitles,preserveCloudMetadata,type CloudSort,type CloudTitle} from '../utils/cloudlibrary'
 
-import {libraryView,type LibraryView} from '../utils/librarycollections'
+import {useQuery} from '@tanstack/react-query'
+import HomeShowcase from '../components/homeshowcase'
+import RailControls from '../components/railcontrols'
+import useGamePassAdditions from '../contexts/useGamePassAdditions'
+import {cloudHistoryIds,homeHighlights,libraryView,type LibraryView} from '../utils/librarycollections'
 
 const collections = [
     {id: 'all', label: 'All games', Icon: LayoutGrid},
     {id: 'favorites', label: 'Favourites', Icon: Star},
+    {id: 'added', label: 'Recently added', Icon: Sparkles},
+    {id: 'cloud', label: 'Cloud history', Icon: Cloud},
     {id: 'recent', label: 'Recently opened', Icon: History},
 ] as const
 
@@ -27,7 +33,7 @@ type CatalogLoad = 'initial' | 'refresh' | 'availability'
 
 export default function HomePage(){
     const router=useRouter()
-    const {getxCloudToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
+    const {getxCloudToken,getWebToken,isAuthenticated,libraryCollections,librarySaveFailed,toggleLibraryFavorite,rememberLibraryTitle,clearLibraryCollection,retryLibrarySave}=useAuth()
     const {preferences,ready:preferencesReady,savePreferences,storageAvailable}=useStreamPreferences()
     const client=useTRPCClient()
     const {token,market,language}=getxCloudToken()
@@ -46,10 +52,19 @@ export default function HomePage(){
     const [view,setView]=useState<LibraryView>('all')
     const [detailsId,setDetailsId]=useState<string|null>(null)
     const [selected,setSelected]=useState<CloudTitle|null>(null)
+    const account=getWebToken().uhs
+    const discover=Boolean(isAuthenticated && token && preferencesReady && !selected)
+    const history=useQuery({
+        queryKey:['cloud-history',account,market,language],
+        queryFn:async ({signal})=>cloudHistoryIds(await client.gamepass_get_recent_titles.query({token,market,language},{signal})),
+        enabled:discover && !!account,staleTime:60_000,retry:false,
+    })
+    const additions=useGamePassAdditions(market,language,discover)
     const attempts=useRef(new AuthAttempt())
     const catalog=useRef<CloudTitle[]|null>(null)
     const loadedProducts=useRef(new Set<string>())
     const results=useRef<HTMLDivElement>(null)
+    const rail=useRef<HTMLUListElement>(null)
     const loading=loadingCatalog&&titles.length===0
     const load=async(mode:CatalogLoad,playableOnly=entitledOnly)=>{
         if(!isAuthenticated||!token)return
@@ -115,21 +130,18 @@ export default function HomePage(){
     const activeGenre=genres.includes(genre)?genre:''
     const publishers=[...new Set(titles.map(title=>title.publisher).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
     const activePublisher=publishers.includes(publisher)?publisher:''
-    const visible=libraryView(filterCloudTitles(titles,search,entitledOnly,preferences.librarySort,activeGenre,activePublisher,libraryCollections.recent),libraryCollections,view)
+    const feeds={cloud:account?history.data:undefined,added:additions.data}
+    const feed=view==='cloud'?history:view==='added'?additions:null
+    const feedLoading=!!feed?.isFetching && !feed.data
+    const visible=libraryView(filterCloudTitles(titles,search,entitledOnly,preferences.librarySort,activeGenre,activePublisher,libraryCollections.recent),libraryCollections,view,feeds)
     const pageSize=24
     const lastPage=Math.max(0,Math.ceil(visible.length/pageSize)-1)
     const currentPage=Math.min(page,lastPage)
     const details=titles.find(title=>title.id===detailsId)
     const listLayout=preferences.libraryLayout==='list'
     const showHighlights=view==='all'&&!search.trim()&&!activeGenre&&!activePublisher&&currentPage===0
-    const recentlyOpened=showHighlights
-        ? libraryView(titles,libraryCollections,'recent')
-            .filter(title=>title.entitled)
-            .slice(0,6)
-        : []
-    const featured=showHighlights
-        ? titles.find(title=>title.entitled&&title.hero&&!recentlyOpened.some(game=>game.id===title.id))
-        : undefined
+    const highlights=showHighlights?homeHighlights(titles,libraryCollections,feeds):undefined
+    const quick=highlights?.quick??[]
     const lastConsole=showHighlights?lastConsoleShortcut:undefined
     const consoleAppearance=lastConsole?.appearance
     const openStream=(title:CloudTitle)=>{
@@ -143,10 +155,16 @@ export default function HomePage(){
         results.current?.focus({preventScroll:true})
         results.current?.scrollIntoView({block:'start'})
     }
-    const refresh=<button type="button" className="v3-button v3-button-secondary" disabled={!preferencesReady||refreshing||loading} onClick={()=>void load('refresh')}><RefreshCw size={16} aria-hidden="true"/> Refresh library</button>
+    const refresh=<button type="button" className="v3-button v3-button-secondary" disabled={!preferencesReady||refreshing||loading} onClick={()=>{
+        void load('refresh')
+        if(account)void history.refetch()
+        void additions.refetch()
+    }}><RefreshCw size={16} aria-hidden="true"/> Refresh library</button>
     const filtered=Boolean(search.trim()||activeGenre||activePublisher)
     const emptyHeading=filtered?'No matching games':view==='favorites'?'No favourites yet':view==='recent'?'No recently opened games':'No games available'
-    const emptyDescription=filtered?'Change your search or clear the filters.':view==='favorites'?'Select the star on a game to add it here.':view==='recent'?'Games appear here after you open their stream setup.':'Try changing the availability filter.'
+    const emptyDescription=filtered?'Change your search or clear the filters.':view==='favorites'?'Select the star on a game to add it here.':view==='recent'?'Games appear here after you open their stream setup.'
+        :view==='cloud'?'No recent Xbox Cloud Gaming sessions match your library. Check Recently opened for local history.'
+        :view==='added'?'No recent Game Pass additions match your cloud library.':'Try changing the availability filter.'
     if(selected)return <RemotePlay target={{id:selected.id,name:selected.name,type:'cloud',entitled:selected.entitled,xboxTitleId:selected.xboxTitleId}} onExit={()=>setSelected(null)}/>
     return <DashboardLayout>
         <Head><title>Home · StreamCloud V3</title></Head>
@@ -154,12 +172,17 @@ export default function HomePage(){
             <h1>Home</h1>
             {token&&refresh}
         </header>
-        {(lastConsole||recentlyOpened.length>0)&&<section className="v3-home-recent" aria-labelledby="v3-home-recent-title">
+        {(lastConsole||quick.length>0)&&<section className="v3-home-recent v3-home-quick" aria-labelledby="v3-home-recent-title">
             <header>
                 <h2 id="v3-home-recent-title">Jump back in</h2>
-                {recentlyOpened.length>0&&<button type="button" className="v3-text-button" onClick={()=>{setView('recent');changePage(0)}}>See recent games</button>}
+                <div className="v3-actions">
+                    {quick.length>0&&<button type="button" className="v3-text-button" onClick={()=>{setView(highlights?.played.size?'cloud':'recent');changePage(0)}}>
+                        {highlights?.played.size?'See cloud history':'See recently opened'}
+                    </button>}
+                    <RailControls rail={rail} count={quick.length+Number(!!lastConsole)}/>
+                </div>
             </header>
-            <ul className="v3-home-recent-rail">
+            <ul className="v3-home-recent-rail" ref={rail}>
                 {lastConsole&&<li>
                     <Link className="v3-home-recent-card" href={lastConsoleSetup}
                         aria-label={consoleAppearance?.name?'Open Remote Play setup for '+consoleAppearance.name:'Open Remote Play setup for your last Xbox'}>
@@ -168,10 +191,10 @@ export default function HomePage(){
                         <ChevronRight size={18} aria-hidden="true"/>
                     </Link>
                 </li>}
-                {recentlyOpened.map(title=><li key={title.id}>
+                {quick.map(title=><li key={title.id}>
                     <button type="button" className="v3-home-recent-card" aria-label={'Open cloud stream setup for '+title.name} onClick={()=>openStream(title)}>
                         <span className="v3-home-recent-art"><GameArt sources={[title.hero,title.tile,title.cover]} revision={artworkRevision}/></span>
-                        <span className="v3-home-recent-copy"><strong title={title.name}>{title.name}</strong><small>Cloud Gaming</small></span>
+                        <span className="v3-home-recent-copy"><strong title={title.name}>{title.name}</strong><small>{highlights?.played.has(title.id)?'Played on cloud':'Recently opened'}</small></span>
                         <Play size={16} aria-hidden="true"/>
                     </button>
                 </li>)}
@@ -182,17 +205,9 @@ export default function HomePage(){
             <p>Xbox didn’t provide Cloud Gaming access for this sign-in.</p>
             <Link href="/consoles/" className="v3-button v3-button-primary">Open My Consoles</Link>
         </section>:<>
-            {featured&&<section className="v3-library-feature" aria-label="Featured game">
-                <GameArt sources={[featured.hero, featured.cover, featured.tile]} lazy={false} revision={artworkRevision}/>
-                <div className="v3-library-feature-body">
-                    <h2>{featured.name}</h2>
-                    {featured.genres?.[0]&&<p>{featured.genres[0]}</p>}
-                    <div className="v3-actions">
-                        <button type="button" className="v3-button v3-button-primary" onClick={()=>openStream(featured)}><Play size={17} aria-hidden="true"/> Open stream setup</button>
-                        <button type="button" className="v3-button v3-button-secondary" onClick={()=>setDetailsId(featured.id)}>Game details</button>
-                    </div>
-                </div>
-            </section>}
+            {highlights && <HomeShowcase games={highlights.featured} additions={highlights.isNew} revision={artworkRevision}
+                favorites={libraryCollections.favorites} onFavorite={toggleLibraryFavorite} onPlay={openStream} onDetails={setDetailsId}
+                onAll={()=>{setView('added');changePage(0)}}/>}
             <div className="v3-library-tools">
                 <div className="v3-collections" role="group" aria-label="Library collections">
                     {collections.map(({id,label,Icon})=><button type="button" key={id} aria-pressed={id===view} onClick={()=>{setView(id);setPage(0)}}><Icon size={17} aria-hidden="true"/>{label}</button>)}
@@ -218,7 +233,7 @@ export default function HomePage(){
                         <option value="">All publishers</option>
                         {publishers.map(name=><option key={name} value={name}>{name}</option>)}
                     </select>}
-                    {view!=='recent'&&<select className="v3-field" aria-label="Sort games" value={preferences.librarySort} disabled={!preferencesReady} onChange={event=>{
+                    {view!=='recent'&&!feed&&<select className="v3-field" aria-label="Sort games" value={preferences.librarySort} disabled={!preferencesReady} onChange={event=>{
                         const librarySort=event.target.value as CloudSort
                         void savePreferences(previous=>({...previous,librarySort}))
                         setPage(0)
@@ -232,10 +247,10 @@ export default function HomePage(){
                 </div>
             </div>
             <div className="v3-library-summary" ref={results} tabIndex={-1} aria-label="Library results">
-                <p role="status">{loading?'Loading Xbox catalog…':failed&&!titles.length?'':visible.length+' '+(visible.length===1?'game':'games')+(refreshing?' · Updating catalog…':'')}</p>
+                <p role="status">{loading||feedLoading?'Loading Xbox catalog…':(failed&&!titles.length)||(feed?.isError&&!feed.data)?'':visible.length+' '+(visible.length===1?'game':'games')+(refreshing?' · Updating catalog…':'')}</p>
                 <div className="v3-library-summary-actions">
                     {filtered&&<button type="button" className="v3-text-button" onClick={()=>{setSearch('');setGenre('');setPublisher('');setPage(0)}}>Clear search and filters</button>}
-                    {view!=='all'&&libraryCollections[view].length>0&&<button type="button" className="v3-text-button" onClick={()=>{
+                    {(view==='favorites'||view==='recent')&&libraryCollections[view].length>0&&<button type="button" className="v3-text-button" onClick={()=>{
                         const label=view==='favorites'?'favourites':'recently opened games'
                         if(window.confirm(`Clear your ${label}?`)){clearLibraryCollection(view);setPage(0)}
                     }}>{view==='favorites'?'Clear favourites':'Clear recently opened'}</button>}
@@ -245,7 +260,8 @@ export default function HomePage(){
             {librarySaveFailed&&<p className="v3-notice" role="alert">Couldn’t save your library collections on this device. <button type="button" className="v3-text-button" onClick={retryLibrarySave}>Retry save</button></p>}
             {failed&&(titles.length?<p className="v3-notice" role="alert">Couldn’t refresh the Xbox catalog. You can still browse the last loaded games.</p>:<section className="v3-empty v3-panel" role="alert"><h2>Couldn’t load the Xbox catalog</h2><p>Check your connection and refresh to try again.</p></section>)}
             {metadataFailed&&!refreshing&&<p role="status" className="v3-notice">Some titles are missing names or artwork. Refresh to try again.</p>}
-            {!loading&&!refreshing&&!failed&&visible.length===0&&<section className="v3-empty v3-panel">
+            {feed?.isError&&<p className="v3-notice" role="status">Couldn’t refresh {view==='cloud'?'Xbox cloud history':'Game Pass additions'}. {feed.data?'Showing previously loaded results.':'Refresh the library to try again.'}</p>}
+            {!loading&&!refreshing&&!failed&&!feedLoading&&!feed?.isError&&visible.length===0&&<section className="v3-empty v3-panel">
                 <h2>{emptyHeading}</h2><p>{emptyDescription}</p>
             </section>}
             {loading&&<div className="v3-game-grid" aria-hidden="true">{Array.from({length:4},(_,index)=><div key={index} className="v3-game-skeleton"/>)}</div>}

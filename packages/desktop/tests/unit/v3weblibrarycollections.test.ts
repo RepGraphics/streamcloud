@@ -1,10 +1,33 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {emptyLibraryCollections,toggleFavorite,openLibraryTitle,normalizeLibraryCollections} from '../../../desktop-v3/shared/librarycollections'
-import {libraryView} from '../../../desktop-v3/renderer/utils/librarycollections'
+import {cloudHistoryIds,homeHighlights,libraryView,recentlyAddedIds} from '../../../desktop-v3/renderer/utils/librarycollections'
 import {filterCloudTitles,type CloudTitle} from '../../../desktop-v3/renderer/utils/cloudlibrary'
 
 const title=(id:string,entitled=true):CloudTitle=>({id,productId:'product-'+id,name:id,publisher:'Publisher',entitled})
+test('Xbox cloud history and local opens stay distinct and never grant play access',()=>{
+    const cloud=cloudHistoryIds({data:{results:[null,{titleId:''},{titleId:'Locked',details:{hasEntitlement:true}},
+        {titleId:'Missing'},{titleId:'B'},{titleId:'B'},{titleId:'A'}]}})
+    const state={favorites:[],recent:['A','Locked','C']}
+    const titles=[title('A'),title('Locked',false),title('B'),title('C')]
+    const {quick,played}=homeHighlights(titles,state,{cloud})
+    assert.deepEqual(quick.map(row=>row.id),['B','A','C'])
+    assert.deepEqual([...played],['B','A'])
+    assert.deepEqual(libraryView(titles,state,'cloud',{cloud}).map(row=>row.id),['Locked','B','A'])
+    assert.deepEqual(state.recent,['A','Locked','C'])
+    assert.deepEqual(homeHighlights(titles,state,{}).quick.map(row=>row.id),['A','C'])
+    assert.throws(()=>cloudHistoryIds({data:{}}))
+})
+test('Game Pass highlights use Store IDs, preserve catalogue order and respect current filters',()=>{
+    const added=recentlyAddedIds({data:[{siglId:'additions'},{id:'invalid'},{id:'bbbb11112222'},{id:'BBBB11112222'},
+        {id:'CCCC11112222'},{id:'AAAA11112222'}]})
+    const games=['A','B','C','D'].map(id=>({...title(id,id!=='C'),productId:id.repeat(4)+'11112222'}))
+    const state=emptyLibraryCollections()
+    assert.deepEqual(added,['BBBB11112222','CCCC11112222','AAAA11112222'])
+    assert.deepEqual(homeHighlights(games,state,{added}).featured.map(row=>row.id),['B','A'])
+    assert.deepEqual(libraryView(filterCloudTitles(games,'A',true,'az'),state,'added',{added}).map(row=>row.id),['A'])
+    assert.throws(()=>recentlyAddedIds({data:[]}))
+})
 test('favorites toggle immutably and reject invalid identifiers',()=>{
     const original=emptyLibraryCollections()
     const added=toggleFavorite(original,'Game A')

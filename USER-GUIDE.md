@@ -18,6 +18,16 @@ Choose **Picture framing → Fill landscape** in **Settings → Video & audio** 
 
 Fullscreen stays open during a brief network interruption while V3 waits for the current stream to recover. The fullscreen exit control remains available.
 
+### Home and Game Pass discovery
+
+**Jump back in** puts your last Xbox and recent cloud games within reach. Select a tile to open stream setup. **Played on cloud** comes from Xbox Cloud Gaming history. **Recently opened** comes from opening a game’s setup in StreamCloud. Clearing Recently opened on this device leaves your Xbox history unchanged.
+
+Use the arrows or swipe to browse the row. In the **Recently added to Game Pass** showcase, choose a preview or use the arrows to change the featured game. Select **Play** for setup, **Game details** for more information and available console actions, or the star to save a favourite.
+
+Select **Recently added** or **Cloud history** above the library to browse matching titles in Xbox order. Search, genre and availability filters still apply. **Refresh library** checks both Xbox lists again. If either service is unavailable, you can still browse the catalogue and local collections.
+
+In **My Games**, choose **Recently added to Game Pass** in the title filter to find additions in the regional console catalogue. Combine it with **Not installed** to see which games you can request for your selected Xbox. The console and cloud catalogues can differ.
+
 ### Installed games and storage
 
 Open **My Games** in the sidebar, Guide or **My Consoles**. Select the Xbox at the top of the page. Use **Installed** to find copies on that console, **Game Pass** for the regional console catalogue, or **Not installed** for games in this library you can request for that Xbox.

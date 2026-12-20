@@ -177,8 +177,9 @@ export function createPlatformRouter<DeviceCode, UserToken, RefreshedToken, Stre
             market:z.string().max(16), language:z.string().max(64),
         })).query(({input,signal})=>gamepass.consoleGamePass(input.market,input.language,signal)),
         gamepass_get_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getTitles(input)),
-        gamepass_get_recent_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getRecentTitles(input)),
-        gamepass_get_new_titles: publicProcedure.input(zodXhomeToken).query(async ({ input }) => await gamepass.getNewTitles(input)),
+        gamepass_get_recent_titles: publicProcedure.input(zodXhomeToken).query(({input,signal})=>gamepass.getRecentTitles(input,signal)),
+        gamepass_get_new_titles: publicProcedure.input(z.object({market:z.string().max(16),language:z.string().max(64)}))
+            .query(({input,signal})=>gamepass.getNewTitles(input,signal)),
 
         gamepass_batch_productids: publicProcedure.input(z.object({ token: zodXhomeToken, productIds: z.array(z.string().min(1).max(128)).min(1).max(100) })).query(async ({ input }) => await gamepass.resolveTitles(input.token, input.productIds)),
         gamepass_resolve_productid: publicProcedure.input(z.object({ token: zodXhomeToken, productId: z.string().min(1).max(128) })).query(async ({ input }) => await gamepass.resolveTitle(input.token, input.productId)),

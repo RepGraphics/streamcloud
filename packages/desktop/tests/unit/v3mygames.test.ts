@@ -4,6 +4,14 @@ import {filterGames,libraryGames,ownedProducts,playtimeLabel} from '../../../des
 import {driveKey,driveLabel,namedConsoles,normalizeConsoles} from '../../../desktop-v3/renderer/utils/consoles'
 import {hydrateCloudTitles} from '../../../desktop-v3/renderer/utils/cloudlibrary'
 
+test('recent Game Pass additions must be in the regional console list and selected collection',()=>{
+    const owned=new Map([['A','Alpha'],['B','Bravo'],['C','Charlie']])
+    const games=libraryGames([],owned,new Set(['A','B']),new Map())
+    const added=new Set(['B','C'])
+    assert.deepEqual(filterGames(games,'owned','','name','added',added).map(row=>row.name),['Bravo'])
+    assert.deepEqual(filterGames(games,'installed','','name','added',added),[])
+})
+
 test('My Games matches Xbox history by title ID, respects separate editions and filters by unlocks',()=>{
     const owned=new Map([['AAAA11112222','Race'],['BBBB11112222','Race']])
     const metadata=hydrateCloudTitles([...owned.keys()].map(productId=>({id:productId,productId,name:'',publisher:'',entitled:false})),
