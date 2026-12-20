@@ -5,6 +5,18 @@ import {appRouter} from '../src/trpc.js'
 const account={xuid:'1234567890123456',token:{uhs:'42',token:'fixture-token'}}
 
 describe('Xbox achievement history',()=>{
+    it('exposes a single valid objective counter without leaking secret requirements',async()=>{
+        const counter={current:'3',target:'10'}
+        const rows=[[counter],[counter,counter],[{...counter,current:'11'}],[{...counter,target:'0'}],
+            [counter],[counter],[{current:0,target:5}],[{...counter,current:'not a number'}]]
+        const client=new AchievementsController(async()=>Response.json({achievements:rows.map((requirements,index)=>({
+            id:String(index),progression:{requirements},isSecret:index===4,progressState:index===5?'Achieved':'InProgress',
+        }))}))
+        const result=await client.details({...account,titleId:'1234'})
+        assert.deepEqual(result.items.map(item=>item.progress),[{current:3,target:10},undefined,undefined,undefined,
+            undefined,undefined,{current:0,target:5},undefined])
+    })
+
     it('returns progress only for visible games with consistent counts',async()=>{
         const achievement={currentAchievements:8,totalAchievements:20,currentGamerscore:300,totalGamerscore:1000}
         const game={type:'Game',titleId:'1',name:'Race',displayImage:'art',achievement,

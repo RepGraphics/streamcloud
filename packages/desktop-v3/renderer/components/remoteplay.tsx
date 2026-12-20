@@ -400,6 +400,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         url.searchParams.set('id',target.id)
         url.searchParams.set('name',target.name)
         if(target.type==='cloud')url.searchParams.set('entitled',String(target.entitled))
+        if(target.type==='cloud' && target.xboxTitleId)url.searchParams.set('xboxTitleId',target.xboxTitleId)
         let popup:Window|null=null
         let timeout:ReturnType<typeof setTimeout>|undefined
         const cleanup=()=>{
@@ -479,7 +480,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             capture.phase==='stopping'||capture.phase==='savingReplay'?'Finishing clip':capture.phase==='ready'?'Capture ready':''
         return <>{captureControls}<main className="v3-stream-page">
             <Head><title>{target.name} · StreamCloud V3</title></Head>
-            <StreamWorkspace name={target.name} mode={mode} status={displayStatus} muted={muted} volume={volume} microphoneActive={mic==='active'} captureStatus={captureStatus}
+            <StreamWorkspace target={target} mode={mode} status={displayStatus} muted={muted} volume={volume} microphoneActive={mic==='active'} captureStatus={captureStatus}
                 connectingSince={playedVideo?undefined:diagnosticStart.current}
                 reconnecting={playedVideo&&status==='Reconnecting'}
                 onDismissIdleWarning={idleWarning&&connected?()=>setIdleWarning(false):undefined}

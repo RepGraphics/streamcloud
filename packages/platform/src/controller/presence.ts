@@ -3,8 +3,9 @@ import Http from '../lib/http.js'
 import type {WebToken} from '../types/webtoken.js'
 
 const presenceRecord = z.object({state: z.string(), devices: z.unknown().optional()})
-const deviceRecord = z.object({titles: z.array(z.unknown())})
+const deviceRecord = z.object({type:z.unknown().optional(),titles: z.array(z.unknown())})
 const titleRecord = z.object({
+    id:z.unknown().optional(),
     name: z.string().trim().min(1).max(256),
     state: z.string(),
     placement: z.string().optional(),
@@ -18,6 +19,7 @@ export type XboxPresence = {
     state: 'online' | 'away' | 'offline'
     title?: string
     activity?: string
+    consoleTitleId?: string
 }
 
 function readPresence(input: unknown): XboxPresence {
@@ -27,6 +29,7 @@ function readPresence(input: unknown): XboxPresence {
     if (state !== 'online') throw Error('Invalid Xbox presence')
 
     let current: {title: string; activity?: string; time: number} | undefined
+    const consoleTitles=new Set<string>()
     const devices: unknown[] = Array.isArray(data?.devices) ? data.devices : []
     for (const entry of devices.slice(0, 16)) {
         const {data: device} = deviceRecord.safeParse(entry)
@@ -36,6 +39,13 @@ function readPresence(input: unknown): XboxPresence {
             if (title?.state.toLowerCase() !== 'active') continue
             const placement = typeof title.placement === 'string' ? title.placement.toLowerCase() : ''
             if (placement === 'background' || placement === 'snapped') continue
+            // A newer PC activity can be the profile headline. Only suggest a single
+            // foreground Xbox title and never use it as proof of a particular console.
+            if (typeof device.type==='string' && /^(XboxOne|XboxSeries)$/i.test(device.type)
+                && (placement==='full' || placement==='fullscreen')) {
+                const id=typeof title.id==='number' || typeof title.id==='string' ? String(title.id) : ''
+                if (/^[1-9]\d{0,9}$/.test(id)) consoleTitles.add(id)
+            }
             const stamp = typeof title.lastModified === 'string' ? title.lastModified : title.timestamp
             const time = (typeof stamp === 'string' && Date.parse(stamp)) || 0
             if (current && current.time >= time) continue
@@ -44,7 +54,8 @@ function readPresence(input: unknown): XboxPresence {
         }
     }
 
-    return current ? {state, title: current.title, activity: current.activity} : {state}
+    return current ? {state, title: current.title, activity: current.activity,
+        ...(consoleTitles.size===1 ? {consoleTitleId:[...consoleTitles][0]} : {})} : {state}
 }
 
 export default class PresenceController {

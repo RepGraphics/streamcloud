@@ -147,7 +147,7 @@ export default function HomePage(){
     const filtered=Boolean(search.trim()||activeGenre||activePublisher)
     const emptyHeading=filtered?'No matching games':view==='favorites'?'No favourites yet':view==='recent'?'No recently opened games':'No games available'
     const emptyDescription=filtered?'Change your search or clear the filters.':view==='favorites'?'Select the star on a game to add it here.':view==='recent'?'Games appear here after you open their stream setup.':'Try changing the availability filter.'
-    if(selected)return <RemotePlay target={{id:selected.id,name:selected.name,type:'cloud',entitled:selected.entitled}} onExit={()=>setSelected(null)}/>
+    if(selected)return <RemotePlay target={{id:selected.id,name:selected.name,type:'cloud',entitled:selected.entitled,xboxTitleId:selected.xboxTitleId}} onExit={()=>setSelected(null)}/>
     return <DashboardLayout>
         <Head><title>Home · StreamCloud V3</title></Head>
         <header className="v3-page-header v3-library-heading">

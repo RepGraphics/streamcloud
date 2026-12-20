@@ -27,7 +27,7 @@ export function returnedSessionPath(result:unknown,type:'home'|'cloud'){
     if(value?.sessionId!==undefined&&value.sessionId!==id)throw Error('Inconsistent Xbox session identifier')
     return path
 }
-export type WebStreamTarget={id:string;name:string;type:'home'}|{id:string;name:string;type:'cloud';entitled:boolean}
+export type WebStreamTarget={id:string;name:string;type:'home'}|{id:string;name:string;type:'cloud';entitled:boolean;xboxTitleId?:string}
 export function selectStreamCredentials(target:WebStreamTarget,home:xStreamToken,cloud:xStreamToken,regions:{home:unknown;cloud:unknown}){
     if(!target.id||target.id.length>160||(target.type==='cloud'&&target.entitled!==true))throw new StreamStartFailure('start-target')
     const token=target.type==='cloud'?cloud:home

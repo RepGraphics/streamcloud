@@ -1,21 +1,24 @@
 import {useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject} from 'react'
-import {Activity, Camera, Gamepad2, LoaderCircle, Maximize, Mic, Minimize, Monitor, PanelBottomClose, PanelBottomOpen, PanelTop, Settings2, Square, Video, Volume2, VolumeX, X} from 'lucide-react'
+import {Activity, Camera, Gamepad2, LoaderCircle, Maximize, Mic, Minimize, Monitor, PanelBottomClose, PanelBottomOpen, PanelTop, Settings2, Square, Trophy, Video, Volume2, VolumeX, X} from 'lucide-react'
 import FullscreenSurface from './fullscreensurface'
 import ConnectionElapsed from './connectionelapsed'
 import {shortcutAction, shortcutKeys, type StreamAction} from '../../../desktop/renderer/lib/streamshortcuts'
 import type {PlaybackShortcuts} from '../../shared/streampreferences'
 import useAndroidBack from '../hooks/useandroidback'
+import StreamTracker from './streamtracker'
+import type {WebStreamTarget} from '../utils/remotesession'
 
 const sections = [
     {name: 'Playback', icon: Monitor},
     {name: 'Input', icon: Gamepad2},
+    {name: 'Tracker', icon: Trophy},
     {name: 'Captures', icon: Video},
     {name: 'Connection', icon: Activity},
 ] as const
 
 type Section = typeof sections[number]['name']
 type Props = {
-    name: string
+    target: WebStreamTarget
     mode: string
     status: string
     connectingSince?: number
@@ -33,14 +36,17 @@ type Props = {
     onScreenshot: () => void
     shortcuts: PlaybackShortcuts
     onEnd: () => void
-    tools: Record<Section, ReactNode>
+    tools: Record<Exclude<Section,'Tracker'>, ReactNode>
     children: ReactNode
 }
 
 const shortcutTitle = (title: string, key: string) => key ? `${title} (${key})` : title
 const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 
-export default function StreamWorkspace({name,mode,status,connectingSince,reconnecting,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
+export default function StreamWorkspace({target,mode,status,connectingSince,reconnecting,onDismissIdleWarning,muted,volume,microphoneActive,captureStatus,onMute,onVolume,onGuide,guideUnavailable,screenshotReady,onScreenshot,shortcuts,onEnd,tools,children}:Props){
+    const {name}=target
+    const [trackerHost,setTrackerHost]=useState<HTMLDivElement|null>(null)
+    const [trackerStarted,setTrackerStarted]=useState(false)
     const [open,setOpen]=useState(false)
     const [showFullscreenBars,setShowFullscreenBars]=useState(false)
     const [nativePip,setNativePip]=useState(false)
@@ -114,13 +120,20 @@ export default function StreamWorkspace({name,mode,status,connectingSince,reconn
                     {connecting&&<ConnectionElapsed startedAt={connectingSince}/>}
                 </div>}
             </div>
+            <div ref={setTrackerHost} hidden={open || nativePip || !connected} className="v3-tracker-host"/>
             <aside className="v3-playback-tools" id={toolsId} aria-label="Stream controls" hidden={!open}>
                 <div className="v3-playback-tools-heading"><h2>Stream controls</h2><button ref={closeButton} type="button" className="v3-playback-button" aria-label="Close stream controls" onClick={close}><X size={19} aria-hidden="true"/></button></div>
                 <div className="v3-playback-sections" role="group" aria-label="Stream controls section">
-                    {sections.map(({name,icon:Icon})=><button type="button" className="v3-playback-button" key={name} aria-pressed={section===name} onClick={()=>setSection(name)}><Icon size={16} aria-hidden="true"/>{name}</button>)}
+                    {sections.map(({name,icon:Icon})=><button type="button" className="v3-playback-button" key={name} aria-pressed={section===name} onClick={()=>{
+                        if(name==='Tracker')setTrackerStarted(true)
+                        setSection(name)
+                    }}><Icon size={16} aria-hidden="true"/>{name}</button>)}
                 </div>
                 <div className="v3-playback-tools-body">
-                    {sections.map(({name})=><div key={name} className="v3-playback-section" hidden={section!==name}>{tools[name]}</div>)}
+                    {sections.map(({name})=><div key={name} className="v3-playback-section" hidden={section!==name}>
+                        {name==='Tracker' ? trackerStarted && <StreamTracker target={target} host={trackerHost}
+                            active={open && section==='Tracker'} connected={connected}/> : tools[name]}
+                    </div>)}
                 </div>
             </aside>
         </div>

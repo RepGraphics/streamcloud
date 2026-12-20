@@ -5,6 +5,20 @@ import {createOnDeviceRouter} from '../src/ondevice.js'
 const token = {uhs: '42', token: 'fixture-token'}
 
 describe('Xbox presence', () => {
+    it('separates foreground console activity from PC activity and skips ambiguous consoles',async()=>{
+        const pc={type:'Win32',titles:[{id:'90',name:'PC',placement:'Full',state:'Active',timestamp:'2026-04-01T00:00:00Z'}]}
+        const consoleGame=(id:number)=>({type:'XboxOne',titles:[
+            {id,name:'Xbox',placement:'Full',state:'Active'},
+            {id:'100',name:'Background',placement:'Background',state:'Active'},
+        ]})
+        const read=(devices:unknown[])=>new PresenceController(async()=>Response.json({state:'Online',devices})).get(token)
+        assert.equal((await read([pc])).consoleTitleId,undefined)
+        const both=await read([consoleGame(42),pc])
+        assert.equal(both.title,'PC')
+        assert.equal(both.consoleTitleId,'42')
+        assert.equal((await read([consoleGame(42),consoleGame(43)])).consoleTitleId,undefined)
+    })
+
     it('requests detailed activity for self and a selected Xbox user', async () => {
         const paths: string[] = []
         const caller = createOnDeviceRouter(async (input, init) => {

@@ -13,7 +13,9 @@ function streamTarget(query:Record<string,string|string[]|undefined>):WebStreamT
     const name=queryValue(query.name)
     if(!id||id.length>160||!name||name.length>128)return null
     if(type==='home')return {id,name,type}
-    if(type==='cloud'&&queryValue(query.entitled)==='true')return {id,name,type,entitled:true}
+    const xboxTitleId=queryValue(query.xboxTitleId)
+    if(type==='cloud'&&queryValue(query.entitled)==='true')return {id,name,type,entitled:true,
+        xboxTitleId:xboxTitleId && /^[1-9]\d{0,9}$/.test(xboxTitleId)?xboxTitleId:undefined}
     return null
 }
 

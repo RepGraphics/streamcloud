@@ -216,6 +216,21 @@ public final class StandaloneInstrumentation extends Instrumentation {
             clickControl(web, "button[aria-label=\"Stream controls\"]", "Controls");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('.v3-playback-tools:not([hidden])'))")),
                 "stream controls did not open");
+            clickControl(web, ".v3-playback-sections button", "Tracker");
+            clickControl(web, ".v3-tracker button[aria-label=\"Pin Explorer\"]", "");
+            clickControl(web, ".v3-tracker button", "Load more achievements");
+            clickControl(web, ".v3-tracker button[aria-label=\"Pin Pathfinder\"]", "");
+            clickControl(web, "button[aria-label=\"Close stream controls\"]", "");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelector('.v3-tracker-overlay')?.offsetWidth > 0
+                    && document.querySelector('.v3-tracker-overlay progress')?.value === 2
+                    && document.querySelectorAll('.v3-tracker-overlay .v3-goal').length === 2
+                    && document.querySelector('.v3-playback-state')?.dataset.connected === 'true'
+                """)), "Pinned objectives did not display during Remote Play");
+            clickControl(web, "button[aria-label=\"Stream controls\"]", "Controls");
+            clickControl(web, ".v3-tracker button", "Clear pins");
+            await(() -> "true".equals(evaluate(web, "!document.querySelector('.v3-tracker-overlay')")),
+                "Clearing tracked achievements left an overlay");
             clickControl(web, ".v3-playback-sections button", "Input");
             require("true".equals(evaluate(web, """
                 (() => {
