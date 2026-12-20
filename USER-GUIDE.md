@@ -156,7 +156,7 @@ Open a successful workflow run and download the artifact for your platform. GitH
 | Linux x86_64 | AppImage or Debian package (.deb) |
 | macOS | Classic universal DMG; V3 Apple silicon DMG |
 | Android | Standalone V3 APK |
-| Web | Self-host archive for a Node.js 24 server |
+| Web | Docker Compose, Dokploy or the Node.js 24 self-host archive |
 
 Not every release contains every package. Check that release's assets and notes for the exact build and architecture.
 
@@ -173,7 +173,7 @@ Not every release contains every package. Check that release's assets and notes 
 
 - **macOS:** Open the DMG and drag StreamCloud into Applications. Classic's universal DMG supports Intel and Apple silicon Macs; the current V3 DMG is for Apple silicon.
 - **Android:** Install the standalone APK on Android 8.0 or later with an up-to-date Android System WebView. If prompted, allow APK installation for the browser or file manager that opened it. The Android preview uses a CI debug key. If Android rejects the update because the signature differs, export your settings, uninstall the earlier preview, install the new APK and sign in again.
-- **Self-hosted web:** Extract the archive on a host with Node.js 24, configure `STREAMCLOUD_USERNAME` and `STREAMCLOUD_PASSWORD`, then run `node server.cjs`. Set `STREAMCLOUD_COOKIE_SECURE=true` behind an HTTPS proxy. Follow [Self-host StreamCloud V3](packages/pages/SELF-HOSTING.md) for private-network setup.
+- **Self-hosted web** — Follow [Self-host StreamCloud V3](packages/pages/SELF-HOSTING.md) for Dokploy, local Docker Compose or a Node.js 24 server. Configure a separate site username and password before signing in with Microsoft.
 
 Maintainers can manually run the installer workflow with **draft_release** enabled to prepare an unpublished development prerelease containing all three platform artifacts, SHA-256 checksums and recent commit notes. Review the draft before publishing.
 

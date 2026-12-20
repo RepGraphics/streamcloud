@@ -1,0 +1,7 @@
+# Add to docker-compose.yml for HTTP on this machine only.
+services:
+  streamcloud:
+    ports:
+      - "127.0.0.1:${STREAMCLOUD_PORT:-8787}:8787"
+    environment:
+      STREAMCLOUD_COOKIE_SECURE: "false"
