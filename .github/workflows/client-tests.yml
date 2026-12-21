@@ -4,7 +4,7 @@ on:
     branches: [main-v2]
     paths: ['packages/desktop/**','packages/desktop-v3/**','packages/player/**','packages/platform/**','packages/pages/**','package.json','yarn.lock','.github/workflows/client-tests.yml']
   pull_request:
-    branches: [main-v2]
+    branches: [main, main-v2]
     paths: ['packages/desktop/**','packages/desktop-v3/**','packages/player/**','packages/platform/**','packages/pages/**','package.json','yarn.lock','.github/workflows/client-tests.yml']
   workflow_dispatch:
 permissions:
@@ -42,3 +42,38 @@ jobs:
           name: client-regression-report
           path: client-coverage.txt
           if-no-files-found: warn
+
+  desktop-v3:
+    name: V3 startup on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global yarn@1.22.22
+      - run: yarn install --frozen-lockfile
+      - run: yarn build:depsv3
+      - run: yarn desktopv3 build --no-pack
+      - name: Verify sign-in, renderer policy and IPC
+        if: runner.os != 'Linux'
+        run: node packages/desktop/tests/smoke.cjs v3
+      - name: Verify sign-in, renderer policy and IPC on a virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node packages/desktop/tests/smoke.cjs v3
+      - name: Test the exported site, local Worker and self-host server
+        if: runner.os == 'Linux'
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          yarn pages build
+          yarn pages test run
+          yarn pages build:self-host
+          node --test packages/pages/scripts/*.test.cjs

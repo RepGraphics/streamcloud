@@ -93,7 +93,9 @@ yarn build:pages
 yarn pages build:self-host
 ```
 
-Deploy `packages/pages/dist/self-host/`. Keep each version’s `server.cjs` and `public/` together. To update, test the new version on a second loopback port before switching your proxy.
+Deploy `packages/pages/dist/self-host/`. Keep each version’s `server.cjs` and `public/` together, including the generated `.gz` files. To update, test the new version on a second loopback port before switching your proxy.
+
+The server can send precompressed JavaScript and CSS. Browsers can keep a private copy and must revalidate it with the server on each use. Preserve `Accept-Encoding`, `Vary`, `ETag` and `If-None-Match` through the proxy. Keep shared caching disabled so every request still checks the session. HTML, sign-in and Xbox RPC responses use `no-store`.
 
 ## Troubleshoot
 

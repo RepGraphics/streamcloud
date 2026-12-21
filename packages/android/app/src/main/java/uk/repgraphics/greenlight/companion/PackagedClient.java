@@ -15,7 +15,7 @@ final class PackagedClient {
     private static final Pattern PATH = Pattern.compile("/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*");
     private static final Pattern DOT_SEGMENT = Pattern.compile("/\\.\\.?(?:/|$)");
     private static final String CSP =
-        "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob: " + XboxRequestPolicy.artworkSources() + "; " +
         "font-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; " +
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

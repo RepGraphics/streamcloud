@@ -10,6 +10,8 @@ const imageHosts = new Set([
     'avatar-ssl.xboxlive.com',
 ])
 
+export const xboxArtworkSources = [...imageHosts].map(host => 'https://' + host).join(' ')
+
 export function xboxImage(value: unknown) {
     if (typeof value !== 'string' || value.length > 2048) return undefined
     try {
