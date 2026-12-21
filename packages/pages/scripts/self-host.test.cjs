@@ -43,7 +43,8 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
         STREAMCLOUD_PORT: String(port),
     }
     delete env.STREAMCLOUD_HOST
-    const child = spawn(process.execPath, [server], {env, stdio: ['ignore', 'pipe', 'inherit']})
+    const fixture = resolve(__dirname, 'remote-play.fixture.cjs')
+    const child = spawn(process.execPath, ['--require', fixture, server], {env, stdio: ['ignore', 'pipe', 'inherit']})
     t.after(() => child.kill())
     await Promise.race([
         once(child.stdout, 'data').then(([line]) => {
@@ -109,6 +110,27 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     const ping = await rpc(cookie)
     assert.equal(ping.status, 200)
     assert.equal((await ping.json()).result.data, 'pong')
+
+    const call = async (name, input) => {
+        const response = await fetch(root + '/trpc/' + name + '?batch=1', {
+            method:'POST', headers:{'Content-Type':'application/json', cookie, origin:root},
+            body:JSON.stringify({0:input}),
+        })
+        assert.equal(response.status, 200, name)
+        return (await response.json())[0].result.data
+    }
+    const token = {uhs:'42',token:'test-web'}
+    const id = 'test-xbox'
+    assert.equal(await call('smartglass_wake_console', {token,id}), 'sent')
+    assert.equal(await call('smartglass_wake_console', {token,id}), 'already-on')
+    const stream = {
+        token:{token:'test-stream',market:'GB',language:'en-GB'},
+        xCloudStreamConfig:{id,type:'home',language:'en-GB',resolution:1080,
+            host:'https://uks.core.gssv-play-prodxhome.xboxlive.com'},
+    }
+    const {sessionPath} = await call('streaming_start_stream', stream)
+    assert.equal(sessionPath, '/v5/sessions/home/test-session')
+    assert.deepEqual(await call('streaming_stop_stream', {...stream,sessionPath}), {status:204})
 
     const logoutPage = await get('/logout', cookie)
     assert.equal(logoutPage.status, 200)

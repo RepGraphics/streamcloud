@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {hasRemotePlayRegion, remotePlayChecks, remotePlayCheckReport, waitForConsoleWake} from '../../../desktop-v3/renderer/utils/remoteplaycheck'
+import {hasRemotePlayRegion, prepareRemoteConsole, remotePlayChecks, remotePlayCheckReport, waitForConsoleWake} from '../../../desktop-v3/renderer/utils/remoteplaycheck'
 
 const account = {authorized: true, region: true}
 const device = {webrtc: true, h264: 'available'} as const
@@ -43,6 +43,35 @@ test('Remote Play check exports fixed labels and omits console identifiers and r
     assert.equal(report.includes('private-'), false)
     assert.match(report, /Xbox console lookup\s+Found/)
     assert.match(report, /Console power\s+Unknown/)
+})
+
+test('Remote Play refreshes stale power before start, including in a separate window', async () => {
+    const on = {...xbox, powerState:'On'}
+    for (const cached of [on, undefined]) {
+        const actions:string[] = []
+        await prepareRemoteConsole(xbox.id, cached, async id => {
+            assert.equal(id, xbox.id)
+            actions.push('wake')
+            return 'sent'
+        }, async id => {
+            assert.equal(id, xbox.id)
+            const device = actions.length ? on : xbox
+            actions.push(device.powerState)
+            return device
+        }, new AbortController().signal, () => actions.push('waking'))
+        assert.deepEqual(actions, ['ConnectedStandby','waking','wake','On'])
+    }
+})
+
+test('fresh power wins over cached standby and cancellation cannot trigger wake', async () => {
+    const abort = new AbortController()
+    const unexpected = () => assert.fail('Unexpected power command')
+    await prepareRemoteConsole(xbox.id, xbox, unexpected, async () => ({...xbox,powerState:'On'}), abort.signal, unexpected)
+    await prepareRemoteConsole('other', xbox, unexpected, async () => xbox, abort.signal, unexpected)
+    await assert.rejects(prepareRemoteConsole(xbox.id, xbox, unexpected, async () => {
+        abort.abort()
+        return xbox
+    }, abort.signal, unexpected), {name:'AbortError'})
 })
 
 test('Remote Play wakes a standby console once and waits until Xbox reports it on', async () => {

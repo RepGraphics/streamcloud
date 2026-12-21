@@ -20,6 +20,7 @@ export const appRouter = createPlatformRouter({
         getConsolesList: (token, signal) => smartglass.getConsolesList(token, signal),
         getInstalledApps: (token, id, signal) => smartglass.getInstalledApps(token, id, signal),
         manageGame: (token, id, game, signal) => smartglass.manageGame(token,id,game,signal),
+        wakeConsole: (token, id, signal) => smartglass.wakeConsole(token, id, signal),
         powerOffConsole: (token, id, signal) => smartglass.powerOffConsole(token, id, signal),
     },
 });

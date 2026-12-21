@@ -56,6 +56,27 @@ export async function observeConsolePower(
     }
 }
 
+// Power may have changed while setup was open. A separate stream window
+// has no cached device list. Discovery failure alone must not block play.
+export async function prepareRemoteConsole(
+    id: string,
+    cached: ConsoleSummary | undefined,
+    wake: (id:string, signal:AbortSignal) => Promise<ConsoleWakeResult>,
+    lookup: (id:string, signal:AbortSignal) => Promise<ConsoleSummary | undefined>,
+    signal: AbortSignal,
+    onWake: () => void,
+) {
+    signal.throwIfAborted()
+    const read = async (pending:AbortSignal) => {
+        const device = await lookup(id, pending)
+        return device?.id === id ? device : undefined
+    }
+    const current = await read(AbortSignal.any([signal, AbortSignal.timeout(5000)])).catch(() => undefined)
+    signal.throwIfAborted()
+    const device = current ?? (cached?.id === id ? cached : undefined)
+    if (device) await waitForConsoleWake(device, pending => wake(id, pending), read, signal, onWake)
+}
+
 export async function waitForConsoleWake(
     console: ConsoleSummary,
     wake: (signal: AbortSignal) => Promise<ConsoleWakeResult>,

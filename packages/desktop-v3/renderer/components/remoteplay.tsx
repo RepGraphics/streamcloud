@@ -8,6 +8,9 @@ import {WebCaptureSession,webCaptureMedia,type WebCaptureState} from '../utils/w
 import StreamWorkspace from './streamworkspace'
 import ConnectionElapsed from './connectionelapsed'
 import useOnline from '../hooks/useonline'
+import useConsolePower from '../hooks/useconsolepower'
+import {prepareRemoteConsole} from '../utils/remoteplaycheck'
+import type {ConsoleSummary} from '../utils/consoles'
 import useAndroidBack from '../hooks/useandroidback'
 import ScreenWakeControl from './screenwakecontrol'
 import StreamDiagnostics from './streamdiagnostics'
@@ -67,7 +70,7 @@ const connectionFailureMessage: Record<string,string> = {
     'console-authorization': 'The Xbox session couldn’t finish authorization. Reopen your Xbox account if reconnecting fails.',
     'session-status': 'StreamCloud couldn’t check the Xbox streaming session.',
 }
-type RemotePlayProps={target:WebStreamTarget;onExit:()=>void;onPlaybackReady?:()=>void;onCheckConsole?:()=>void;consoleCheck?:ReactNode;prepareConsole?:(signal:AbortSignal,onWake:()=>void)=>Promise<void>}
+type RemotePlayProps={target:WebStreamTarget;onExit:()=>void;onPlaybackReady?:()=>void;onCheckConsole?:()=>void;consoleCheck?:ReactNode;selectedConsole?:ConsoleSummary}
 
 export default function RemotePlay(props:RemotePlayProps){
     const {ready}=useStreamPreferences()
@@ -75,7 +78,8 @@ export default function RemotePlay(props:RemotePlayProps){
     return <RemotePlaySession key={props.target.type+':'+props.target.id} {...props}/>
 }
 
-function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,consoleCheck,prepareConsole}:RemotePlayProps){
+function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,consoleCheck,selectedConsole}:RemotePlayProps){
+    const {wakeConsole,lookupConsole}=useConsolePower()
     const {getxHomeToken,getxCloudToken,getUserRefreshToken,getWebToken,authState,desktop,setupPresets,rememberSetup,forgetSetup}=useAuth()
     const {preferences,savePreferences,storageAvailable}=useStreamPreferences()
     const cloud=target.type==='cloud'
@@ -186,13 +190,15 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         if(!attempt||(!attempt.connectedAt&&outcome!=='failed'))return
         addSession(makeSessionRecord(attempt.startedAt,attempt.connectedAt,attempt.stoppedAt??Date.now(),target.type,outcome,latestSamples.current))
     },[target.type])
-    const failStart=(cause:unknown)=>{
+    const failStart=(cause:unknown,request:DiagnosticRequest)=>{
         preparation.current?.abort()
         const reason=startFailureReason(cause)
         markConnectionStage('failed')
         setStartupFailure(reason)
         setFailureReason(reason)
         setStatus('Failed')
+        rememberStreamFailure(getWebToken().uhs,webDiagnosticReport([],target.type,'Failed',reason,
+            previousAttempts,latestTimeline.current,request,androidTrace.current?.read()))
         recordHistory('failed')
         transition('startFailed')
     }
@@ -264,7 +270,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
             lifecycle.current.begin({
                 start:async()=>{
                     try{
-                        await prepareConsole?.(controller.signal,()=>{
+                        if(!cloud&&wakeConsole)await prepareRemoteConsole(target.id,selectedConsole,wakeConsole,lookupConsole,controller.signal,()=>{
                             setStatus('Waking Xbox')
                             markConnectionStage('waking')
                         })
@@ -289,10 +295,10 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                         setEndAction({destination:'setup'})
                         transition('stopFailed')
                     }
-                    else failStart(cause)
+                    else failStart(cause,request)
                 },
             })
-        }catch(cause){failStart(cause)}
+        }catch(cause){failStart(cause,request)}
     }
     const leaveSetup=useCallback(()=>{
         if(captureSession.hasUnsavedCapture())setLeaveRequested(true)

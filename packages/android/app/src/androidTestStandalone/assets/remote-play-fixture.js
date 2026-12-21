@@ -4,7 +4,7 @@
     const attempts = []
     const manualPower = []
     const gameCommands = []
-    let awake = false
+    let awake = true
     let secondAwake = true
     let active
     let remote
@@ -421,6 +421,7 @@
     }
     Object.defineProperty(window, 'greenlightXbox', {value: bridge, configurable: true})
     window.remotePlayFixture = {
+        sleepDuringSetup() { awake = false },
         attempts,
         manualPower,
         gameCommands,
