@@ -93,3 +93,9 @@ jobs:
           yarn pages test run
           yarn pages build:self-host
           node --test packages/pages/scripts/*.test.cjs
+      - name: Check player, V3 desktop and Worker types
+        if: runner.os == 'Linux'
+        run: |
+          node node_modules/typescript/bin/tsc -p packages/player --noEmit
+          node node_modules/typescript/bin/tsc -p packages/desktop-v3 --noEmit
+          node node_modules/typescript/bin/tsc -p packages/pages --noEmit

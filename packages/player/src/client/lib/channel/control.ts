@@ -3,18 +3,13 @@ import MouseKeyboard from '../input/mousekeyboard'
 import Touch from '../input/touch'
 import Channel from './channel'
 
-interface GamepadHandlers {
-    0: undefined|Gamepad|MouseKeyboard|Touch;
-    1: undefined|Gamepad|MouseKeyboard|Touch;
-    2: undefined|Gamepad|MouseKeyboard|Touch;
-    3: undefined|Gamepad|MouseKeyboard|Touch;
-}
+type GamepadHandlers = Record<number, Gamepad | MouseKeyboard | Touch | undefined>
 
 export default class ControlChannel extends Channel {
     private authorizationRequested = false
     private authorized = false
     private lastKeyframe = -Infinity
-    _keyframeInterval
+    _keyframeInterval?: ReturnType<typeof setInterval>
     _gamepadHandlers:GamepadHandlers = {
         0: undefined,
         1: undefined,
@@ -69,7 +64,7 @@ export default class ControlChannel extends Channel {
         // }
     }
 
-    sendGamepadState(gamepadIndex, wasAdded = true, handler:undefined|Gamepad|MouseKeyboard|Touch = undefined) {
+    sendGamepadState(gamepadIndex: number, wasAdded = true, handler:undefined|Gamepad|MouseKeyboard|Touch = undefined) {
        
         if(wasAdded && this.getPlayer().consoleController) return
         if(!wasAdded && this.getPlayer().consoleController && !this._gamepadHandlers[gamepadIndex]) return
@@ -109,7 +104,7 @@ export default class ControlChannel extends Channel {
         return this._gamepadHandlers
     }
 
-    getGamepadHandler(index):Gamepad|undefined{
+    getGamepadHandler(index: number):Gamepad|undefined{
         const handler=this._gamepadHandlers[index]
         if(handler instanceof Gamepad)return handler
         return undefined

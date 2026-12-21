@@ -119,9 +119,10 @@ export default class InputChannel extends Channel {
         const gamepadHandlers = this.getPlayer()._channels.control.getGamepadHandlers()
         // console.log('[InputChannel] gamepadStateLoop() called', gamepadHandlers)
         const gamepadFrames:Array<GamepadFrame> = []
-        for(const gamepad in gamepadHandlers){
-            if(gamepadHandlers[gamepad] instanceof Gamepad){
-                const frame = (gamepadHandlers[gamepad] as Gamepad).getGamepadState()
+        for (const slot in gamepadHandlers) {
+            const gamepad = gamepadHandlers[Number(slot)]
+            if (gamepad instanceof Gamepad) {
+                const frame = gamepad.getGamepadState()
                 if(frame !== undefined){
                     gamepadFrames.push(frame)
                 }

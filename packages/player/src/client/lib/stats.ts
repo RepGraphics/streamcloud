@@ -117,12 +117,13 @@ export default class Stats {
         }
     }
 
-    readCandidatePair(report){
+    readCandidatePair(report: RTCIceCandidatePairStats){
         this._activeRemoteCandidate = report.remoteCandidateId
-        this._rtt = Number.isFinite(report.currentRoundTripTime)?report.currentRoundTripTime:0
+        const rtt = report.currentRoundTripTime ?? 0
+        this._rtt = Number.isFinite(rtt) ? rtt : 0
     }
 
-    readRemoteCandidate(report){
+    readRemoteCandidate(report: {id: string; address?: string | null; port?: number}){
         if(report.id !== this._activeRemoteCandidate || typeof report.address !== 'string') {return}
 
         if(this.isPrivateIP(report.address)){
@@ -138,15 +139,15 @@ export default class Stats {
         }
 
         this._remoteHost = report.address
-        this._remotePort = report.port
+        this._remotePort = report.port ?? 0
     }
 
-    isPrivateIP(ip) {
+    isPrivateIP(ip: string) {
         const parts = ip.split('.')
         return parts[0] === '10' || (parts[0] === '172' && (parseInt(parts[1], 10) >= 16 && parseInt(parts[1], 10) <= 31)) || (parts[0] === '192' && parts[1] === '168')
     }
 
-    isIpv6(ip) {
+    isIpv6(ip: string) {
         const parts = ip.split(':')
         return parts.length > 3 ? true : false
     }

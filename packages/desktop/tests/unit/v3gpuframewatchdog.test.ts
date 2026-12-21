@@ -1,6 +1,28 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {GpuFrameWatchdog} from '../../../player/src/client/lib/render/gpuframewatchdog'
+import WebGpuComponent from '../../../player/src/client/lib/render/webgpu'
+
+test('a pending frame is released once on GPU loss or normal shutdown', async () => {
+    for (const shutdown of [false, true]) {
+        const renderer = new WebGpuComponent({})
+        let failures = 0, closed = 0
+        let resolveFrame!: (result: {done: boolean; value: {close(): void}}) => void
+        const pending = new Promise(resolve => { resolveFrame = resolve })
+        Object.assign(renderer, {
+            _failure: () => { failures++ },
+            _gpuReader: {read: () => pending, cancel: async () => {}, releaseLock: () => {}},
+        })
+        const reading = renderer.processVideoData()
+        if (shutdown) renderer.destroy()
+        resolveFrame({done: false, value: {close: () => { closed++ }}})
+        await reading
+        assert.equal(closed, 1)
+        assert.equal(failures, shutdown ? 0 : 1)
+        assert.equal(renderer.getFrameStats().isProcessing, false)
+        renderer.destroy()
+    }
+})
 
 test('GPU startup gets a bounded visible connected initialization window',()=>{
     const monitor=new GpuFrameWatchdog(100)

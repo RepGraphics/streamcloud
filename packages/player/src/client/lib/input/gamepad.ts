@@ -318,13 +318,13 @@ export default class Gamepad {
         // Set buttons
         if(gamepad !== undefined){
             for(const button in this._options.gamepad_mapping){
-                frame[button] = gamepad.buttons[this._options.gamepad_mapping[button]]?.value ?? 0
+                frame[button] = gamepad.buttons[Number(this._options.gamepad_mapping[button])]?.value ?? 0
             }
 
             // Set axis
             for(const axis in this._options.gamepad_axes_mapping){
                 const source = this._options.gamepad_swap_sticks ? axis.replace(/^(Left|Right)/, side => side === 'Left' ? 'Right' : 'Left') : axis
-                const value = this.normaliseAxis(gamepad.axes[this._options.gamepad_axes_mapping[source]] ?? 0)
+                const value = this.normaliseAxis(gamepad.axes[Number(this._options.gamepad_axes_mapping[source])] ?? 0)
                 frame[axis] = this._options.gamepad_invert_y && axis.endsWith('YAxis') ? -value : value
             }
         }
