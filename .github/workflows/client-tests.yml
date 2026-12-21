@@ -67,7 +67,23 @@ jobs:
         run: node packages/desktop/tests/smoke.cjs v3
       - name: Verify sign-in, renderer policy and IPC on a virtual display
         if: runner.os == 'Linux'
-        run: xvfb-run -a node packages/desktop/tests/smoke.cjs v3
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Ubuntu restricts user namespaces. Scope the exception to this
+          # runner's Electron binary so Chromium can start its sandbox.
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || true) == 1 ]]; then
+            profile="$RUNNER_TEMP/streamcloud-electron.apparmor"
+            cat > "$profile" <<EOF
+          abi <abi/4.0>,
+          profile streamcloud-electron "$GITHUB_WORKSPACE/node_modules/electron/dist/electron" flags=(unconfined) {
+            userns,
+          }
+          EOF
+            sudo apparmor_parser -r "$profile"
+            trap 'sudo apparmor_parser -R "$profile"' EXIT
+          fi
+          xvfb-run -a node packages/desktop/tests/smoke.cjs v3
       - name: Test the exported site, local Worker and self-host server
         if: runner.os == 'Linux'
         env:
