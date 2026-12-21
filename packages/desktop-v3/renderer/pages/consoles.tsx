@@ -13,7 +13,8 @@ import {combinedStorage,namedConsoles,normalizeConsoles,searchConsoles,consoleRe
 import EditConsoleAppearance, {ConsoleArt} from '../components/consoleappearance'
 import ConsolePlayCheck from '../components/consoleplaycheck'
 import ConsoleLibrary, {DriveMeter} from '../components/consolelibrary'
-import {consolePowerCheck,hasRemotePlayRegion,observeConsolePower,waitForConsoleWake,type ConsoleLookup} from '../utils/remoteplaycheck'
+import {consolePowerCheck,hasRemotePlayRegion,observeConsolePower,type ConsoleLookup} from '../utils/remoteplaycheck'
+import useConsolePower from '../hooks/useconsolepower'
 import type {ConsoleReference} from '../../shared/dashboardappearance'
 
 const lookupTimeoutMs = 8_000
@@ -144,13 +145,7 @@ export default function ConsolesPage(){
         })
     }
     const openCheck=(target:ConsoleSummary)=>{setChecking(target);void load()}
-    const nativeWake=desktop?window.greenlightDesktop?.consoles?.wake:undefined
-    const wakeConsole=nativeWake??(process.env.NEXT_PUBLIC_BUILD_TARGET==='android'&&uhs&&token
-        ? (id:string,signal?:AbortSignal)=>client.smartglass_wake_console.mutate({token:{uhs,token},id},{signal})
-        : undefined)
-    const lookupConsole=async(id:string,signal:AbortSignal)=>normalizeConsoles(
-        await client.smartglass_consoles_list.query({uhs,token},{signal}),
-    ).find(item=>item.id===id)
+    const {wakeConsole,lookupConsole}=useConsolePower()
     const requestPower=async(target:ConsoleSummary,wake:boolean)=>{
         if(!token||!uhs||loading||failed||powerPending.current)return
         powerPending.current=true
@@ -197,12 +192,7 @@ export default function ConsolesPage(){
         onOpenSetup={selected?undefined:()=>{if(checkedConsole){setChecking(null);setSelected(checkedConsole)}}}/>
     if(selected)return <RemotePlay target={{id:selected.id,name:selected.name,type:'home'}}
         onExit={()=>{setChecking(null);setSelected(null)}} onPlaybackReady={()=>rememberConsole(selected.id)}
-        prepareConsole={wakeConsole?(signal,onWake)=>waitForConsoleWake(
-            items.find(item=>item.id===selected.id)??selected,
-            pending=>wakeConsole(selected.id,pending),
-            pending=>lookupConsole(selected.id,pending),
-            signal,onWake,
-        ):undefined}
+        selectedConsole={items.find(item=>item.id===selected.id)??selected}
         onCheckConsole={()=>openCheck(selected)} consoleCheck={check}/>
     return <DashboardLayout>
         <Head><title>StreamCloud — My Consoles</title></Head>

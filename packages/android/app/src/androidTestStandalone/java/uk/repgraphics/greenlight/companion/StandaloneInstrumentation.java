@@ -168,6 +168,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 """)), "Remote Play did not restore the keyboard profile for this Xbox");
             clickControl(web, ".v3-key-profiles button", "Remove automatic profile");
             clickControl(web, ".v3-session-setup label", "Keyboard & mouse controller emulation");
+            // The cached console card still says On when the Xbox falls asleep.
+            evaluate(web, "window.remotePlayFixture.sleepDuringSetup()");
             clickControl(web, "button", "Start Remote Play");
             verifyRemotePlayReport(web);
             clickControl(web, "button", "End stream and return to setup");

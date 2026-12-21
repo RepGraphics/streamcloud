@@ -24,6 +24,19 @@ test('keepalive outcomes round-trip current and previous attempts without arbitr
     assert.equal(parseDiagnostics(JSON.stringify({...report,keepalive:invalid})).attempts.at(-1)?.keepalive,undefined)
 })
 
+test('an early Remote Play failure can be opened in Activity without video samples',()=>{
+    try {
+        const report=webDiagnosticReport([],'home','Failed','start-wake',[],
+            [{stage:'starting',elapsedSeconds:0},{stage:'waking',elapsedSeconds:1},{stage:'failed',elapsedSeconds:3}])
+        rememberStreamFailure('first',report)
+        const saved=latestStreamFailure('first')?.report
+        assert.equal(saved?.failureReason,'start-wake')
+        assert.equal(saved?.timeline?.at(-1)?.stage,'failed')
+        assert.equal(latestStreamFailure('second'),undefined)
+        assert.equal(parseDiagnostics(JSON.stringify(saved)).attempts.at(-1)?.reason,'start-wake')
+    } finally {clearLatestStreamFailure()}
+})
+
 test('the latest failure remains available for the same sign-in only until replaced or cleared',()=>{
     const first=webDiagnosticReport([],'home','Error','transport')
     const second=webDiagnosticReport([],'cloud','Error','heartbeat')
