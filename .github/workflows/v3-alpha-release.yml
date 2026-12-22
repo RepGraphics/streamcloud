@@ -176,6 +176,14 @@ jobs:
             echo "Unexpected legacy name in release assets" >&2
             exit 1
           fi
+          # GitHub replaces spaces in asset names with dots during upload.
+          # Use the download name in the manifest so sha256sum -c works.
+          for asset in *" "*; do
+            [[ -f "$asset" ]] || continue
+            download="${asset// /.}"
+            test ! -e "$download"
+            mv -- "$asset" "$download"
+          done
           sha256sum -- * > SHA256SUMS.txt
           gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "StreamCloud V3 $version" \
