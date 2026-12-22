@@ -15,3 +15,11 @@ export const rendererPolicy = [
     "form-action 'none'",
     "frame-ancestors 'none'",
 ].join('; ')
+
+export const webRendererHeaders = {
+    'Content-Security-Policy': rendererPolicy,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+    'Permissions-Policy': 'camera=(), geolocation=(), microphone=(self)',
+}

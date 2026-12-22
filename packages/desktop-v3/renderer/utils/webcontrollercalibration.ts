@@ -1,6 +1,14 @@
 import {recommendDeadzone} from '../../../desktop/renderer/lib/controllercalibration'
+import {sameControllerList} from './controllerconfirmation'
 
 export type CalibrationPad={index:number;id:string;mapping:string;axes:readonly number[]}
+export function sameCalibrationPads(previous:CalibrationPad[],current:CalibrationPad[]){
+    return sameControllerList(previous,current)&&current.every((pad,index)=>{
+        const last=previous[index]
+        return last.mapping===pad.mapping&&last.axes.length===pad.axes.length&&
+            last.axes.every((axis,i)=>Object.is(axis,pad.axes[i]))
+    })
+}
 export type CalibrationResult={kind:'running';remaining:number}|{kind:'ready';deadzone:number}|{kind:'failed'}
 export function calibrationPads(gamepads:readonly (Gamepad|null)[]):CalibrationPad[]{
     return gamepads.filter((pad):pad is Gamepad=>Boolean(pad?.connected)).map(pad=>({

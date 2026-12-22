@@ -14,5 +14,15 @@ function copyWebExport(source, destination) {
 }
 module.exports = {copyWebExport}
 if (require.main === module) {
-    copyWebExport(path.resolve(__dirname, '../../desktop-v3/web-out'), path.resolve(__dirname, '../public'))
+    const output = path.resolve(__dirname, '../public')
+    const policy = path.resolve(__dirname, '../dist/rendererpolicy.cjs')
+    require('esbuild').buildSync({
+        entryPoints: [path.resolve(__dirname, '../../desktop-v3/shared/rendererpolicy.ts')],
+        bundle: true, platform: 'node', outfile: policy,
+    })
+    const {webRendererHeaders} = require(policy)
+    copyWebExport(path.resolve(__dirname, '../../desktop-v3/web-out'), output)
+    // Cloudflare serves these resources directly without invoking the Worker.
+    const rules = Object.entries(webRendererHeaders).map(([name, value]) => '  ' + name + ': ' + value)
+    fs.writeFileSync(path.join(output, '_headers'), ['/*', ...rules, ''].join('\n'))
 }

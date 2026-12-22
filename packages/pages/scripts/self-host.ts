@@ -6,7 +6,7 @@ import {extname, resolve, sep} from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import worker from '../src/index'
-import {rendererPolicy} from '../../desktop-v3/shared/rendererpolicy'
+import {webRendererHeaders} from '../../desktop-v3/shared/rendererpolicy'
 import {isRpcPath} from '../src/rpcpolicy'
 
 declare const __STATIC_ASSETS__: Record<string, {tag:string; gzip:boolean}>
@@ -232,11 +232,8 @@ function createSession() {
 
 async function serve(request: IncomingMessage, response: ServerResponse) {
     response.setHeader('Cache-Control', 'private, no-store')
-    response.setHeader('X-Content-Type-Options', 'nosniff')
-    // Login and logout POSTs need their same-site Origin for the CSRF check.
-    response.setHeader('Referrer-Policy', 'same-origin')
-    response.setHeader('X-Frame-Options', 'DENY')
-    response.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)')
+    // Login and logout pages replace the renderer CSP with their form policy.
+    for (const [name, value] of Object.entries(webRendererHeaders)) response.setHeader(name, value)
     const target = request.url ?? ''
     if (!target.startsWith('/') || target.startsWith('//') || target.includes('\\')) {
         return reply(response, 400, 'Invalid request URL.')
@@ -355,7 +352,6 @@ async function serve(request: IncomingMessage, response: ServerResponse) {
     const representation = gzip ? asset + '.gz' : asset
     const info = await stat(representation).catch(() => undefined)
     if (!info?.isFile()) return reply(response, 404, 'Not Found')
-    if (extname(asset) === '.html') response.setHeader('Content-Security-Policy', rendererPolicy)
     if (meta) {
         const etag = 'W/"' + meta.tag + '"'
         response.setHeader('ETag', etag)
