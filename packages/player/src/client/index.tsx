@@ -120,9 +120,9 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
             if(stickOwners.current.get(side)!==pointer)return;
             controller.current?.setVirtualStick(side,x,y);
         };
-        const releaseStick=(side:'Left'|'Right',pointer:number)=>{
+        const releaseStick=(side:'Left'|'Right',pointer:number,preserveMove:boolean)=>{
             if(stickOwners.current.get(side)!==pointer)return;
-            stickOwners.current.delete(side);controller.current?.releaseVirtualStick(side);
+            stickOwners.current.delete(side);controller.current?.releaseVirtualStick(side,preserveMove);
         };
         const inputs = useRef<Array<{ detach: () => void }>>([]);
         const [playerState, setPlayerState] = useState<string>('Initializing');
@@ -439,8 +439,8 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
                     <div className="gl-touch-dpad">
                         {touchButton('DPadUp','↑')}{touchButton('DPadLeft','←')}{touchButton('DPadRight','→')}{touchButton('DPadDown','↓')}
                     </div>
-                    <VirtualStick side="Left" onStart={id=>startStick('Left',id)} onMove={(id,x,y)=>moveStick('Left',id,x,y)} onRelease={id=>releaseStick('Left',id)}/>
-                    <VirtualStick side="Right" onStart={id=>startStick('Right',id)} onMove={(id,x,y)=>moveStick('Right',id,x,y)} onRelease={id=>releaseStick('Right',id)}/>
+                    <VirtualStick side="Left" onStart={id=>startStick('Left',id)} onMove={(id,x,y)=>moveStick('Left',id,x,y)} onRelease={(id,up)=>releaseStick('Left',id,up)}/>
+                    <VirtualStick side="Right" onStart={id=>startStick('Right',id)} onMove={(id,x,y)=>moveStick('Right',id,x,y)} onRelease={(id,up)=>releaseStick('Right',id,up)}/>
                     <div className="gl-touch-abxy">
                         {touchButton('Y','Y')}{touchButton('X','X')}{touchButton('B','B')}{touchButton('A','A')}
                     </div>
@@ -451,10 +451,10 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
     }
 );
 
-function VirtualStick({side,onStart,onMove,onRelease}:{side:'Left'|'Right';onStart:(id:number)=>boolean;onMove:(id:number,x:number,y:number)=>void;onRelease:(id:number)=>void}){
+function VirtualStick({side,onStart,onMove,onRelease}:{side:'Left'|'Right';onStart:(id:number)=>boolean;onMove:(id:number,x:number,y:number)=>void;onRelease:(id:number,up:boolean)=>void}){
     const pointer=useRef<number|null>(null);
     const [position,setPosition]=useState({x:0,y:0});
-    const release=(id:number)=>{if(pointer.current!==id)return;pointer.current=null;setPosition({x:0,y:0});onRelease(id)};
+    const release=(id:number,up=false)=>{if(pointer.current!==id)return;pointer.current=null;setPosition({x:0,y:0});onRelease(id,up)};
     const move=(event:React.PointerEvent<HTMLDivElement>)=>{
         if(pointer.current!==event.pointerId)return;
         const rect=event.currentTarget.getBoundingClientRect(),radius=Math.max(1,rect.width/2);
@@ -466,9 +466,9 @@ function VirtualStick({side,onStart,onMove,onRelease}:{side:'Left'|'Right';onSta
     return <div className={'gl-virtual-stick gl-stick-'+side.toLowerCase()} aria-label={side+' analogue stick'} onPointerDown={event=>{
         if(pointer.current!==null||event.button!==0||!onStart(event.pointerId))return;
         event.preventDefault();
-        try{event.currentTarget.setPointerCapture(event.pointerId)}catch{onRelease(event.pointerId);return}
+        try{event.currentTarget.setPointerCapture(event.pointerId)}catch{onRelease(event.pointerId,false);return}
         pointer.current=event.pointerId;move(event);
-    }} onPointerMove={move} onPointerUp={event=>release(event.pointerId)} onPointerCancel={event=>release(event.pointerId)} onLostPointerCapture={event=>release(event.pointerId)}><span style={{transform:'translate('+position.x*55+'%, '+position.y*55+'%)'}}/></div>
+    }} onPointerMove={move} onPointerUp={event=>release(event.pointerId,true)} onPointerCancel={event=>release(event.pointerId)} onLostPointerCapture={event=>release(event.pointerId)}><span style={{transform:'translate('+position.x*55+'%, '+position.y*55+'%)'}}/></div>
 }
 
 // CONTROLS
