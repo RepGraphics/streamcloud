@@ -442,6 +442,7 @@
         get failure() { return failure },
         get handshake() { return handshake },
         get touchInputPassed() { return buttonPressed && buttonReleased && stickMoved && stickReleased },
+        get touchFrames() { return {buttonPressed, buttonReleased, stickMoved, stickReleased} },
         get stickClicksPassed() { return stickClicksPressed === stickClickMask && stickClicksReleased === stickClickMask },
     }
     return window.greenlightXbox === bridge

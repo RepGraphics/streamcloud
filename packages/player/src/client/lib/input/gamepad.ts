@@ -36,7 +36,7 @@ export default class Gamepad {
     private _index: number
     private _physicalGamepadId = -1
     private neutralPending = false
-    private virtualAxes: Record<string, number> = {}
+    private virtualSticks = new Map<'Left' | 'Right', {x: number; y: number; sampled: boolean; released: boolean}>()
     private virtualReleasePending=false
     private guidePulse=new GuidePulse()
     private keyboardState=new KeyboardGamepadState()
@@ -160,7 +160,7 @@ export default class Gamepad {
         this._player._channels.control.sendGamepadState(this._index, false)
         this._physicalGamepadId = -1
         this.virtualButtons.clear()
-        this.virtualAxes = {}
+        this.virtualSticks.clear()
         this.virtualReleasePending=false
         this.guidePulse.clear()
         this.keyboardState.clear()
@@ -191,15 +191,23 @@ export default class Gamepad {
     setVirtualStick(side: 'Left' | 'Right', x: number, y: number) {
         if(!this._player||!this._isFocused)return
         const clamp=(n:number)=>Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0
-        this.virtualAxes[side+'ThumbXAxis']=clamp(x)
-        this.virtualAxes[side+'ThumbYAxis']=clamp(y)
+        const stick = this.virtualSticks.get(side)
+        const nextX = clamp(x), nextY = clamp(y)
+        if (stick && !stick.released && stick.x === nextX && stick.y === nextY) return
+        this.virtualSticks.set(side, {x: nextX, y: nextY, sampled: false, released: false})
     }
 
-    releaseVirtualStick(side: 'Left' | 'Right') {
-        const x=side+'ThumbXAxis',y=side+'ThumbYAxis'
-        if(x in this.virtualAxes||y in this.virtualAxes)this.virtualReleasePending=true
-        delete this.virtualAxes[x]
-        delete this.virtualAxes[y]
+    releaseVirtualStick(side: 'Left' | 'Right', preserveMove = false) {
+        const stick = this.virtualSticks.get(side)
+        if (!stick) return
+        // A short swipe can start and end between input polls. Send its final
+        // movement once before returning control to the physical stick.
+        if (preserveMove && !stick.sampled && (stick.x || stick.y)) {
+            stick.released = true
+            return
+        }
+        this.virtualSticks.delete(side)
+        this.virtualReleasePending = true
     }
 
     sendButtonState(button:string,value:number,preserveTap=true){
@@ -230,7 +238,7 @@ export default class Gamepad {
         this.stopRumble()
         this._isFocused = false
         this.virtualButtons.clear()
-        this.virtualAxes = {}
+        this.virtualSticks.clear()
         this.virtualReleasePending=false
         this.guidePulse.clear()
         this.keyboardState.clear()
@@ -298,7 +306,7 @@ export default class Gamepad {
     }
 
     hasOverrideButtons(){
-        return this.virtualButtons.pending || Object.keys(this.virtualAxes).length > 0 || this.virtualReleasePending || this.guidePulse.pending || this.keyboardState.pending || this.keyboardController?.pending === true
+        return this.virtualButtons.pending || this.virtualSticks.size > 0 || this.virtualReleasePending || this.guidePulse.pending || this.keyboardState.pending || this.keyboardController?.pending === true
     }
 
     getGamepadState(){
@@ -318,13 +326,13 @@ export default class Gamepad {
         // Set buttons
         if(gamepad !== undefined){
             for(const button in this._options.gamepad_mapping){
-                frame[button] = gamepad.buttons[this._options.gamepad_mapping[button]]?.value ?? 0
+                frame[button] = gamepad.buttons[Number(this._options.gamepad_mapping[button])]?.value ?? 0
             }
 
             // Set axis
             for(const axis in this._options.gamepad_axes_mapping){
                 const source = this._options.gamepad_swap_sticks ? axis.replace(/^(Left|Right)/, side => side === 'Left' ? 'Right' : 'Left') : axis
-                const value = this.normaliseAxis(gamepad.axes[this._options.gamepad_axes_mapping[source]] ?? 0)
+                const value = this.normaliseAxis(gamepad.axes[Number(this._options.gamepad_axes_mapping[source])] ?? 0)
                 frame[axis] = this._options.gamepad_invert_y && axis.endsWith('YAxis') ? -value : value
             }
         }
@@ -341,8 +349,13 @@ export default class Gamepad {
             Object.assign(frame, keyboard.axes)
         }
         if(this.guidePulse.sample(performance.now()))frame.Nexus=1
-        for(const axis of Object.keys(this.virtualAxes))frame[axis]=this.virtualAxes[axis]
         this.virtualReleasePending=false
+        for (const [side, stick] of this.virtualSticks) {
+            frame[side+'ThumbXAxis'] = stick.x
+            frame[side+'ThumbYAxis'] = stick.y
+            stick.sampled = true
+            if (stick.released) this.releaseVirtualStick(side)
+        }
 
         // Start + Select Nexus menu workaround
         if(frame.View > 0 && frame.Menu > 0){

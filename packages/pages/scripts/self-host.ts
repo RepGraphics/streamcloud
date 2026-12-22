@@ -6,8 +6,11 @@ import {extname, resolve, sep} from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import worker from '../src/index'
+import {rendererPolicy} from '../../desktop-v3/shared/rendererpolicy'
 import {isRpcPath} from '../src/rpcpolicy'
 
+declare const __STATIC_ASSETS__: Record<string, {tag:string; gzip:boolean}>
+const assets = new Map(Object.entries(__STATIC_ASSETS__))
 const username = process.env.STREAMCLOUD_USERNAME
 const password = process.env.STREAMCLOUD_PASSWORD
 const host = process.env.STREAMCLOUD_HOST ?? '127.0.0.1'
@@ -160,6 +163,13 @@ async function loginForm(request: IncomingMessage): Promise<URLSearchParams | un
     return new URLSearchParams(Buffer.concat(chunks).toString('utf8'))
 }
 
+function acceptsGzip(value = '') {
+    return value.split(',').some(item => {
+        const match = /^gzip(?:\s*;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i.exec(item.trim())
+        return match !== null && Number(match[1] ?? 1) > 0
+    })
+}
+
 function clientKey(request: IncomingMessage) {
     return request.socket.remoteAddress ?? 'unknown'
 }
@@ -223,6 +233,10 @@ function createSession() {
 async function serve(request: IncomingMessage, response: ServerResponse) {
     response.setHeader('Cache-Control', 'private, no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
+    // Login and logout POSTs need their same-site Origin for the CSRF check.
+    response.setHeader('Referrer-Policy', 'same-origin')
+    response.setHeader('X-Frame-Options', 'DENY')
+    response.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)')
     const target = request.url ?? ''
     if (!target.startsWith('/') || target.startsWith('//') || target.includes('\\')) {
         return reply(response, 400, 'Invalid request URL.')
@@ -334,14 +348,31 @@ async function serve(request: IncomingMessage, response: ServerResponse) {
         return response.end()
     }
     const asset = found?.isDirectory() ? resolve(file, 'index.html') : file
-    const info = await stat(asset).catch(() => undefined)
+    // Authentication has already succeeded. Revalidate even on a cache hit
+    // so expired or signed-out sessions cannot reuse the previous response.
+    const meta = assets.get(pathname)
+    const gzip = meta?.gzip && acceptsGzip(request.headers['accept-encoding'])
+    const representation = gzip ? asset + '.gz' : asset
+    const info = await stat(representation).catch(() => undefined)
     if (!info?.isFile()) return reply(response, 404, 'Not Found')
+    if (extname(asset) === '.html') response.setHeader('Content-Security-Policy', rendererPolicy)
+    if (meta) {
+        const etag = 'W/"' + meta.tag + '"'
+        response.setHeader('ETag', etag)
+        response.setHeader('Cache-Control', 'private, no-cache, must-revalidate')
+        response.setHeader('Vary', 'Accept-Encoding')
+        if (request.headers['if-none-match']?.split(',').some(value => value.trim() === etag)) {
+            response.writeHead(304)
+            return response.end()
+        }
+        if (gzip) response.setHeader('Content-Encoding', 'gzip')
+    }
     response.writeHead(200, {
         'Content-Type': contentTypes[extname(asset)] ?? 'application/octet-stream',
         'Content-Length': info.size,
     })
     if (method === 'HEAD') response.end()
-    else await pipeline(createReadStream(asset), response)
+    else await pipeline(createReadStream(representation), response)
 }
 
 createServer({requestTimeout: 30_000}, (request, response) => {

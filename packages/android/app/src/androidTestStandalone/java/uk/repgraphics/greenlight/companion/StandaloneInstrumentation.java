@@ -449,7 +449,21 @@ public final class StandaloneInstrumentation extends Instrumentation {
         await(() -> "true".equals(evaluate(web, "location.pathname === '/friends/' && !document.querySelector('#v3-dashboard-guide[open]')")),
             "Guide shortcut did not open Friends");
         tapWebControl(web, guideButton);
-        tapWebControl(web, "#v3-dashboard-guide[open] .v3-guide-console");
+        // The dialog can exist in the DOM before WebView is ready to hit-test
+        // it, especially on a software-rendered emulator after a route change.
+        String shortcut = "#v3-dashboard-guide:modal .v3-guide-console[href*=\"resume=last-console\"]";
+        await(() -> "true".equals(evaluate(web, """
+            (() => {
+                const target = document.querySelector('%s')
+                if (!target || document.activeElement !== target) return false
+                const {x, y, width, height} = target.getBoundingClientRect()
+                return target.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+            })()
+            """.formatted(shortcut))), "the last Xbox shortcut was not ready to receive a tap on Friends");
+        awaitWebFrame(web);
+        tapWebControl(web, shortcut);
+        await(() -> "true".equals(evaluate(web, "location.pathname === '/consoles/'")),
+            "tapping the Guide shortcut did not navigate to consoles");
         await(() -> "true".equals(evaluate(web, """
             document.querySelector('h1')?.textContent === 'Fixture Awake Xbox'
                 && [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Start Remote Play')
@@ -722,6 +736,21 @@ public final class StandaloneInstrumentation extends Instrumentation {
     private void tapWebControl(WebView web, String selector) {
         int[] point = webControlPoint(web, selector);
         tap(point[0], point[1]);
+    }
+
+    private void awaitWebFrame(WebView web) {
+        CountDownLatch ready = new CountDownLatch(1);
+        runOnMainSync(() -> web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                web.postOnAnimation(ready::countDown);
+            }
+        }));
+        try {
+            require(ready.await(5, TimeUnit.SECONDS), "WebView did not draw the Guide");
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("Guide rendering interrupted", error);
+        }
     }
 
     private void scrollAndTapWebControl(WebView web, String selector) {

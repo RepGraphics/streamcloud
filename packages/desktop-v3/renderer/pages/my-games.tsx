@@ -129,9 +129,10 @@ function MyGames() {
     const {details,failed,loading} = useProductDetails(ids,refresh)
     const games = useMemo(()=>libraryGames(inventory.data ?? [],ownedIds,passIds,details,history.data),
         [inventory.data,ownedIds,passIds,details,history.data])
-    const namedOwned=new Set(games.filter(game=>game.owned).map(game=>game.productId)).size
+    const namedOwned=useMemo(()=>new Set(games.filter(game=>game.owned).map(game=>game.productId)).size,[games])
     const additions=useGamePassAdditions(market,cloud.language,extra==='added')
-    const matches = filterGames(games,filter,search,order,extra,new Set(additions.data))
+    const added = useMemo(()=>new Set(additions.data),[additions.data])
+    const matches = useMemo(()=>filterGames(games,filter,search,order,extra,added),[games,filter,search,order,extra,added])
     const historyFilter=extra==='played'||extra==='started'||extra==='complete'
     const busy = devices.isFetching || inventory.isFetching || owned.isFetching || pass.isFetching || (historyFilter && history.isFetching) || additions.isFetching
     const canManage = device && inventory.isSuccess && !devices.isError

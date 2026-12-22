@@ -7,6 +7,10 @@ on:
       - '.dockerignore'
       - 'Dockerfile'
       - 'docker-compose*.yml'
+      - 'yarn.lock'
+      - 'packages/desktop-v3/shared/rendererpolicy.ts'
+      - 'packages/desktop-v3/shared/xboxart.ts'
+      - 'packages/pages/package.json'
       - 'packages/pages/scripts/**'
       - 'packages/pages/src/**'
   workflow_dispatch:

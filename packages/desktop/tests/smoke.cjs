@@ -27,8 +27,14 @@ if (process.versions.electron) {
         }
         return request.call(this, options, ...args)
     }
+    let pagePolicy
     app.once('ready', () => {
         session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_details, done) => done({ cancel: true }))
+        if (variant === 'v3') session.defaultSession.webRequest.onResponseStarted(details => {
+            if (details.resourceType !== 'mainFrame') return
+            pagePolicy = Object.entries(details.responseHeaders ?? {})
+                .find(([name]) => name.toLowerCase() === 'content-security-policy')?.[1].join('; ')
+        })
     })
 
     const fail = error => {
@@ -43,6 +49,8 @@ if (process.versions.electron) {
     })
     app.once('browser-window-created', (_event, window) => {
         const contents = window.webContents
+        // CI and local test windows may be occluded during initial hydration.
+        contents.setBackgroundThrottling(false)
         contents.once('render-process-gone', (_event, { reason }) => fail(`Renderer exited: ${reason}`))
         contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
             if (isMainFrame) fail(`Renderer load failed (${code}): ${description}`)
@@ -51,6 +59,7 @@ if (process.versions.electron) {
             try {
                 assert.equal(new URL(contents.getURL()).protocol, 'app:')
                 await contents.executeJavaScript(`(${checkRenderer})(${JSON.stringify(variant)}, ${JSON.stringify(heading)})`)
+                if (variant === 'v3') assert.match(pagePolicy ?? '', /script-src 'self';/)
                 passed = true
                 console.log(`[${variant} smoke] Sign-in screen and Electron IPC passed`)
                 app.quit()
@@ -107,6 +116,7 @@ async function checkRenderer(version, heading) {
         const state = await window.Greenlight.send('app', 'getAuthState')
         if (state.isAuthenticated !== false) throw Error('Expected an isolated signed-out profile')
     } else {
+        if (typeof window.require !== 'undefined' || typeof window.process !== 'undefined') throw Error('Unexpected Node access in renderer')
         const response = await window.trpcIpc.invoke({ path: 'ping', type: 'query' })
         if (response.result?.data !== 'pong') throw Error('Expected a pong from the V3 backend')
     }

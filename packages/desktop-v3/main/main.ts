@@ -5,6 +5,7 @@ import { createWindow } from './helpers/create-window'
 import { setupTrpcHandler } from './trpc-handler'
 import { setupDesktopServices } from './desktop-services'
 import { isDeviceSignInUrl } from '../shared/devicesignin'
+import { rendererPolicy } from '../shared/rendererpolicy'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -25,6 +26,7 @@ async function start() {
     autoHideMenuBar: true,
     icon: isProd ? path.join(import.meta.dirname, 'images', 'streamcloud.png') : undefined,
     webPreferences: {
+      sandbox: true,
       preload: path.join(import.meta.dirname, 'preload.js'),
     },
   })
@@ -63,6 +65,14 @@ async function start() {
   })
 
   if (isProd) {
+    mainWindow.webContents.session.webRequest.onHeadersReceived((details, done) => {
+      if (details.resourceType !== 'mainFrame' || !isAppUrl(details.url)) return done({})
+      done({responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [rendererPolicy],
+        'Referrer-Policy': ['no-referrer'],
+      }})
+    })
     await mainWindow.loadURL('app://./app')
   } else {
     await mainWindow.loadURL(`http://localhost:${port}/app`)

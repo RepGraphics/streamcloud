@@ -4,7 +4,7 @@ on:
     branches: [main-v2]
     paths: ['packages/desktop/**','packages/desktop-v3/**','packages/player/**','packages/platform/**','packages/pages/**','package.json','yarn.lock','.github/workflows/client-tests.yml']
   pull_request:
-    branches: [main-v2]
+    branches: [main, main-v2]
     paths: ['packages/desktop/**','packages/desktop-v3/**','packages/player/**','packages/platform/**','packages/pages/**','package.json','yarn.lock','.github/workflows/client-tests.yml']
   workflow_dispatch:
 permissions:
@@ -42,3 +42,60 @@ jobs:
           name: client-regression-report
           path: client-coverage.txt
           if-no-files-found: warn
+
+  desktop-v3:
+    name: V3 startup on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global yarn@1.22.22
+      - run: yarn install --frozen-lockfile
+      - run: yarn build:depsv3
+      - run: yarn desktopv3 build --no-pack
+      - name: Verify sign-in, renderer policy and IPC
+        if: runner.os != 'Linux'
+        run: node packages/desktop/tests/smoke.cjs v3
+      - name: Verify sign-in, renderer policy and IPC on a virtual display
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Ubuntu restricts user namespaces. Scope the exception to this
+          # runner's Electron binary so Chromium can start its sandbox.
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || true) == 1 ]]; then
+            profile="$RUNNER_TEMP/streamcloud-electron.apparmor"
+            cat > "$profile" <<EOF
+          abi <abi/4.0>,
+          profile streamcloud-electron "$GITHUB_WORKSPACE/node_modules/electron/dist/electron" flags=(unconfined) {
+            userns,
+          }
+          EOF
+            sudo apparmor_parser -r "$profile"
+            trap 'sudo apparmor_parser -R "$profile"' EXIT
+          fi
+          xvfb-run -a node packages/desktop/tests/smoke.cjs v3
+      - name: Test the exported site, local Worker and self-host server
+        if: runner.os == 'Linux'
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          yarn pages build
+          yarn pages test run
+          yarn pages build:self-host
+          node --test packages/pages/scripts/*.test.cjs
+      - name: Check player, V3 desktop and Worker types
+        if: runner.os == 'Linux'
+        run: |
+          node node_modules/typescript/bin/tsc -p packages/player --noEmit
+          node node_modules/typescript/bin/tsc -p packages/desktop-v3 --noEmit
+          node node_modules/typescript/bin/tsc -p packages/pages --noEmit

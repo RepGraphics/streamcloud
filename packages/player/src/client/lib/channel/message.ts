@@ -59,7 +59,7 @@ export default class MessageChannel extends Channel {
     }
 
     sendConfig(){
-        const systemUis = []
+        const systemUis: number[] = []
         const systemVersion = [0, 1, 0]
         const uiConfig = JSON.stringify(this.generateMessage('/streaming/systemUi/configuration', {
             'version': systemVersion,
@@ -114,7 +114,7 @@ export default class MessageChannel extends Channel {
         })))
     }
 
-    generateMessage(path, data) {
+    generateMessage(path: string, data: unknown) {
         return {
             'type': 'Message',
             'content': JSON.stringify(data),

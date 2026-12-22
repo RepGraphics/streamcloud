@@ -70,6 +70,7 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     const loginPage = await get('/home/')
     assert.equal(loginPage.status, 200)
     assert.match(loginPage.headers.get('content-security-policy'), /form-action 'self'/)
+    assert.equal(loginPage.headers.get('referrer-policy'), 'same-origin')
     assert.match(loginPage.headers.get('cache-control'), /no-store/)
     assert.match(await loginPage.text(), /Sign in to this private StreamCloud server/)
     assert.equal(loginPage.headers.get('www-authenticate'), null)
@@ -96,8 +97,29 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     assert.equal(home.headers.get('location'), '/home/')
     const page = await get('/home/', cookie)
     assert.equal(page.status, 200)
-    assert.match(await page.text(), /StreamCloud/)
+    const content = await page.text()
+    assert.match(content, /StreamCloud/)
+    assert.match(page.headers.get('cache-control'), /no-store/)
+    assert.match(page.headers.get('content-security-policy'), /script-src 'self';/)
+    assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/)
+    assert.equal(page.headers.get('referrer-policy'), 'same-origin')
+    assert.equal(page.headers.get('x-frame-options'), 'DENY')
     assert.equal((await get('/images/streamcloud.svg', cookie)).status, 200)
+
+    const css = content.match(/href="(\/_next\/static\/[^"]+\.css)"/)?.[1]
+    assert.ok(css)
+    const asset = await fetch(root + css, {headers:{cookie,'accept-encoding':'gzip'}})
+    const tag = asset.headers.get('etag')
+    assert.ok(tag)
+    assert.equal(asset.headers.get('content-encoding'), 'gzip')
+    assert.equal(asset.headers.get('vary'), 'Accept-Encoding')
+    assert.match(asset.headers.get('cache-control'), /private, no-cache/)
+    const plain = await fetch(root + css, {headers:{cookie,'accept-encoding':'gzip;q=0, identity'}})
+    assert.equal(plain.headers.get('content-encoding'), null)
+    assert.ok(Number(asset.headers.get('content-length')) < Number(plain.headers.get('content-length')))
+    assert.equal(await asset.text(), await plain.text())
+    const revalidate = () => fetch(root + css, {headers:{cookie,'if-none-match':tag}})
+    assert.equal((await revalidate()).status, 304)
 
     const rpc = cookie => fetch(root + '/trpc/ping', {
         method:'POST',
@@ -109,6 +131,7 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     assert.equal(deniedRpc.headers.get('www-authenticate'), null)
     const ping = await rpc(cookie)
     assert.equal(ping.status, 200)
+    assert.match(ping.headers.get('cache-control'), /no-store/)
     assert.equal((await ping.json()).result.data, 'pong')
 
     const call = async (name, input) => {
@@ -134,6 +157,7 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
 
     const logoutPage = await get('/logout', cookie)
     assert.equal(logoutPage.status, 200)
+    assert.equal(logoutPage.headers.get('referrer-policy'), 'same-origin')
     assert.match(await logoutPage.text(), /Sign out of StreamCloud/)
     assert.equal((await fetch(root + '/logout', {
         method:'POST',
@@ -147,6 +171,7 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     assert.equal(signedOut.status, 303)
     assert.equal(signedOut.headers.get('location'), '/login')
     assert.match(signedOut.headers.get('set-cookie'), /Max-Age=0/)
+    assert.equal((await revalidate()).status, 401)
     const loggedOut = await get('/home/', cookie)
     assert.equal(loggedOut.status, 200)
     assert.match(await loggedOut.text(), /Sign in to this private StreamCloud server/)

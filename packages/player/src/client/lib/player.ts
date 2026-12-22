@@ -176,8 +176,8 @@ export default class xCloudPlayer {
                 this._peerConnection.onconnectionstatechange(new Event('connectionstatechanged'))
             }
             
-            for(const channel in this._channels) {
-                try { this._channels[channel].destroy() } catch { /* continue teardown */ }
+            for (const channel of Object.values(this._channels)) {
+                try { channel.destroy() } catch { /* continue teardown */ }
             }
 
             if(this._videoComponent){ this._videoComponent.destroy() }

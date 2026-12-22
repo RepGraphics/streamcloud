@@ -1,54 +1,46 @@
-import {
-	env,
-	createExecutionContext,
-	waitOnExecutionContext,
-	SELF,
-} from "cloudflare:test";
-import { describe, it, expect } from "vitest";
-import worker from "../src";
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {unstable_dev} from 'wrangler'
 
-describe("Hello World user worker", () => {
-	describe("request for /message", () => {
-		it('/ responds with "Hello, World!" (unit style)', async () => {
-			const request = new Request<unknown, IncomingRequestCfProperties>(
-				"http://example.com/message"
-			);
-			// Create an empty context to pass to `worker.fetch()`.
-			const ctx = createExecutionContext();
-			const response = await worker.fetch(request, env, ctx);
-			// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
-			await waitOnExecutionContext(ctx);
-			expect(await response.text()).toMatchInlineSnapshot(`"Hello, World!"`);
-		});
+describe('StreamCloud Worker', () => {
+    let server: Awaited<ReturnType<typeof unstable_dev>>
 
-		it('responds with "Hello, World!" (integration style)', async () => {
-			const request = new Request("http://example.com/message");
-			const response = await SELF.fetch(request);
-			expect(await response.text()).toMatchInlineSnapshot(`"Hello, World!"`);
-		});
-	});
+    beforeAll(async () => {
+        server = await unstable_dev('src/index.ts', {
+            config: './wrangler.jsonc',
+            ip: '127.0.0.1', port: 0, local: true, persist: false,
+            experimental: {disableExperimentalWarning: true, disableDevRegistry: true, watch: false},
+        })
+    }, 30000)
+    afterAll(async () => { await server?.stop() })
 
-	describe("request for /random", () => {
-		it("/ responds with a random UUID (unit style)", async () => {
-			const request = new Request<unknown, IncomingRequestCfProperties>(
-				"http://example.com/random"
-			);
-			// Create an empty context to pass to `worker.fetch()`.
-			const ctx = createExecutionContext();
-			const response = await worker.fetch(request, env, ctx);
-			// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
-			await waitOnExecutionContext(ctx);
-			expect(await response.text()).toMatch(
-				/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/
-			);
-		});
+    it('serves the exported app and redirects the root to Home', async () => {
+        const root = await server.fetch('/', {redirect: 'manual'})
+        expect(root.status).toBe(302)
+        expect(new URL(root.headers.get('location')!).pathname).toBe('/home/')
+        const home = await server.fetch('/home/')
+        expect(home.status).toBe(200)
+        expect(await home.text()).toContain('__NEXT_DATA__')
+        expect((await server.fetch('/unknown-route/')).status).toBe(404)
+    })
 
-		it("responds with a random UUID (integration style)", async () => {
-			const request = new Request("http://example.com/random");
-			const response = await SELF.fetch(request);
-			expect(await response.text()).toMatch(
-				/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/
-			);
-		});
-	});
-});
+    it('forwards a same-origin POST to the platform without caching it', async () => {
+        const response = await server.fetch('/trpc/ping', {
+            method: 'POST', headers: {'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin'}, body: 'null',
+        })
+        expect(response.status).toBe(200)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        expect(await response.json()).toEqual({result: {data: 'pong'}})
+    })
+
+    it.each([
+        ['GET', '', 'same-origin', 405],
+        ['POST', '?input=null', 'same-origin', 400],
+        ['POST', '', 'cross-site', 403],
+    ] as const)('rejects %s /trpc/ping%s from %s', async (method, query, site, status) => {
+        const response = await server.fetch('/trpc/ping' + query, {
+            method, headers: {'Content-Type': 'application/json', 'Sec-Fetch-Site': site},
+        })
+        expect(response.status).toBe(status)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+    })
+})

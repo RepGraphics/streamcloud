@@ -65,19 +65,17 @@ export default class WebGpuComponent {
         // videoElement.style.backgroundColor = 'black'
         // videoElement.style.touchAction = 'none'
 
-        const that:WebGpuComponent = this
-
         Promise.resolve().then(()=>{
             if(!this._isActive)return null
             return navigator.gpu.requestAdapter()
-        }).then((adapter:any) => {
+        }).then((adapter) => {
             if (!this._isActive) return
             if (!adapter) {
                 this.fail();
                 return;
             }
             console.log('WebGPU adapter:', adapter);
-            return adapter.requestDevice().then((device:any) => {
+            return adapter.requestDevice().then((device: GPUDevice) => {
                 if (!this._isActive) { device.destroy(); return }
                 const context = videoElement.getContext("webgpu");
                 if (!context) {
@@ -96,13 +94,9 @@ export default class WebGpuComponent {
                     usage: GPUTextureUsage.RENDER_ATTACHMENT
                 });
 
-                this._gpuDevice = device
                 void device.lost.then(() => { if (this._isActive) this.fail() })
-                this._gpuContext = context
 
-                // Additional WebGPU setup and rendering logic would go here
-
-                that._gpuVideoTexture = this._gpuDevice.createTexture({
+                this._gpuVideoTexture = this._gpuDevice.createTexture({
                     size: [videoElement.width, videoElement.height],
                     format: "rgba8unorm",
                     usage: GPUTextureUsage.TEXTURE_BINDING |
@@ -228,7 +222,7 @@ export default class WebGpuComponent {
 
                 // Start rendering loop
                 this.resizeCanvas()
-                void that.processVideoData();
+                void this.processVideoData();
             });
         }).catch(() => { if (this._isActive) this.fail() });
 
@@ -286,6 +280,13 @@ export default class WebGpuComponent {
                 return;
             }
 
+            // The reader can settle after the GPU resources have been released.
+            if (!this._gpuDevice || !this._gpuContext || !this._gpuPipeline || !this._gpuSampler ||
+                !this._gpuVideoTexture || !this._gpuBindGroup) {
+                this.fail()
+                return
+            }
+
             // Frame dropping: if multiple frames queued, skip older ones to maintain order and latency
             // This prevents frames from being processed out of order
             if (this._frameQueueSize > 0) {
@@ -297,9 +298,8 @@ export default class WebGpuComponent {
             this._frameQueueSize++;
 
             // Resize texture if video frame dimensions changed
-            if (this._gpuVideoTexture && 
-                (this._gpuVideoTexture.width !== frame.codedWidth || 
-                 this._gpuVideoTexture.height !== frame.codedHeight)) {
+            if (this._gpuVideoTexture.width !== frame.codedWidth ||
+                this._gpuVideoTexture.height !== frame.codedHeight) {
                 
                 this._gpuVideoTexture.destroy();
                 
