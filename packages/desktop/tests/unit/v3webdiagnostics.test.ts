@@ -172,12 +172,15 @@ test('requested quality and restart trigger round-trip for each attempt without 
 })
 
 test('older reports and invalid requested quality metadata remain importable',()=>{
-    for(const request of [undefined,null,[],{resolution:1440,bitrate:20480,trigger:'start'},
+    for(const request of [undefined,null,[],{resolution:2160,bitrate:20480,trigger:'start'},
         {resolution:720,bitrate:1023,trigger:'start'},{resolution:720,bitrate:0,trigger:'private-trigger'}]){
         const report=webDiagnosticReport([],'home','Failed','start-busy',[],undefined,request as DiagnosticRequest)
         assert.equal('request' in report,false)
         assert.equal('request' in parseDiagnostics(JSON.stringify({...report,request})).attempts[0],false)
     }
+    const qhd={resolution:1440,bitrate:20480,trigger:'quality-restart'} as const
+    const remote=webDiagnosticReport([],'home','Connecting','',[],undefined,qhd)
+    assert.deepEqual(parseDiagnostics(JSON.stringify(remote)).attempts[0].request,qhd)
     const automatic={resolution:720,bitrate:0,trigger:'quality-restart'} as const
     assert.deepEqual(webDiagnosticReport([],'cloud','Connecting','',[],undefined,automatic).request,automatic)
 })

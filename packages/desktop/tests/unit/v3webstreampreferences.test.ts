@@ -4,6 +4,21 @@ import {applyPortableStreamPreferences,defaultStreamPreferences,normalizeStreamP
 import {availableUpscaleMode,upscaledSize} from '../../../desktop-v3/shared/upscaling'
 import {emptyWebSetupPresets,resolveWebSetup} from '../../../desktop-v3/renderer/utils/websetuppresets'
 
+test('1440p survives Remote Play defaults, backup and console setups without changing cloud quality',()=>{
+    const preferences=normalizeStreamPreferences({
+        resolution:720, remoteResolution:1440,
+        targetSetups:[{type:'home',id:'xbox',setup:{resolution:1440}},{type:'cloud',id:'game',setup:{resolution:1440}}],
+    })
+    const presets=emptyWebSetupPresets()
+    assert.equal(resolveWebSetup('home',preferences,presets).resolution,1440)
+    assert.equal(resolveWebSetup('home',preferences,presets,'xbox').resolution,1440)
+    assert.equal(normalizeStreamPreferences(portableStreamPreferences(preferences)).remoteResolution,1440)
+    assert.equal(resolveWebSetup('cloud',preferences,presets).resolution,720)
+    assert.equal(resolveWebSetup('cloud',preferences,presets,'game').resolution,1080)
+    assert.equal(normalizeStreamPreferences({resolution:1440,remoteResolution:2160}).remoteResolution,null)
+    assert.equal(normalizeStreamPreferences({resolution:1440}).resolution,1080)
+})
+
 test('console appearance is keyed by account and device and excluded from portable settings', () => {
     const image = 'data:image/webp;base64,UklGRg=='
     const preferences = normalizeStreamPreferences({consoleAppearances: [

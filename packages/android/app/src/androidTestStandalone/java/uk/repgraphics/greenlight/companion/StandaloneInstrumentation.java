@@ -146,6 +146,18 @@ public final class StandaloneInstrumentation extends Instrumentation {
                     return toggle.checked
                 })()
                 """)), "the automatic Remote Play reconnect setting could not be enabled");
+            require("true".equals(evaluate(web, """
+                (() => {
+                    const resolution = document.querySelector('#remote-resolution')
+                    if (!resolution || document.querySelector('#cloud-resolution option[value="1440"]')) return false
+                    resolution.value = '1440'
+                    resolution.dispatchEvent(new Event('change', {bubbles:true}))
+                    return resolution.value === '1440'
+                })()
+                """)), "1440p was not available exclusively in Remote Play settings");
+            await(() -> "true".equals(evaluate(web, """
+                JSON.parse(localStorage.getItem('greenlight.v3.stream-preferences'))?.remoteResolution === 1440
+                """)), "the Remote Play resolution was not persisted");
             clickControl(web, "nav a", "Consoles");
             clickControl(web, "article button", "Personalize", "Fixture Standby Xbox");
             await(() -> "true".equals(evaluate(web, "Boolean(document.querySelector('dialog[open]'))")),
@@ -155,6 +167,9 @@ public final class StandaloneInstrumentation extends Instrumentation {
                 !document.querySelector('dialog[open]') && document.querySelector('h1')?.textContent === 'My Consoles'
                 """)) && windowFocused(web), "Android Back did not dismiss console personalization");
             clickControl(web, "article button", "Remote Play", "Fixture Standby Xbox");
+            await(() -> "true".equals(evaluate(web, """
+                document.querySelector('.v3-session-setup select')?.value === '1440'
+                """)), "the Remote Play setup did not use the saved 1440p request");
             clickControl(web, ".v3-session-setup label", "Keyboard & mouse controller emulation");
             clickControl(web, ".v3-key-profiles summary", "Keyboard & mouse bindings");
             clickControl(web, ".v3-key-profiles button", "Use WASD + mouse preset");
@@ -1367,6 +1382,8 @@ public final class StandaloneInstrumentation extends Instrumentation {
         try {
             await(() -> "true".equals(evaluate(reopened, """
                 document.querySelector('.v3-appearance[data-theme="midnight"][data-accent="violet"]') !== null
+                    && getComputedStyle(document.body).backgroundColor === 'rgb(12, 18, 33)'
+                    && getComputedStyle(document.body).getPropertyValue('--v3-accent').trim() === '#d0b7ff'
                 """)), "the renderer did not restore the saved appearance after reopening");
             require("true".equals(evaluate(reopened, "location.pathname === '/app/'")), "the APK did not reopen at the startup route");
             installRemotePlayFixture(reopened);

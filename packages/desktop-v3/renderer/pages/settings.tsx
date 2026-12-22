@@ -174,11 +174,11 @@ export default function SettingsPage() {
                 </Row>
             </Section>
             <Section title="Remote Play">
-                <Row id="remote-resolution" title="Remote Play resolution">
+                <Row id="remote-resolution" title="Remote Play resolution" description="Ask your Xbox for up to 1440p. The console may send a lower resolution.">
                     <select id="remote-resolution" className="v3-field" value={preferences.remoteResolution ?? ''} onChange={event => {
                         const value = event.target.value
-                        update({remoteResolution: value === '720' ? 720 : value === '1080' ? 1080 : null})
-                    }}><option value="">Same as Cloud Gaming</option><option value="1080">1080p</option><option value="720">720p</option></select>
+                        update({remoteResolution: value === '720' ? 720 : value === '1080' ? 1080 : value === '1440' ? 1440 : null})
+                    }}><option value="">Same as Cloud Gaming</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p</option></select>
                 </Row>
                 <Row id="remote-bitrate" title="Remote Play bitrate">
                     <select id="remote-bitrate" className="v3-field" value={preferences.remoteBitrate ?? ''} onChange={event => update({remoteBitrate: parseSessionBitrate(event.target.value)})}>

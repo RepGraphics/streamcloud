@@ -27,15 +27,15 @@ export default function ClipPreview({url,trim,onTrim,onCancel}:{
     const range=start.trim()&&end.trim()?trimRange(Number(start),Number(end),duration):null
     const maximum=Math.min(duration??trimMaxSeconds,trimMaxSeconds)
     const running=trim?.phase==='running'
-    const button='rounded border border-white/20 px-4 py-2 disabled:opacity-50'
-    const input='w-24 rounded border border-white/20 bg-[#202020] p-2 disabled:opacity-50'
+    const button='rounded border v3-panel-border px-4 py-2 disabled:opacity-50'
+    const input='w-24 rounded border v3-panel-border v3-control-fill p-2 disabled:opacity-50'
 
     return <>
         <video ref={video} src={url} controls={!running} preload="metadata" playsInline className="max-w-full max-h-80" onLoadedMetadata={()=>{setMetadataReady(true);readDuration()}} onDurationChange={readDuration}/>
-        {supported?<div className="my-3 rounded border border-white/10 p-3">
+        {supported?<div className="my-3 rounded border v3-panel-border p-3">
             <h3 className="font-semibold">Trim clip</h3>
-            <p className="text-sm text-white/60 my-2">Choose a range of at least half a second. The preview plays the selection at normal speed while preparing a separate copy.</p>
-            {duration===null&&<p className="text-sm text-white/60 my-2">Use the preview to find an end time.</p>}
+            <p className="text-sm v3-muted my-2">Choose a range of at least half a second. The preview plays the selection at normal speed while preparing a separate copy.</p>
+            {duration===null&&<p className="text-sm v3-muted my-2">Use the preview to find an end time.</p>}
             <div className="flex flex-wrap items-end gap-3">
                 <label className="grid gap-1 text-sm">Start (seconds)<input className={input} type="number" min={0} max={maximum} step="any" value={start} onChange={event=>setStart(event.target.value)} disabled={running}/></label>
                 <label className="grid gap-1 text-sm">End (seconds)<input className={input} type="number" min={.5} max={maximum} step="any" value={end} onChange={event=>setEnd(event.target.value)} disabled={running}/></label>

@@ -7,7 +7,7 @@ import {normalizeKeyboardController,type KeyboardController} from '../../player/
 
 export type WebSetupMode='home'|'cloud'
 export type WebSetupPreferences={
-    resolution:720|1080;bitrate:number;profile:ControllerProfile;vibration:boolean;
+    resolution:720|1080|1440;bitrate:number;profile:ControllerProfile;vibration:boolean;
     touch:WebTouchMode;keyboard:boolean;keyboardControls?:KeyboardController;multipleControllers:boolean;consolePaired:boolean;
     volume:number;showStats:boolean;filters:VideoFilters;videoUpscale?:VideoUpscale
 }
@@ -18,7 +18,7 @@ export function snapshotWebSetup(mode:WebSetupMode,input:unknown):WebSetupPrefer
     const v=(input&&typeof input==='object'&&!Array.isArray(input)?input:{}) as Partial<WebSetupPreferences>
     const consolePaired=mode==='home'&&v.consolePaired===true
     return {
-        resolution:v.resolution===720?720:1080,
+        resolution:v.resolution===720?720:mode==='home'&&v.resolution===1440?1440:1080,
         bitrate:validSessionBitrate(v.bitrate)?v.bitrate:0,
         profile:snapshotProfile('Custom',v.profile&&typeof v.profile==='object'?v.profile:{}),
         vibration:v.vibration!==false,

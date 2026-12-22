@@ -320,7 +320,7 @@ export const StreamPlayer = forwardRef<StreamPlayerHandle, StreamPlayerProps>(
                 if(!active())return;
                 handshake='sdp-offer';
                 watchdog.beginHandshake();
-                instance = new xCloudPlayer('playerContainer', useWebGpu, videoBitrate, codecProfiles, consoleController,playback.current.volume,playback.current.muted,current.getStreamConfig().resolution===720?720:1080);
+                instance = new xCloudPlayer('playerContainer', useWebGpu, videoBitrate, codecProfiles, consoleController,playback.current.volume,playback.current.muted,current.getStreamConfig().resolution);
                 instance.onIdleWarning = () => { if (active()) idleWarningCallback.current?.() };
                 instance.init();
                 setPlayer(instance);

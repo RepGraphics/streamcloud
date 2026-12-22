@@ -1,6 +1,6 @@
 export function streamDimensions(resolution:unknown){
-    const height=resolution===720?720:1080
-    const width=height===720?1280:1920
+    const height=resolution===720||resolution===1440?resolution:1080
+    const width=height===720?1280:height===1440?2560:1920
     return {
         horizontal:width,
         vertical:height,
