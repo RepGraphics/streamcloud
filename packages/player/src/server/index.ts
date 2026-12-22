@@ -226,6 +226,7 @@ export const {
 } = createStreamingClient((input, init) => fetch(input, init))
 
 const getDeviceInfo = (xCloudStreamConfig:xCloudStreamConfig) => {
+    const qhd = xCloudStreamConfig.type === 'home' && xCloudStreamConfig.resolution === 1440
     return JSON.stringify({
         'appInfo': {
             'env': {
@@ -244,14 +245,14 @@ const getDeviceInfo = (xCloudStreamConfig:xCloudStreamConfig) => {
                 'sdktype': 'web',
             },
             'os': {
-                'name': (xCloudStreamConfig.resolution === 1080) ? 'windows' : 'android',
+                'name': xCloudStreamConfig.resolution === 720 ? 'android' : 'windows',
                 'ver': '22631.2715',
                 'platform': 'desktop',
             },
             'displayInfo': {
                 'dimensions': {
-                    'widthInPixels': 1920,
-                    'heightInPixels': 1080,
+                    'widthInPixels': qhd ? 2560 : 1920,
+                    'heightInPixels': qhd ? 1440 : 1080,
                 },
                 'pixelDensity': {
                     'dpiX': 2,

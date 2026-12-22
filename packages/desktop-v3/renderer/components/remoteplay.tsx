@@ -368,7 +368,7 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     }
     const saveSetupDefaults=()=>{
         const playbackDefaults = {...preferences,videoUpscale}
-        void savePreferences(cloud?{...playbackDefaults,resolution,bitrate}:{...playbackDefaults,remoteResolution:resolution,remoteBitrate:bitrate,consolePaired})
+        void savePreferences(cloud?{...playbackDefaults,resolution:resolution===720?720:1080,bitrate}:{...playbackDefaults,remoteResolution:resolution,remoteBitrate:bitrate,consolePaired})
         setDefaultsUpdated(true)
     }
     const currentSetup=():WebSetupPreferences=>({resolution,bitrate,profile,vibration,touch,keyboard,keyboardControls,multipleControllers,consolePaired,volume,showStats,filters,videoUpscale})
@@ -469,6 +469,8 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
     }
     const playing=phase==='playing'&&adapter!==null&&status!=='Error'
     const connected=playing&&status==='Connected'
+    const readResolution=(value:string)=>value==='720'?720:!cloud&&value==='1440'?1440:1080
+    const resolutionOptions=<><option value="720">720p</option><option value="1080">1080p</option>{!cloud&&<option value="1440">1440p</option>}</>
     const requestedQuality=qualityDraft??{resolution,bitrate}
     const activeCapture=capture.phase!=='idle'&&capture.phase!=='ready'&&capture.phase!=='failed'
     const canRestartQuality=connected&&videoReady&&!activeCapture&&(requestedQuality.resolution!==resolution||requestedQuality.bitrate!==bitrate)
@@ -543,8 +545,8 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
                             <h3 id="v3-stream-quality-title">Requested stream quality</h3>
                             <div className="v3-stream-quality-options">
                                 <label className="v3-setting">Resolution <select className="v3-field" value={requestedQuality.resolution} onChange={event=>{
-                                    setQualityDraft({...requestedQuality,resolution:event.target.value==='720'?720:1080})
-                                }}><option value="720">720p</option><option value="1080">1080p</option></select></label>
+                                    setQualityDraft({...requestedQuality,resolution:readResolution(event.target.value)})
+                                }}>{resolutionOptions}</select></label>
                                 <label className="v3-setting">Requested bitrate <select className="v3-field" value={requestedQuality.bitrate} onChange={event=>{
                                     const cap=parseSessionBitrate(event.target.value)
                                     if(cap!==null)setQualityDraft({...requestedQuality,bitrate:cap})
@@ -639,24 +641,25 @@ function RemotePlaySession({target,onExit,onPlaybackReady,onCheckConsole,console
         {phase==='idle'&&<div className="v3-panel v3-settings-panel v3-session-setup">
             <h2>Stream setup</h2>
             <div className="v3-settings-grid">
-                <label className="v3-setting">Resolution <select className="v3-field" value={resolution} onChange={event=>setResolution(event.target.value==='720'?720:1080)}><option value="720">720p</option><option value="1080">1080p</option></select></label>
+                <label className="v3-setting">Resolution <select className="v3-field" value={resolution} onChange={event=>setResolution(readResolution(event.target.value))}>{resolutionOptions}</select></label>
                 <label className="v3-setting">Requested bitrate <select className="v3-field" value={bitrate} onChange={event=>{const value=parseSessionBitrate(event.target.value);if(value!==null)setBitrate(value)}}>{sessionBitrates.map(cap=><option key={cap} value={cap}>{sessionBitrateLabel(cap,'Automatic')}</option>)}</select></label>
                 <label className="v3-setting">GPU upscaling <UpscalingSelect value={videoUpscale} onChange={setVideoUpscale}/></label>
             </div>
+            {!cloud&&resolution===1440&&<p className="v3-muted">Requests 2560 × 1440 from your Xbox. Check stream stats for the resolution received.</p>}
             {!cloud&&<label className="flex items-center gap-2"><input type="checkbox" checked={consolePaired} onChange={event=>{setConsolePaired(event.target.checked);if(event.target.checked)setAdvancedOpen(false)}}/> Controller connected directly to Xbox</label>}
             {!inputOptions.consoleController&&<label className="flex items-center gap-2"><input type="checkbox" checked={multipleControllers} onChange={event=>setMultipleControllers(event.target.checked)}/> Multiple local controllers (experimental)</label>}
             {!inputOptions.consoleController&&<label className="flex items-center gap-2"><input type="checkbox" checked={keyboard} onChange={event=>setKeyboard(event.target.checked)}/> Keyboard &amp; mouse controller emulation</label>}
             {!inputOptions.consoleController&&keyboard&&bindingEditor}
             {!inputOptions.consoleController&&<label className="v3-setting">Touch input <select className="v3-field" value={touch} onChange={event=>{const value=event.target.value;setTouch(value==='direct'||value==='controller'?value:'off')}}><option value="off">Off</option><option value="controller">On-screen controller</option><option value="direct">Direct touch (experimental)</option></select></label>}
-            {!inputOptions.consoleController&&<details className="w-full rounded border border-white/10 p-3" onToggle={event=>{if(event.target===event.currentTarget)setAdvancedOpen(event.currentTarget.open)}}><summary className="cursor-pointer">Advanced physical controller options</summary><div className="flex flex-wrap gap-3 mt-3 items-center">
-                <label>Preset <select className="bg-[#202020] rounded p-2" value={preset} onChange={event=>{if(event.target.value==='custom')return;setProfile(selectWebControllerPreset(event.target.value));setPreset(event.target.value)}}>{Object.entries(webControllerPresets).map(([id,item])=><option key={id} value={id}>{item.name}</option>)}{preset==='custom'&&<option value="custom">Custom</option>}</select></label>
+            {!inputOptions.consoleController&&<details className="w-full rounded border v3-panel-border p-3" onToggle={event=>{if(event.target===event.currentTarget)setAdvancedOpen(event.currentTarget.open)}}><summary className="cursor-pointer">Advanced physical controller options</summary><div className="flex flex-wrap gap-3 mt-3 items-center">
+                <label>Preset <select className="v3-control-fill rounded p-2" value={preset} onChange={event=>{if(event.target.value==='custom')return;setProfile(selectWebControllerPreset(event.target.value));setPreset(event.target.value)}}>{Object.entries(webControllerPresets).map(([id,item])=><option key={id} value={id}>{item.name}</option>)}{preset==='custom'&&<option value="custom">Custom</option>}</select></label>
                 <label>Stick deadzone: {Math.round(profile.v3_deadzone*100)}% <input type="range" min="0" max="50" step="1" value={Math.round(profile.v3_deadzone*100)} onChange={event=>{const value=parseWebDeadzone(event.target.value);if(value!==null){setProfile(previous=>({...previous,v3_deadzone:value}));setPreset('custom')}}}/></label>
                 <label><input type="checkbox" checked={profile.v3_invert_y} onChange={event=>{setProfile(previous=>({...previous,v3_invert_y:event.target.checked}));setPreset('custom')}}/> Invert Y axes</label>
                 <label><input type="checkbox" checked={profile.v3_swap_sticks} onChange={event=>{setProfile(previous=>({...previous,v3_swap_sticks:event.target.checked}));setPreset('custom')}}/> Swap sticks</label>
                 <label><input type="checkbox" checked={vibration} onChange={event=>setVibration(event.target.checked)}/> Controller vibration</label>
                 <button type="button" className={button} onClick={()=>{setProfile(selectWebControllerPreset('standard'));setPreset('standard');setVibration(true)}}>Reset controller options</button>
                 {advancedOpen&&<ControllerBindings mapping={profile.v3_button_mapping} onChange={mapping=>{setProfile(previous=>({...previous,v3_button_mapping:mapping}));setPreset('custom')}}/>}
-                <p className="w-full text-sm text-white/60">These options apply to local physical controllers for this session. Vibration requires compatible browser and hardware support.</p>
+                <p className="w-full text-sm v3-muted">These options apply to local physical controllers for this session. Vibration requires compatible browser and hardware support.</p>
             </div></details>}
             <p className="v3-muted">Xbox and your connection determine the incoming picture. GPU upscaling applies to playback on this screen.</p>
             {!inputOptions.consoleController&&<ControllerCalibration deadzone={profile.v3_deadzone} onApply={value=>{setProfile(previous=>({...previous,v3_deadzone:value}));setPreset('custom')}}/>}

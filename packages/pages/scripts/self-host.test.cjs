@@ -148,12 +148,18 @@ test('site credentials protect pages, assets and Xbox RPC with an expiring sessi
     assert.equal(await call('smartglass_wake_console', {token,id}), 'already-on')
     const stream = {
         token:{token:'test-stream',market:'GB',language:'en-GB'},
-        xCloudStreamConfig:{id,type:'home',language:'en-GB',resolution:1080,
+        xCloudStreamConfig:{id,type:'home',language:'en-GB',resolution:1440,
             host:'https://uks.core.gssv-play-prodxhome.xboxlive.com'},
     }
     const {sessionPath} = await call('streaming_start_stream', stream)
     assert.equal(sessionPath, '/v5/sessions/home/test-session')
     assert.deepEqual(await call('streaming_stop_stream', {...stream,sessionPath}), {status:204})
+    const cloud = await fetch(root + '/trpc/streaming_start_stream', {
+        method:'POST', headers:{'Content-Type':'application/json', cookie, origin:root},
+        body:JSON.stringify({...stream, xCloudStreamConfig:{...stream.xCloudStreamConfig,type:'cloud'}}),
+    })
+    assert.equal(cloud.status, 400)
+    assert.match(await cloud.text(), /1440p is only available for Remote Play/)
 
     const logoutPage = await get('/logout', cookie)
     assert.equal(logoutPage.status, 200)

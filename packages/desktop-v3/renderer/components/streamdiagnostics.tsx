@@ -13,13 +13,13 @@ import type {KeepaliveDiagnostics} from '../../../desktop/renderer/lib/keepalive
 
 export function StreamDiagnosticGraph({samples,metric,label,unit,seconds}:{samples:DiagnosticSample[];metric:GraphMetric;label:string;unit:string;seconds:number}){
     const {max,segments,last}=graphData(samples,metric,seconds)
-    return <div className="rounded border border-white/10 p-3 min-w-0">
+    return <div className="rounded border v3-panel-border p-3 min-w-0">
         <div className="flex justify-between gap-2"><strong>{label}</strong><span>{last===undefined?'Unavailable':last.toFixed(1)+' '+unit}</span></div>
         <svg viewBox="0 0 240 80" className="w-full" role="img" aria-label={label+' history'}>
             <path d="M0 10H240 M0 42H240 M0 74H240" stroke="currentColor" opacity=".2" fill="none"/>
-            {segments.map((points,index)=><polyline key={index} points={points} stroke="#9bf00b" strokeWidth="1.8" vectorEffect="non-scaling-stroke" fill="none"/>)}
+            {segments.map((points,index)=><polyline key={index} points={points} stroke="var(--v3-accent)" strokeWidth="1.8" vectorEffect="non-scaling-stroke" fill="none"/>)}
         </svg>
-        <p className="text-xs text-white/60">0–{max.toFixed(1)} {unit}</p>
+        <p className="text-xs v3-muted">0–{max.toFixed(1)} {unit}</p>
     </div>
 }
 const display=(value:number|null,unit:string)=>value===null?'Unavailable':value.toFixed(1)+' '+unit
@@ -59,11 +59,11 @@ export default function StreamDiagnostics({samples,timeline,request,readAndroidR
         }
     }
     const content=(open||embedded)&&<div className="mt-3 grid gap-3">
-            <p className="text-sm text-white/60">The report includes elapsed connection steps and up to five minutes of local measurements. Connection quality estimates use latency and jitter.</p>
+            <p className="text-sm v3-muted">The report includes elapsed connection steps and up to five minutes of local measurements. Connection quality estimates use latency and jitter.</p>
             <ConnectionTimeline events={visibleTimeline} previous={!timeline.length}/>
             <AndroidConnectionRequests requests={readAndroidRequests?.()}/>
             <KeepaliveSummary keepalive={keepalive}/>
-            {previousAttempts.length>0&&<p className="text-sm text-white/60">The export includes {previousAttempts.length} previous connection {previousAttempts.length===1?'attempt':'attempts'}.</p>}
+            {previousAttempts.length>0&&<p className="text-sm v3-muted">The export includes {previousAttempts.length} previous connection {previousAttempts.length===1?'attempt':'attempts'}.</p>}
             {summary.sampleCount===0?<p className="text-sm">Connection measurements appear once the stream delivers video.</p>:<div className="grid grid-cols-2 gap-2 text-sm">
                 <p>Connection estimate: <strong>{summary.quality}</strong></p>
                 <p>Valid samples: {summary.sampleCount}</p>
@@ -72,12 +72,12 @@ export default function StreamDiagnostics({samples,timeline,request,readAndroidR
                 <p>95th percentile latency: {display(summary.rtt95,'ms')}</p>
                 <p>95th percentile jitter: {display(summary.jitter95,'ms')}</p>
             </div>}
-            {recommendedCap!==null&&<div className="rounded border border-white/20 p-3">
+            {recommendedCap!==null&&<div className="rounded border v3-panel-border p-3">
                 <p>Sustained latency or jitter detected. Consider a lower requested bitrate of {sessionBitrateLabel(recommendedCap,'Automatic')} on your next connection.</p>
-                <p className="text-sm text-white/60 my-2">This ends the current session and sets the suggested cap for your next connection. Your capture stays available on the setup screen.</p>
-                <button type="button" className="rounded border border-white/20 px-4 py-2" onClick={onApplyRecommendation}>End and use suggested cap</button>
+                <p className="text-sm v3-muted my-2">This ends the current session and sets the suggested cap for your next connection. Your capture stays available on the setup screen.</p>
+                <button type="button" className="rounded border v3-panel-border px-4 py-2" onClick={onApplyRecommendation}>End and use suggested cap</button>
             </div>}
-            {summary.sampleCount>0&&<><label>Graph window <select className="bg-[#202020] rounded p-2" value={seconds} onChange={event=>setSeconds(Number(event.target.value))}>{[30,60,120,300].map(value=><option key={value} value={value}>{value} seconds</option>)}</select></label>
+            {summary.sampleCount>0&&<><label>Graph window <select className="v3-control-fill rounded p-2" value={seconds} onChange={event=>setSeconds(Number(event.target.value))}>{[30,60,120,300].map(value=><option key={value} value={value}>{value} seconds</option>)}</select></label>
             <div className="grid grid-cols-2 gap-2">
                 <StreamDiagnosticGraph samples={samples} metric="rtt" label="Latency" unit="ms" seconds={seconds}/>
                 <StreamDiagnosticGraph samples={samples} metric="jitter" label="Jitter" unit="ms" seconds={seconds}/>
@@ -90,8 +90,8 @@ export default function StreamDiagnostics({samples,timeline,request,readAndroidR
             </div>
             {feedback&&<p role={feedback.error?'alert':'status'}>{feedback.text}</p>}
         </div>
-    if(embedded)return <section className="my-3 rounded border border-white/10 p-3" aria-label="Connection history and diagnostics"><h3 className="font-semibold">Connection history and diagnostics</h3>{content}</section>
-    return <details className="my-3 rounded border border-white/10 p-3" onToggle={event=>setOpen(event.currentTarget.open)}>
+    if(embedded)return <section className="my-3 rounded border v3-panel-border p-3" aria-label="Connection history and diagnostics"><h3 className="font-semibold">Connection history and diagnostics</h3>{content}</section>
+    return <details className="my-3 rounded border v3-panel-border p-3" onToggle={event=>setOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer font-semibold">Connection history and diagnostics</summary>
         {content}
     </details>

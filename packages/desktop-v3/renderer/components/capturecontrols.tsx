@@ -73,7 +73,7 @@ export default function CaptureControls({surface,playing,connected,host,state,se
     const stored=Boolean(blob&&session.isStored(blob))
     const trimmedStored=Boolean(trimmedCopy&&session.isStored(trimmedCopy.blob))
     const safeToClear=state.phase==='ready'&&!session.hasUnsavedCapture()
-    const button='rounded border border-white/20 px-4 py-2 disabled:opacity-50'
+    const button='rounded border v3-panel-border px-4 py-2 disabled:opacity-50'
     const record=()=>{
         setError(false)
         const {video,audio}=webCaptureMedia(surface())
@@ -118,20 +118,20 @@ export default function CaptureControls({surface,playing,connected,host,state,se
         setPreview(value=>!value)
     }
     if(!visible||!panelRoot)return null
-    return createPortal(<section aria-label="Local game captures" className="v3-capture-panel rounded border border-white/10 p-3">
+    return createPortal(<section aria-label="Local game captures" className="v3-capture-panel rounded border v3-panel-border p-3">
         <h2 className="font-semibold">{playing?'Game captures (experimental)':'Game capture'}</h2>
-        {playing&&!connected&&state.phase==='idle'&&!error&&<p className="text-sm text-white/60 my-2">Capture controls will be available when the stream connects.</p>}
-        {showRecordingOptions&&<p className="text-sm text-white/60 my-2">{preferences.captureAudio?'Captures include game audio when available.':'Captures use video only.'} Manual clips stop at the selected duration or the 128 MiB limit.</p>}
-        {!connected&&state.phase==='ready'&&<p className="text-sm text-white/60 my-2">{safeToClear?'This capture is available from Captures in the sidebar.':'Your capture is still available. Save a copy before leaving this page.'}</p>}
+        {playing&&!connected&&state.phase==='idle'&&!error&&<p className="text-sm v3-muted my-2">Capture controls will be available when the stream connects.</p>}
+        {showRecordingOptions&&<p className="text-sm v3-muted my-2">{preferences.captureAudio?'Captures include game audio when available.':'Captures use video only.'} Manual clips stop at the selected duration or the 128 MiB limit.</p>}
+        {!connected&&state.phase==='ready'&&<p className="text-sm v3-muted my-2">{safeToClear?'This capture is available from Captures in the sidebar.':'Your capture is still available. Save a copy before leaving this page.'}</p>}
         {showRecordingOptions&&supported&&<div className="flex flex-wrap gap-3 my-3">
-            <label>Maximum clip duration <select className="bg-[#202020] rounded p-2" disabled={busy} value={seconds} onChange={event=>setSeconds(Number(event.target.value))}>{webRecordingDurations.map(value=><option key={value} value={value}>{value/60} min</option>)}</select></label>
-            <label>Recording video bitrate <select className="bg-[#202020] rounded p-2" disabled={busy} value={bitrate} onChange={event=>setBitrate(Number(event.target.value))}>{webRecordingBitrates.map(value=><option key={value} value={value}>{value/1000000} Mbps</option>)}</select></label>
+            <label>Maximum clip duration <select className="v3-control-fill rounded p-2" disabled={busy} value={seconds} onChange={event=>setSeconds(Number(event.target.value))}>{webRecordingDurations.map(value=><option key={value} value={value}>{value/60} min</option>)}</select></label>
+            <label>Recording video bitrate <select className="v3-control-fill rounded p-2" disabled={busy} value={bitrate} onChange={event=>setBitrate(Number(event.target.value))}>{webRecordingBitrates.map(value=><option key={value} value={value}>{value/1000000} Mbps</option>)}</select></label>
         </div>}
-        {(showRecordingOptions||replayActive)&&supported&&<div className="my-3 rounded border border-white/10 p-3">
+        {(showRecordingOptions||replayActive)&&supported&&<div className="my-3 rounded border v3-panel-border p-3">
             <h3 className="font-semibold">Instant replay (experimental)</h3>
-            <p className="text-sm text-white/60 my-2">Opt in to recording short rolling game-video segments in memory. Replay saves the current or most recent completed segment, not an exact continuous history. Saving stops the buffer. No microphone capture or uploads.</p>
+            <p className="text-sm v3-muted my-2">Opt in to recording short rolling game-video segments in memory. Replay saves the current or most recent completed segment, not an exact continuous history. Saving stops the buffer. No microphone capture or uploads.</p>
             <div className="flex flex-wrap gap-2 items-center">
-                <label>Replay segment <select className="bg-[#202020] rounded p-2" disabled={busy} value={replaySeconds} onChange={event=>setReplaySeconds(Number(event.target.value))}>{webReplayDurations.map(value=><option key={value} value={value}>{value} seconds</option>)}</select></label>
+                <label>Replay segment <select className="v3-control-fill rounded p-2" disabled={busy} value={replaySeconds} onChange={event=>setReplaySeconds(Number(event.target.value))}>{webReplayDurations.map(value=><option key={value} value={value}>{value} seconds</option>)}</select></label>
                 {!replayActive&&<button type="button" className={button} disabled={!canCapture} onClick={startReplay}>Enable replay buffer</button>}
                 {state.phase==='replay'&&<button type="button" className={button} onClick={()=>void session.saveReplay()}>Save replay and stop</button>}
                 {replayActive&&<button type="button" className={button} onClick={()=>session.cancelReplay()}>Disable and discard replay</button>}
@@ -139,7 +139,7 @@ export default function CaptureControls({surface,playing,connected,host,state,se
             {state.phase==='replay'&&<p role="status">{state.replayReady?'Replay buffer ready — recording continues.':'Replay buffer enabled — recording first segment.'}</p>}
             {state.phase==='savingReplay'&&<p role="status">Finishing replay…</p>}
         </div>}
-        {state.phase==='ready'&&blob&&<p role="status" className="my-2 text-sm break-words text-white/75">{filename} · {(blob.size/1048576).toFixed(2)} MiB</p>}
+        {state.phase==='ready'&&blob&&<p role="status" className="my-2 text-sm break-words v3-muted">{filename} · {(blob.size/1048576).toFixed(2)} MiB</p>}
         <div className="flex flex-wrap gap-2">
             {showRecordingOptions&&supported&&<button type="button" className={button} disabled={!canCapture} onClick={record}>Record clip</button>}
             {state.phase==='recording'&&<button type="button" className={button} onClick={()=>session.stop()}>Stop recording</button>}
@@ -159,7 +159,7 @@ export default function CaptureControls({surface,playing,connected,host,state,se
         {shareResult&&<p role="status">{shareResult==='shared'?'Capture handed to the system share chooser.':shareResult==='cancelled'?'Sharing cancelled.':shareResult==='unavailable'?'File sharing unavailable in this browser.':'Unable to share capture.'}</p>}
         {captureActive&&<p role="status">{state.phase==='recording'?'Recording…':state.phase==='stopping'?'Finishing clip…':'Capturing frame…'}</p>}
         {state.phase==='ready'&&blob&&<>
-            {connected&&!safeToClear&&<p className="text-sm text-white/60">Save or discard this capture before making another.</p>}
+            {connected&&!safeToClear&&<p className="text-sm v3-muted">Save or discard this capture before making another.</p>}
             {trimmedCopy&&<p role="status">Trimmed copy ready to save.</p>}
             <div className="flex flex-wrap gap-2 my-2">
                 <button type="button" className={button} aria-pressed={preview} onClick={togglePreview}>{preview?'Hide preview':'Preview capture'}</button>

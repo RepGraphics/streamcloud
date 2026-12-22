@@ -61,7 +61,7 @@ export interface StreamPreferences {
     vibration: boolean
     preset: WebControllerPreset
     deadzone: number | null
-    remoteResolution: 720 | 1080 | null
+    remoteResolution: 720 | 1080 | 1440 | null
     remoteBitrate: number | null
     remoteAutoReconnect: boolean
     remoteAdaptiveReconnect: boolean
@@ -131,7 +131,7 @@ export function normalizeStreamPreferences(input: unknown): StreamPreferences {
         vibration: typeof value.vibration === 'boolean' ? value.vibration : defaults.vibration,
         preset: value.preset && Object.prototype.hasOwnProperty.call(controllerPresets, value.preset) ? value.preset : defaults.preset,
         deadzone: typeof value.deadzone === 'number' && value.deadzone >= 0 && value.deadzone <= .5 ? value.deadzone : defaults.deadzone,
-        remoteResolution: value.remoteResolution === 720 || value.remoteResolution === 1080 ? value.remoteResolution : null,
+        remoteResolution: value.remoteResolution === 720 || value.remoteResolution === 1080 || value.remoteResolution === 1440 ? value.remoteResolution : null,
         remoteBitrate: validSessionBitrate(value.remoteBitrate) ? value.remoteBitrate : null,
         remoteAutoReconnect: typeof value.remoteAutoReconnect === 'boolean' ? value.remoteAutoReconnect : defaults.remoteAutoReconnect,
         remoteAdaptiveReconnect: value.remoteAdaptiveReconnect === true,

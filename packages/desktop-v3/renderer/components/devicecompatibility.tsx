@@ -15,7 +15,7 @@ export default function DeviceCompatibility(){
             {(!capabilities.webrtc||capabilities.h264==='unavailable')&&<p className="v3-notice" role="alert">Streaming APIs or advertised H.264 receive support may be missing. Try an updated browser or Android System WebView.</p>}
             {!capabilities.secure&&<p className="v3-notice">Use a trusted private HTTPS endpoint for secure-context features.</p>}
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-4">
-                {capabilityRows(capabilities).map(row=><div className="rounded border border-white/10 p-3" key={row.label}><dt>{row.label}</dt><dd className="v3-muted capitalize">{row.state}</dd></div>)}
+                {capabilityRows(capabilities).map(row=><div className="rounded border v3-panel-border p-3" key={row.label}><dt>{row.label}</dt><dd className="v3-muted capitalize">{row.state}</dd></div>)}
             </dl>
             <p className="v3-muted">API presence does not prove hardware decoding, microphone permission, connected controllers or actual gameplay. The companion app has additional permission and download restrictions.</p>
             <label className="block mt-4" htmlFor="device-report">Shareable capability report</label>

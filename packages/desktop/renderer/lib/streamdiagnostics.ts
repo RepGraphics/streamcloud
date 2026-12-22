@@ -3,7 +3,7 @@ import {validSessionBitrate} from './sessionquality'
 
 export type DiagnosticSample = StreamMetrics & { elapsedSeconds: number }
 export type DiagnosticRequest = {
-    resolution: 720 | 1080
+    resolution: 720 | 1080 | 1440
     bitrate: number
     trigger: 'start' | 'manual-reconnect' | 'automatic-reconnect' | 'quality-restart'
 }
@@ -11,7 +11,7 @@ export type DiagnosticRequest = {
 export function readDiagnosticRequest(input: unknown): DiagnosticRequest | undefined {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined
     const {resolution, bitrate, trigger} = input as Partial<DiagnosticRequest>
-    if ((resolution !== 720 && resolution !== 1080) || !validSessionBitrate(bitrate)) return undefined
+    if ((resolution !== 720 && resolution !== 1080 && resolution !== 1440) || !validSessionBitrate(bitrate)) return undefined
     if (trigger !== 'start' && trigger !== 'manual-reconnect' && trigger !== 'automatic-reconnect' && trigger !== 'quality-restart') return undefined
     return {resolution, bitrate, trigger}
 }

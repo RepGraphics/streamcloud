@@ -76,7 +76,9 @@ const xCloudStreamConfig = z.object({
     type: z.enum(['home', 'cloud']),
     language: z.string(),
     host: z.string().max(253),
-    resolution: z.union([z.literal(720), z.literal(1080)])
+    resolution: z.union([z.literal(720), z.literal(1080), z.literal(1440)])
+}).refine(config => config.type === 'home' || config.resolution !== 1440, {
+    message: '1440p is only available for Remote Play', path: ['resolution'],
 })
 
 function provisionError(cause: unknown) {
