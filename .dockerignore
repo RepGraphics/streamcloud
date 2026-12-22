@@ -18,6 +18,7 @@
 !packages/desktop-v3/tsconfig.json
 !packages/desktop-v3/renderer/**
 !packages/desktop-v3/scripts/build-web.cjs
+!packages/desktop-v3/scripts/externalize-bootstrap.cjs
 !packages/desktop-v3/shared/**
 **/node_modules
 **/.next
