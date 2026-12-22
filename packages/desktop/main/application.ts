@@ -109,9 +109,10 @@ export default class Application {
         if(this._isProduction && !this._isCi) {
             const current = ElectronApp.getPath('userData')
             // Keep the established profile when the packaged app name changes.
-            if(ElectronApp.isPackaged && !ElectronApp.commandLine.hasSwitch('user-data-dir') && basename(current) === 'StreamCloud Classic') {
-                const legacy = join(dirname(current), 'Greenlight Fork')
-                if(existsSync(legacy)) {
+            if(!ElectronApp.commandLine.hasSwitch('user-data-dir') && ['streamcloud-desktop', 'StreamCloud Classic'].includes(basename(current))) {
+                const legacy = ['Greenlight Fork', 'greenlight-desktop'].map(name => join(dirname(current), name))
+                    .find(folder => existsSync(join(folder, 'config.json')))
+                if(legacy && !existsSync(join(current, 'config.json'))) {
                     ElectronApp.setPath('userData', legacy)
                     ElectronApp.setPath('sessionData', legacy)
                 }
