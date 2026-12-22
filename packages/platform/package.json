@@ -15,7 +15,6 @@
   "dependencies": {
     "@cloudflare/workers-types": "^5.20261106.1",
     "@trpc/server": "^11.11.0",
-    "wrangler": "^4.140.0",
     "xal-node": "^1.1.6-beta2",
     "xbox-webapi": "2.0.0-beta4",
     "zod": "^4.3.5"
@@ -31,7 +30,8 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "webpack": "^5.111.1",
-    "webpack-cli": "^7.2.3"
+    "webpack-cli": "^7.2.3",
+    "wrangler": "^4.140.0"
   },
   "exports": {
     ".": {
