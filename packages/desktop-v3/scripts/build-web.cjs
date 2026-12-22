@@ -7,4 +7,5 @@ const result = spawnSync(process.execPath, [require.resolve('next/dist/bin/next'
     stdio: 'inherit',
 })
 if (result.error) throw result.error
-process.exitCode = result.status ?? 1
+if (result.status !== 0) process.exit(result.status ?? 1)
+require('./externalize-bootstrap.cjs').externalizeBootstrap(path.resolve(__dirname, '..', target + '-out'))

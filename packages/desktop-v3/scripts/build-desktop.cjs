@@ -15,6 +15,7 @@ function run(entry, args, cwd = workspace) {
 
 // Use the same renderer working directory as the web and Android exports.
 run('next/dist/bin/next', ['build'], path.join(workspace, 'renderer'))
+require('./externalize-bootstrap.cjs').externalizeBootstrap(path.join(workspace, 'app'))
 for (const entry of electronEntries) rmSync(entry, {force: true})
 run('nextron/bin/webpack.config.cjs', [])
 for (const entry of [...electronEntries, path.join(workspace, 'app/home/index.html')]) {

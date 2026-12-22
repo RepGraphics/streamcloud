@@ -28,12 +28,13 @@ jobs:
       - run: yarn install --frozen-lockfile --ignore-scripts
       - name: V3 source syntax gate
         run: |
-          node --test packages/desktop-v3/scripts/check-syntax.test.cjs
+          node --test packages/desktop-v3/scripts/check-syntax.test.cjs packages/desktop-v3/scripts/externalize-bootstrap.test.cjs
           node packages/desktop-v3/scripts/check-syntax.cjs
       - name: Unit and integration tests with coverage
         shell: bash
         run: |
           set -o pipefail
+          yarn player test
           yarn desktop test:coverage 2>&1 | tee client-coverage.txt
       - name: Upload test and coverage report
         if: always()
