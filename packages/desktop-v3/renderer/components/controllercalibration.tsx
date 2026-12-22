@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {calibrationPads,calibratable,WebDeadzoneCalibration,type CalibrationPad,type CalibrationResult} from '../utils/webcontrollercalibration'
+import {calibrationPads,calibratable,sameCalibrationPads,WebDeadzoneCalibration,type CalibrationPad,type CalibrationResult} from '../utils/webcontrollercalibration'
 
 import {controllerConfirmationValid,type ControllerIdentity} from '../utils/controllerconfirmation'
 
@@ -29,7 +29,7 @@ export default function ControllerCalibration({deadzone,onApply}:{deadzone:numbe
         if(!open)return
         const tick=()=>{
             const current=readPads()
-            setPads(current)
+            setPads(previous=>sameCalibrationPads(previous,current)?previous:current)
             const focused=!document.hidden&&document.hasFocus()
             const selectedPad=current.find(item=>String(item.index)===selectedRef.current)??current[0]
             if(source.current&&!controllerConfirmationValid(source.current,selectedPad,current,focused)){

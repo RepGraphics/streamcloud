@@ -70,7 +70,7 @@ type DashboardInputProps = {
 
 function readGamepad() {
     try {
-        return Array.from(navigator.getGamepads?.() ?? []).find(pad => pad?.connected && pad.mapping === 'standard') ?? undefined
+        return navigator.getGamepads?.().find(pad => pad?.connected && pad.mapping === 'standard') ?? undefined
     } catch {
         return undefined
     }
@@ -80,6 +80,7 @@ export default function DashboardInput({ enabled, onBack, onMenu, scope, keyboar
     React.useEffect(() => {
         if (!enabled) return
         let frame = 0
+        let discovery = 0
         const controller = new DashboardGamepad()
         const rootNode = () => {
             const root = scope ? scope.current : document
@@ -100,21 +101,35 @@ export default function DashboardInput({ enabled, onBack, onMenu, scope, keyboar
         }
         const clearFocusStyle = () => document.documentElement.classList.remove('gl-gamepad-focus')
         const resetController = () => {
+            cancelAnimationFrame(frame)
+            window.clearTimeout(discovery)
             controller.reset()
             clearFocusStyle()
         }
+        const resume = () => {
+            resetController()
+            if (!document.hidden && document.hasFocus()) frame = requestAnimationFrame(tick)
+        }
         const tick = (now: number) => {
-            frame = requestAnimationFrame(tick)
-            const root = rootNode()
-            if (!root || document.hidden || !document.hasFocus()) {
+            if (document.hidden || !document.hasFocus()) {
                 resetController()
                 return
             }
-            if (root.querySelector('[data-gamepad-capture="active"]')) {
+            const pad = readGamepad()
+            if (!pad) {
+                // Connection events normally wake us immediately. Some WebViews
+                // only expose the pad through getGamepads after the first press.
+                controller.reset()
+                discovery = window.setTimeout(() => { frame = requestAnimationFrame(tick) }, 500)
+                return
+            }
+            frame = requestAnimationFrame(tick)
+            const root = rootNode()
+            if (!root || root.querySelector('[data-gamepad-capture="active"]')) {
                 controller.reset()
                 return
             }
-            const input = controller.sample(readGamepad(), now, Boolean(onMenu))
+            const input = controller.sample(pad, now, Boolean(onMenu))
             if (!input) return
             const { direction, activate, back, previous, menu } = input
             if (direction || activate || menu) {
@@ -155,15 +170,20 @@ export default function DashboardInput({ enabled, onBack, onMenu, scope, keyboar
         if (keyboardNavigation) window.addEventListener('keydown', onKey)
         window.addEventListener('pointerdown', clearFocusStyle)
         window.addEventListener('blur', resetController)
-        document.addEventListener('visibilitychange', resetController)
-        frame = requestAnimationFrame(tick)
+        window.addEventListener('focus', resume)
+        window.addEventListener('gamepadconnected', resume)
+        window.addEventListener('gamepaddisconnected', resume)
+        document.addEventListener('visibilitychange', resume)
+        resume()
         return () => {
-            cancelAnimationFrame(frame)
+            resetController()
             if (keyboardNavigation) window.removeEventListener('keydown', onKey)
             window.removeEventListener('pointerdown', clearFocusStyle)
             window.removeEventListener('blur', resetController)
-            document.removeEventListener('visibilitychange', resetController)
-            clearFocusStyle()
+            window.removeEventListener('focus', resume)
+            window.removeEventListener('gamepadconnected', resume)
+            window.removeEventListener('gamepaddisconnected', resume)
+            document.removeEventListener('visibilitychange', resume)
         }
     }, [enabled, keyboardNavigation, onBack, onMenu, scope])
     return null

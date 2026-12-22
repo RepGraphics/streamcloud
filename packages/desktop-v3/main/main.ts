@@ -6,6 +6,7 @@ import { setupTrpcHandler } from './trpc-handler'
 import { setupDesktopServices } from './desktop-services'
 import { isDeviceSignInUrl } from '../shared/devicesignin'
 import { rendererPolicy } from '../shared/rendererpolicy'
+import { allowRendererPermission } from './permissions'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -35,10 +36,16 @@ async function start() {
   const isAppUrl = (value: string) => {
     try {
       const url = new URL(value)
-      return isProd ? url.protocol === 'app:' && url.host === '.'
+      return isProd ? url.protocol === 'app:' && url.host === '.' && !url.username && !url.password
         : url.origin === `http://localhost:${port}`
     } catch {return false}
   }
+  const session = mainWindow.webContents.session
+  session.setPermissionCheckHandler((sender, permission, origin, details) =>
+    sender === mainWindow.webContents && isAppUrl(origin) && allowRendererPermission(permission, details, isAppUrl))
+  session.setPermissionRequestHandler((sender, permission, respond, details) => {
+    respond(sender === mainWindow.webContents && allowRendererPermission(permission, details, isAppUrl))
+  })
   const trusted = (event: IpcMainInvokeEvent) => event.sender === mainWindow.webContents
     && event.senderFrame !== null && event.senderFrame === mainWindow.webContents.mainFrame
     && isAppUrl(event.senderFrame.url)
@@ -65,7 +72,7 @@ async function start() {
   })
 
   if (isProd) {
-    mainWindow.webContents.session.webRequest.onHeadersReceived((details, done) => {
+    session.webRequest.onHeadersReceived((details, done) => {
       if (details.resourceType !== 'mainFrame' || !isAppUrl(details.url)) return done({})
       done({responseHeaders: {
         ...details.responseHeaders,

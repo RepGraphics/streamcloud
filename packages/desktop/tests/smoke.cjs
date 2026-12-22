@@ -13,6 +13,7 @@ const entry = path.join(workspace, 'app', 'main.js')
 
 if (process.versions.electron) {
     const { app, session } = require('electron')
+    if (variant === 'v3') app.commandLine.appendSwitch('use-fake-device-for-media-stream')
     app.setAppPath(workspace)
     app.setPath('userData', process.argv[3])
     app.setPath('sessionData', process.argv[3])
@@ -117,6 +118,12 @@ async function checkRenderer(version, heading) {
         if (state.isAuthenticated !== false) throw Error('Expected an isolated signed-out profile')
     } else {
         if (typeof window.require !== 'undefined' || typeof window.process !== 'undefined') throw Error('Unexpected Node access in renderer')
+        for (const name of ['camera', 'geolocation']) {
+            const result = await navigator.permissions.query({name})
+            if (result.state !== 'denied') throw Error('Unexpected permission for ' + name + ': ' + result.state)
+        }
+        const audio = await navigator.mediaDevices.getUserMedia({audio:true})
+        audio.getTracks().forEach(track => track.stop())
         const response = await window.trpcIpc.invoke({ path: 'ping', type: 'query' })
         if (response.result?.data !== 'pong') throw Error('Expected a pong from the V3 backend')
     }

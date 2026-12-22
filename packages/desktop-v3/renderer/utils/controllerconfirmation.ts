@@ -3,6 +3,10 @@ export function sameController(a:ControllerIdentity|undefined|null,b:ControllerI
     return Boolean(a&&b&&a.index===b.index&&a.id===b.id)
 }
 
+export function sameControllerList(previous:readonly ControllerIdentity[],current:readonly ControllerIdentity[]){
+    return previous.length===current.length&&previous.every((pad,index)=>sameController(pad,current[index]))
+}
+
 // A captured result remains confirmable only while its original controller
 // still exists, is selected and the page has focus. Manual mappings need no pad.
 export function controllerConfirmationValid(source:ControllerIdentity|null,selected:ControllerIdentity|undefined,pads:readonly ControllerIdentity[],focused:boolean){
