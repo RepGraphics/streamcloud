@@ -14,7 +14,7 @@
       "timeout": 30000,
       "skipFiles": ["<node_internals>/**"],
       "sourceMapPathOverrides": {
-        "webpack://greenlight-desktop/./*": "${workspaceFolder}/packages/desktop/*",
+        "webpack://streamcloud-desktop/./*": "${workspaceFolder}/packages/desktop/*",
         "webpack:///./*": "${workspaceFolder}/packages/desktop/*"
       }
     },
@@ -32,7 +32,7 @@
   "compounds": [
     {
       "name": "Nextron: All",
-      "preLaunchTask": "Greenlight: Start desktop debugger",
+      "preLaunchTask": "StreamCloud: Start desktop debugger",
       "stopAll": true,
       "configurations": ["Nextron: Main", "Nextron: Renderer"]
     }

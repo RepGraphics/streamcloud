@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 /** Never send desktop credentials in the independent V3 web mode. */
 public enum ConnectionMode {

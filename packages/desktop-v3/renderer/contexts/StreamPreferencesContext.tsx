@@ -25,7 +25,7 @@ export function StreamPreferencesProvider({children}: {children: ReactNode}) {
         let current = true
         const initialVersion = version.current
         async function load() {
-            const desktop = window.greenlightDesktop?.preferences
+            const desktop = window.streamcloudDesktop?.preferences
             try {
                 const native = desktop ? await desktop.load() : null
                 if (!current || initialVersion !== version.current) return
@@ -50,7 +50,7 @@ export function StreamPreferencesProvider({children}: {children: ReactNode}) {
         const next = normalizeStreamPreferences(typeof value === 'function' ? value(currentPreferences.current) : value)
         const revision = ++version.current
         apply(next)
-        const desktop = window.greenlightDesktop?.preferences
+        const desktop = window.streamcloudDesktop?.preferences
         try {
             if (desktop) await desktop.save(next)
             else localStorage.setItem(preferencesKey, JSON.stringify(next))

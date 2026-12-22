@@ -43,7 +43,7 @@ const desktop: DesktopBridge = {
   },
 }
 
-contextBridge.exposeInMainWorld('greenlightDesktop', desktop)
+contextBridge.exposeInMainWorld('streamcloudDesktop', desktop)
 contextBridge.exposeInMainWorld('trpcIpc', trpcIpcHandler)
 
 export type TrpcIpcHandler = typeof trpcIpcHandler

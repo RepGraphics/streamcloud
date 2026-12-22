@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 final class FileExport implements AutoCloseable {
     static final int CREATE_DOCUMENT = 411;
     private static final String BRIDGE = "greenlightExport";
-    private static final String TEMP_PREFIX = "greenlight-export-";
+    private static final String TEMP_PREFIX = "streamcloud-export-";
     private final Activity activity;
     private final WebView web;
     private final OriginPolicy origin;
@@ -214,7 +214,7 @@ final class FileExport implements AutoCloseable {
 
     static void discardDocument(Activity activity, Uri uri) {
         if (uri != null && "content".equals(uri.getScheme())) {
-            new Thread(() -> deleteDocument(activity, uri), "greenlight-export-cleanup").start();
+            new Thread(() -> deleteDocument(activity, uri), "streamcloud-export-cleanup").start();
         }
     }
 

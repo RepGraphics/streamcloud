@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=StreamCloud Classic
+Comment=Play Xbox games with Remote Play and Xbox Cloud Gaming
+Icon=io.github.repgraphics.streamcloud.classic
+Exec=run.sh
+Terminal=false
+StartupWMClass=streamcloud-desktop
+Categories=Network;Game;
+Keywords=Game;Streaming;Xbox;xCloud;Console;

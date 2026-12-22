@@ -50,15 +50,15 @@ export function portableSettings(value: unknown): Partial<Settings> {
 }
 export function parseBackup(text: string): Partial<Settings> {
     const backup = object(JSON.parse(text))
-    if (backup.format !== 'greenlight-settings' || backup.version !== 1) throw new Error('Unsupported backup format')
+    if ((backup.format !== 'streamcloud-settings' && backup.format !== 'greenlight-settings') || backup.version !== 1) throw new Error('Unsupported backup format')
     const settings = portableSettings(backup.settings)
     if (!Object.keys(settings).length) throw new Error('No valid settings')
     return settings
 }
 export function exportBackup(settings: Settings) {
-    const backup = { format:'greenlight-settings',version:1,settings:portableSettings(settings) }
+    const backup = { format:'streamcloud-settings',version:1,settings:portableSettings(settings) }
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}))
     const link = document.createElement('a')
-    link.href=url; link.download='greenlight-settings.json'; document.body.appendChild(link); link.click(); link.remove()
+    link.href=url; link.download='streamcloud-settings.json'; document.body.appendChild(link); link.click(); link.remove()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
 }

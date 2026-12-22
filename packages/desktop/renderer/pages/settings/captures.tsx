@@ -29,7 +29,7 @@ export default function Captures(){
     React.useEffect(()=>{mounted.current=true;void refresh();return()=>{mounted.current=false;if(previewUrl.current)URL.revokeObjectURL(previewUrl.current)}},[])
     React.useEffect(()=>{
         let disposed=false
-        const local=window.Greenlight?.isWebUI()===false
+        const local=window.StreamCloud?.isWebUI()===false
         setDesktop(local)
         if(local)void Ipc.send('app','getCaptureDirectory').then(value=>{if(!disposed)setDirectory(typeof value==='string'?value:null)}).catch(()=>{})
         return()=>{disposed=true}

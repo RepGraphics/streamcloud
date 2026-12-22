@@ -227,7 +227,7 @@ export default function CapturesPage(){
         }
     }
     const exportSelected=async()=>{
-        const exporter=window.greenlightDesktop?.captureExport
+        const exporter=window.streamcloudDesktop?.captureExport
         if(!exporter||!chosen.length||exportingSelection.current||deletingSelection.current)return
         exportingSelection.current=true
         setExporting(true);setExportProgress(null);setDeletedCount(0);setError('')

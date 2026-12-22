@@ -1,4 +1,5 @@
 import path from 'path'
+import { existsSync } from 'node:fs'
 import { app, dialog, shell, type IpcMainInvokeEvent } from 'electron'
 import serve from 'electron-serve'
 import { createWindow } from './helpers/create-window'
@@ -13,7 +14,9 @@ const isProd = process.env.NODE_ENV === 'production'
 if (isProd) {
   serve({ directory: 'app' })
 } else {
-  app.setPath('userData', `${app.getPath('userData')} (development)`)
+  const profile = `${app.getPath('userData')} (development)`
+  const previous = path.join(app.getPath('appData'), 'greenlight-desktop-v3 (development)')
+  app.setPath('userData', !app.commandLine.hasSwitch('user-data-dir') && !existsSync(profile) && existsSync(previous) ? previous : profile)
 }
 
 async function start() {

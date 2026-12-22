@@ -14,7 +14,7 @@ function SettingsWebUI() {
     const { t } = useTranslation()
     const [accessToken, setAccessToken] = React.useState('')
     const [isRemote, setIsRemote] = React.useState(true)
-    React.useEffect(() => { setIsRemote(window.Greenlight?.isWebUI() !== false) }, [])
+    React.useEffect(() => { setIsRemote(window.StreamCloud?.isWebUI() !== false) }, [])
     async function revealToken() {
         if (!isRemote) setAccessToken(await Ipc.send('settings', 'getWebUIAccessToken') as string)
     }
@@ -70,7 +70,7 @@ function SettingsWebUI() {
                         <label>{t('settings.webUI.enableWebUILabel')}</label>
                         <label style={{ minWidth: 0 }}>
                             <Button onClick={ () => setWebUIEnabled() } disabled={isRemote} className={ ((webuiRunning) ? 'btn-cancel' : 'btn-primary') + ' btn-small' } label={ webuiRunning ? t('settings.webUI.stopWebUIBtn') : t('settings.webUI.startWebUIBtn') }></Button> &nbsp;
-                            <Button onClick={ () => window.Greenlight.openExternal('http://127.0.0.1:'+settings.webui_port) } className={ 'btn-small' } label={ t('settings.webUI.openWebUIBtn') }></Button>
+                            <Button onClick={ () => window.StreamCloud.openExternal('http://127.0.0.1:'+settings.webui_port) } className={ 'btn-small' } label={ t('settings.webUI.openWebUIBtn') }></Button>
                         </label>
                     </p>
 
@@ -90,7 +90,7 @@ function SettingsWebUI() {
                 </Card>
                 {!isRemote && <Card className='padbottom'>
                     <h2>WebUI access</h2>
-                    <p>Username: greenlight. The password changes whenever the server restarts. For remote access, use an SSH tunnel or a trusted HTTPS reverse proxy to the local WebUI port. Do not expose it over plain HTTP.</p>
+                    <p>Username: streamcloud. The password changes whenever the server restarts. For remote access, use an SSH tunnel or a trusted HTTPS reverse proxy to the local WebUI port. Do not expose it over plain HTTP.</p>
                     <Button disabled={!webuiRunning} label={accessToken ? 'Hide password' : 'Reveal password'} onClick={() => { if (accessToken) setAccessToken(''); else void revealToken() }} />
                     {accessToken && <input className='text' readOnly aria-label='WebUI password' value={accessToken} onFocus={e => e.currentTarget.select()} />}
                 </Card>}

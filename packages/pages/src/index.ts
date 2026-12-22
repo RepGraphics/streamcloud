@@ -13,7 +13,7 @@
 
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import {isRpcPath,rpcRequestAllowed,rpcHeaders,rpcHeaderFailure,rpcPathAllowed,boundedRpcBody,RpcBodyError} from './rpcpolicy';
-import { appRouter } from '@greenlight/platform';
+import { appRouter } from '@streamcloud/platform';
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {

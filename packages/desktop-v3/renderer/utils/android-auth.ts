@@ -11,11 +11,11 @@ let boundBridge: AuthBridge | undefined
 const pending = new Map<number, (reply?: AuthReply) => void>()
 
 function getBridge() {
-    const webView = window as Window & {greenlightAuth?: AuthBridge}
-    if (window.location.origin !== origin || !webView.greenlightAuth) {
+    const webView = window as Window & {streamcloudAuth?: AuthBridge}
+    if (window.location.origin !== origin || !webView.streamcloudAuth) {
         throw new Error('Secure Android credential storage is unavailable.')
     }
-    const bridge = webView.greenlightAuth
+    const bridge = webView.streamcloudAuth
     if (boundBridge !== bridge) {
         boundBridge = bridge
         bridge.onmessage = event => {

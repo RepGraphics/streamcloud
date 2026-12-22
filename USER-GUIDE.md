@@ -181,7 +181,7 @@ Development installers are not guaranteed to be signed or notarized. Verify the 
 
 For published versioned releases, Settings → About → Update Checker offers an integrated download when exactly one compatible installer has a GitHub-published SHA-256 digest (Windows x64 NSIS, Linux x64 AppImage or universal macOS DMG). Choose a destination folder; the app validates size and digest before making the file available. Existing files are not overwritten. Other releases retain the release-page link. A matching digest detects corruption, not publisher identity; the application never automatically executes an unsigned installer. Before revealing the downloaded file, it rechecks its SHA-256 digest, size and regular-file identity. Modified or missing files must be downloaded again. This cannot prevent a later modification in the file manager.
 
-The original [Flathub package](https://flathub.org/apps/details/io.github.unknownskl.greenlight) belongs to upstream Greenlight and does not include this fork's changes.
+Use [StreamCloud releases](https://github.com/RepGraphics/streamcloud/releases/latest) for the current Linux AppImage or Debian package. The upstream Flathub listing is maintained separately.
 
 ## Getting started
 
@@ -264,7 +264,7 @@ Report fork-specific bugs and requests in [Issues](https://github.com/RepGraphic
 Use Node.js 24 (the installer CI version) and Yarn Classic 1.22.22. The repository also contains a Node 22 version pin in `.nvmrc`; match CI when diagnosing build issues.
 
 ```sh
-git clone --branch main-v2 https://github.com/RepGraphics/streamcloud.git
+git clone --branch main https://github.com/RepGraphics/streamcloud.git
 cd streamcloud
 git submodule update --init --recursive
 npm install --global yarn@1.22.22

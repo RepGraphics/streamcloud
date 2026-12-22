@@ -8,68 +8,68 @@ export default {
     // },
 
     send(channel:string, action:string, data = {}){
-        if(window.Greenlight === undefined){
+        if(window.StreamCloud === undefined){
             // Electron API Not available. Lets mock!
-            window.Greenlight = this.websocketFallbackApi()
+            window.StreamCloud = this.websocketFallbackApi()
         }
 
-        // console.log('DEBUG:', window.Greenlight)
-        return window.Greenlight.send(channel, action, data)
+        // console.log('DEBUG:', window.StreamCloud)
+        return window.StreamCloud.send(channel, action, data)
     },
 
     on(channel:string, listener){
-        if(window.Greenlight === undefined){
+        if(window.StreamCloud === undefined){
             // Electron API Not available. Lets mock!
-            window.Greenlight = this.websocketFallbackApi()
+            window.StreamCloud = this.websocketFallbackApi()
         }
 
-        // console.log('DEBUG', window.Greenlight)
-        return window.Greenlight.on(channel, listener)
+        // console.log('DEBUG', window.StreamCloud)
+        return window.StreamCloud.on(channel, listener)
     }, 
 
     onAction(channel:string, action:string, listener){
-        if(window.Greenlight === undefined){
+        if(window.StreamCloud === undefined){
             // Electron API Not available. Lets mock!
-            window.Greenlight = this.websocketFallbackApi()
+            window.StreamCloud = this.websocketFallbackApi()
         }
 
-        // console.log('DEBUG', window.Greenlight)
-        return window.Greenlight.onAction(channel, action, listener)
+        // console.log('DEBUG', window.StreamCloud)
+        return window.StreamCloud.onAction(channel, action, listener)
     },
 
     removeListener(channel:string, listener){
-        if(window.Greenlight === undefined){
+        if(window.StreamCloud === undefined){
             // Electron API Not available. Lets mock!
-            window.Greenlight = this.websocketFallbackApi()
+            window.StreamCloud = this.websocketFallbackApi()
         }
 
-        // console.log('DEBUG', window.Greenlight)
-        return window.Greenlight.removeListener(channel, listener)
+        // console.log('DEBUG', window.StreamCloud)
+        return window.StreamCloud.removeListener(channel, listener)
     },
 
     websocketFallbackApi(){
         const websocket = new WebsocketIPC((window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ipc')
 
-        console.log('Injecting Greenlight Websocker IPC')
+        console.log('Injecting StreamCloud WebSocket IPC')
 
         return {
             _websocket: websocket,
 
             send(channel, action, data){
-                // console.log('GreenlightAPI send()', channel, action, data)
+                // console.log('StreamCloudAPI send()', channel, action, data)
                 return this._websocket.send(channel, action, data)
             },
             on(channel, listener){
-                // console.log('GreenlightAPI on()', channel, listener)
+                // console.log('StreamCloudAPI on()', channel, listener)
                 return this._websocket.on(channel, listener)
             },
             onAction(channel, action, listener){
-                // console.log('GreenlightAPI onAction()', channel, action, listener)
+                // console.log('StreamCloudAPI onAction()', channel, action, listener)
                 return this._websocket.onAction(channel, action, listener)
 
             },
             removeListener(channel, listener){
-                // console.log('GreenlightAPI removeListener()', channel, listener)
+                // console.log('StreamCloudAPI removeListener()', channel, listener)
                 return this._websocket.removeListener(channel, listener)
             },
 

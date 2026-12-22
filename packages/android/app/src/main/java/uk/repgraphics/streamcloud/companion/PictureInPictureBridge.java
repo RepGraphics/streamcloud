@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.webkit.WebView;
 import androidx.webkit.WebMessageCompat;

@@ -1,6 +1,6 @@
-# @greenlight/platform-playground
+# @streamcloud/platform-playground
 
-A web-based playground for interacting with the Greenlight platform library via tRPC.
+A web-based playground for interacting with the StreamCloud platform library via tRPC.
 
 ## Development
 

@@ -18,7 +18,7 @@ export default function UpdateChecker(){
     const downloading=download.phase==='choosing'||download.phase==='downloading'
     const mounted=React.useRef(false)
     const locked=React.useRef(false)
-    React.useEffect(()=>{mounted.current=true;setDesktop(window.Greenlight?.isWebUI()===false);return()=>{mounted.current=false}},[])
+    React.useEffect(()=>{mounted.current=true;setDesktop(window.StreamCloud?.isWebUI()===false);return()=>{mounted.current=false}},[])
     React.useEffect(()=>{
         if(!desktop)return
         let active=true,pending=false
@@ -58,7 +58,7 @@ export default function UpdateChecker(){
         <button type='button' className='btn' disabled={busy} onClick={()=>void check()}>{t(busy?'dashboard.refreshing':'updater.manualCheck')}</button>
         {error&&<p role='alert'>{t('updater.unableToCheckForUpdates')}</p>}
         {result&&<div role='status'><p>{t('updater.installedVersion')} {result.installed}</p><p>{t(result.status==='available'?'updater.newReleaseAvailable':result.status==='none'?'updater.noReleases':'updater.alreadyOnLatestVersion')}</p>
-            {result.release&&<><p>{t('updater.latestVersion')} {result.release.tag}</p><button type='button' className='btn' onClick={()=>window.Greenlight.openExternal(result.release!.url)}>{t('updater.downloadBtn')}</button>
+            {result.release&&<><p>{t('updater.latestVersion')} {result.release.tag}</p><button type='button' className='btn' onClick={()=>window.StreamCloud.openExternal(result.release!.url)}>{t('updater.downloadBtn')}</button>
                 {result.status==='available'&&result.release.installer&&<button type='button' className='btn' disabled={downloading||verifying} onClick={()=>void start()}>{t('updater.downloadVerified')}</button>}
                 {result.release.notes&&<details><summary>{t('updater.releaseNotes')}</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{result.release.notes}</pre></details>}</>}
         </div>}

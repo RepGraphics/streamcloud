@@ -2,17 +2,17 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Greenlight: Start desktop debugger",
+      "label": "StreamCloud: Start desktop debugger",
       "type": "shell",
       "command": "yarn",
       "args": ["desktop", "nextron", "dev", "--renderer-port", "8888", "--startup-delay", "30000"],
       "options": {
         "cwd": "${workspaceFolder}",
-        "env": { "DEBUG": "greenlight:electron" }
+        "env": { "DEBUG": "streamcloud:electron" }
       },
       "isBackground": true,
       "problemMatcher": {
-        "owner": "greenlight-desktop",
+        "owner": "streamcloud-desktop",
         "pattern": {
           "regexp": "^(.+):(\\d+):(\\d+):\\s+(.+)$",
           "file": 1,
@@ -28,7 +28,7 @@
       }
     },
     {
-      "label": "Greenlight: Desktop smoke test",
+      "label": "StreamCloud: Desktop smoke test",
       "type": "shell",
       "command": "yarn",
       "args": ["desktop", "test:smoke"],

@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 /** Fullscreen is local presentation state, not an Xbox session transition. */
 public final class PlaybackDisplay {

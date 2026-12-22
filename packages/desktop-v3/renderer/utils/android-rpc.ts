@@ -1,5 +1,5 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
-import { createOnDeviceRouter } from '@greenlight/platform/ondevice'
+import { createOnDeviceRouter } from '@streamcloud/platform/ondevice'
 import {isAndroidHttpStatus, isAndroidRequestFailure} from '../../../desktop/renderer/lib/androidconnectiondiagnostics'
 import {trackAndroidConnectionRequest} from './androidconnectiontrace'
 
@@ -78,11 +78,11 @@ let localBridge: Bridge | undefined
 let localFetch: typeof fetch | undefined
 
 export function fetchAndroidRpc(input: RequestInfo | URL, init?: RequestInit) {
-    const webView = window as Window & { greenlightXbox?: Bridge }
-    if (window.location.origin !== origin || !webView.greenlightXbox) {
+    const webView = window as Window & { streamcloudXbox?: Bridge }
+    if (window.location.origin !== origin || !webView.streamcloudXbox) {
         return Promise.reject(new Error('The Android client requires an updated Android System WebView'))
     }
-    const bridge = webView.greenlightXbox
+    const bridge = webView.streamcloudXbox
     if (bridge !== localBridge) {
         const router = createOnDeviceRouter(androidFetch(bridge))
         localFetch = (resource, options) => fetchRequestHandler({

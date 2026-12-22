@@ -45,7 +45,7 @@ export default class Application {
 
     constructor(){
         console.log(__filename+'[constructor()] Starting StreamCloud Classic v'+pkg.version)
-        this._log = Debug('greenlight')
+        this._log = Debug('streamcloud')
 
         // ElectronApp.commandLine.appendSwitch('use-vulkan')
         // ElectronApp.commandLine.appendSwitch('use-angle', 'vulkan')
@@ -119,7 +119,9 @@ export default class Application {
             return
         }
         const suffix = this._isCi ? Math.random() * 100 : 'development'
-        const profile = `${ElectronApp.getPath('userData')} (${suffix})`
+        const current = `${ElectronApp.getPath('userData')} (${suffix})`
+        const previous = join(ElectronApp.getPath('appData'), 'greenlight-desktop (development)')
+        const profile = !this._isCi && !ElectronApp.commandLine.hasSwitch('user-data-dir') && !existsSync(current) && existsSync(previous) ? previous : current
         ElectronApp.setPath('userData', profile)
         ElectronApp.setPath('sessionData', profile)
     }

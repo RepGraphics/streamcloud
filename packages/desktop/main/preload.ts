@@ -74,4 +74,4 @@ export const Preload = {
     },
 }
 
-contextBridge.exposeInMainWorld('Greenlight', Preload)
+contextBridge.exposeInMainWorld('StreamCloud', Preload)

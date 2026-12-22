@@ -1,9 +1,9 @@
 {
   "private": true,
-  "name": "greenlight-desktop-v3",
+  "name": "streamcloud-desktop-v3",
   "description": "StreamCloud is an unofficial Xbox Remote Play and Cloud Gaming client",
-  "version": "3.0.0-alpha.12",
-  "author": "UnknownSKL <info+github@jimkroon.nl>",
+  "version": "3.0.0-alpha.13",
+  "author": "RepGraphics <69086745+RepGraphics@users.noreply.github.com>",
   "type": "module",
   "main": "app/main.js",
   "repository": {
@@ -31,8 +31,8 @@
     "react-qr-code": "^2.2.0"
   },
   "devDependencies": {
-    "@greenlight/platform": "*",
-    "@greenlight/player": "*",
+    "@streamcloud/platform": "*",
+    "@streamcloud/player": "*",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "^25.9.1",
     "@types/react": "^19.3.0",

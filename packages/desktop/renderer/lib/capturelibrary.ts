@@ -40,7 +40,7 @@ export async function listCaptures(){
 export async function storeCapture(kind:CaptureKind,blob:Blob,filename?:string){
     if(!['screenshot','clip'].includes(kind)||!(blob instanceof Blob)||(kind==='screenshot'?blob.type!=='image/png':!blob.type.startsWith('video/webm')))throw new Error('Unsupported capture format')
     const createdAt=Date.now()
-    const generatedName='greenlight-'+(kind==='clip'?'clip-':'')+new Date(createdAt).toISOString().replace(/[:.]/g,'-')+(kind==='clip'?'.webm':'.png')
+    const generatedName='streamcloud-'+(kind==='clip'?'clip-':'')+new Date(createdAt).toISOString().replace(/[:.]/g,'-')+(kind==='clip'?'.webm':'.png')
     const name=filename===undefined?generatedName:captureName(filename,kind)
     if(!name)throw new Error('Invalid capture name')
     const info:CaptureInfo={id:crypto.randomUUID(),kind,createdAt,size:blob.size,name}

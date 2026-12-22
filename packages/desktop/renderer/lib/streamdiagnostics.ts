@@ -48,7 +48,7 @@ export function downloadDiagnostics(...args:Parameters<typeof createDiagnosticRe
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = report.engine==='classic'?'greenlight-classic-diagnostics.json':'greenlight-stream-diagnostics.json'
+    link.download = report.engine==='classic'?'streamcloud-classic-diagnostics.json':'streamcloud-stream-diagnostics.json'
     document.body.appendChild(link)
     link.click()
     link.remove()

@@ -1,7 +1,7 @@
 export type ShareResult='shared'|'cancelled'|'unavailable'|'failed'
 type ShareHost={canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>}
-const screenshotName=/^greenlight-[0-9TZ.-]{1,40}\.png$/
-const clipName=/^greenlight-clip-[0-9TZ.-]{1,40}(?:-trimmed)?\.webm$/
+const screenshotName=/^(?:streamcloud|greenlight)-[0-9TZ.-]{1,40}\.png$/
+const clipName=/^(?:streamcloud|greenlight)-clip-[0-9TZ.-]{1,40}(?:-trimmed)?\.webm$/
 export function shareableCapture(blob:Blob,name:string){
     if(blob.size<=0||blob.size>128*1024*1024)return false
     return (screenshotName.test(name)&&blob.type==='image/png')||(clipName.test(name)&&/^video\/webm(?:;.*)?$/i.test(blob.type))

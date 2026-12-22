@@ -40,7 +40,7 @@ const categories = [
 type Category = (typeof categories)[number]['id']
 const android = process.env.NEXT_PUBLIC_BUILD_TARGET === 'android'
 const languageNames = new Intl.DisplayNames(['en'], {type: 'language'})
-const backupFormat = 'greenlight-v3-preferences'
+const backupFormat = 'streamcloud-v3-preferences'
 const themeNames = {graphite:'Graphite',midnight:'Midnight',oled:'OLED',contrast:'High contrast'}
 const accentNames = {green:'Teal',blue:'Blue',violet:'Violet',amber:'Amber',rose:'Rose'}
 const playbackActions = [
@@ -109,7 +109,7 @@ export default function SettingsPage() {
         try {
             if (file.size > 65536) throw Error('Backup is too large')
             const data = JSON.parse(await file.text())
-            if (data?.format !== backupFormat || data.version !== 1 || !data.preferences
+            if ((data?.format !== backupFormat && data?.format !== 'greenlight-v3-preferences') || data.version !== 1 || !data.preferences
                 || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw Error('Invalid backup')
             if (!window.confirm('Replace your current StreamCloud preferences with this backup?')) return
             const imported = normalizeStreamPreferences(data.preferences)

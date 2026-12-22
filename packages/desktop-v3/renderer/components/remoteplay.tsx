@@ -45,9 +45,9 @@ import ControllerBindings from './controllerbindings'
 import KeyboardProfiles from './keyboardprofiles'
 import {webControllerPresets,selectWebControllerPreset,parseWebDeadzone,webControllerOptions} from '../utils/controlleroptions'
 import {webMicrophoneSupported,microphoneRequested,toggleWebMicrophone,webMicrophoneResult,type WebMicrophoneState} from '../utils/microphoneoptions'
-import type {communicationHandler} from '@greenlight/player/client'
+import type {communicationHandler} from '@streamcloud/player/client'
 
-const SharedPlayer=dynamic(()=>import('@greenlight/player/client').then(module=>module.StreamPlayer),{ssr:false})
+const SharedPlayer=dynamic(()=>import('@streamcloud/player/client').then(module=>module.StreamPlayer),{ssr:false})
 type Phase='idle'|'starting'|'playing'|'startFailed'|'stopping'|'stopFailed'
 type StreamQuality=Pick<DiagnosticRequest,'resolution'|'bitrate'>
 type ReconnectAction={destination:'reconnect';quality?:StreamQuality;trigger:Exclude<DiagnosticRequest['trigger'],'start'>}

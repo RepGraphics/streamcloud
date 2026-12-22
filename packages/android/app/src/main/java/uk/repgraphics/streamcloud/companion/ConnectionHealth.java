@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 /** Native WebView status only; never claims that an Xbox session is connected. */
 public final class ConnectionHealth {

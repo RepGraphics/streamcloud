@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.content.res.AssetManager;
 import android.webkit.WebResourceResponse;

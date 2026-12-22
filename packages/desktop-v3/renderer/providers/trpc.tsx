@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink, createTRPCClient } from '@trpc/client';
 import { useState, ReactNode } from 'react';
 import { TRPCProvider } from '../utils/trpc';
-import type { appRouter } from '@greenlight/platform';
+import type { appRouter } from '@streamcloud/platform';
 import { ipcLink } from '../utils/ipc-link';
 
 function makeQueryClient() {

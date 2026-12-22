@@ -15,7 +15,7 @@ test('capture export rejects paths, device names, incorrect signatures and misma
     assert.equal(validateCaptureExport({name:'clip.webm',kind:'clip',bytes:new Uint8Array([26,69,223,163,1])}).kind,'clip')
 })
 test('capture exports use exclusive filenames and preserve existing files',async()=>{
-    const dir=await mkdtemp(join(tmpdir(),'greenlight-capture-'))
+    const dir=await mkdtemp(join(tmpdir(),'streamcloud-capture-'))
     try{
         await writeFile(join(dir,'game.png'),'existing')
         const [a,b]=await Promise.all([exportCaptureFile(dir,capture),exportCaptureFile(dir,capture)])
@@ -27,7 +27,7 @@ test('capture exports use exclusive filenames and preserve existing files',async
 })
 test('capture exports cannot follow an existing filename symlink',async(t)=>{
     if(process.platform==='win32'){t.skip('symlink privileges vary on Windows');return}
-    const dir=await mkdtemp(join(tmpdir(),'greenlight-capture-'))
+    const dir=await mkdtemp(join(tmpdir(),'streamcloud-capture-'))
     try{
         await writeFile(join(dir,'target'),'untouched')
         await symlink(join(dir,'target'),join(dir,'game.png'))

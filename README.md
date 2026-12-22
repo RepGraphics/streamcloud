@@ -2,16 +2,16 @@
 
 Play your Xbox games on Windows, macOS and Linux, including handheld PCs. StreamCloud is an unofficial, open-source client for Xbox Remote Play and Xbox Cloud Gaming, with a redesigned interface and expanded streaming controls in this independently maintained fork.
 
-[![Desktop installers](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml/badge.svg?branch=main-v2)](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml)
+[![V3 release](https://github.com/RepGraphics/streamcloud/actions/workflows/v3-alpha-release.yml/badge.svg)](https://github.com/RepGraphics/streamcloud/actions/workflows/v3-alpha-release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[**Download**](https://github.com/RepGraphics/streamcloud/releases) · [Development builds](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml) · [Documentation](https://repgraphics.github.io/streamcloud/) · [User guide](USER-GUIDE.md) · [Report an issue](https://github.com/RepGraphics/streamcloud/issues)
+[**Download**](https://github.com/RepGraphics/streamcloud/releases/latest) · [Development builds](https://github.com/RepGraphics/streamcloud/actions/workflows/fork-installers.yml) · [Documentation](https://repgraphics.github.io/streamcloud/) · [User guide](USER-GUIDE.md) · [Report an issue](https://github.com/RepGraphics/streamcloud/issues)
 
 ## StreamCloud V3 preview
 
 V3 runs on desktop, Android and the web. The standalone Android APK connects directly to Xbox and Microsoft. The self-hosted web bundle requires a site username and password before Microsoft sign-in.
 
-[V3 preview downloads](https://github.com/RepGraphics/streamcloud/releases) · [Android setup](packages/android/README.md) · [Private self-hosting](packages/pages/SELF-HOSTING.md)
+[V3 preview downloads](https://github.com/RepGraphics/streamcloud/releases/latest) · [Android setup](packages/android/README.md) · [Private self-hosting](packages/pages/SELF-HOSTING.md)
 
 ## Screenshots
 
@@ -53,7 +53,7 @@ Sign in with your Microsoft account, enable remote features on your Xbox for Rem
 Requires Node.js 24 and Yarn Classic 1.22.22.
 
 ```sh
-git clone --branch main-v2 https://github.com/RepGraphics/streamcloud.git
+git clone --branch main https://github.com/RepGraphics/streamcloud.git
 cd streamcloud
 git submodule update --init --recursive
 yarn install --frozen-lockfile

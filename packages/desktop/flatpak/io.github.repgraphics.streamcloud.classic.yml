@@ -1,15 +1,16 @@
-app-id: io.github.unknownskl.greenlight
+app-id: io.github.repgraphics.streamcloud.classic
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 base: org.electronjs.Electron2.BaseApp
 base-version: '25.08'
 sdk-extensions:
-  - org.freedesktop.Sdk.Extension.node22
+  - org.freedesktop.Sdk.Extension.node24
 command: run.sh
 separate-locales: false
 finish-args:
   - --share=ipc
+  - --socket=wayland
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --share=network
@@ -17,29 +18,30 @@ finish-args:
   - --device=all
   - --filesystem=/run/udev:ro
 build-options:
-  append-path: /usr/lib/sdk/node22/bin
+  append-path: /usr/lib/sdk/node24/bin
   env:
     NPM_CONFIG_LOGLEVEL: info
 modules:
-  - name: greenlight
+  - name: streamcloud
     buildsystem: simple
     build-options:
       env:
-        XDG_CACHE_HOME: /run/build/greenlight/flatpak-node/cache
-        npm_config_cache: /run/build/greenlight/flatpak-node/npm-cache
+        XDG_CACHE_HOME: /run/build/streamcloud/flatpak-node/cache
+        npm_config_cache: /run/build/streamcloud/flatpak-node/npm-cache
         npm_config_offline: 'true'
-        yarn_config_cache: /run/build/greenlight/flatpak-node/yarn-mirror
+        yarn_config_cache: /run/build/streamcloud/flatpak-node/yarn-mirror
     build-commands:
       - cp -a ../extralib/extralib -t /app/
       - gunzip /app/extralib/libLLVM-16.0.6.so.gz
       - cp -a ../extralib/reduceSoFiles.sh -t /app/extralib
       - pushd /app/extralib && ln -s libLLVM-16.0.6.so libLLVM-16.so && chmod +x reduceSoFiles.sh && ./reduceSoFiles.sh && popd
       - yarn --offline
-      - yarn desktop run flatpak-build --offline -- --linux
+      - yarn desktop build --no-pack
+      - yarn desktop package:local --dir --linux
       # Add icon, metadata and desktop file
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.png ${FLATPAK_DEST}/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.appdata.xml
+      - install -Dm 644 packages/desktop/flatpak/io.github.repgraphics.streamcloud.classic.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+      - install -Dm 644 packages/desktop/flatpak/io.github.repgraphics.streamcloud.classic.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm 644 packages/desktop/flatpak/io.github.repgraphics.streamcloud.classic.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
       # Bundle app and dependencies
       - cp -a packages/desktop/dist/linux*unpacked /app/main
       # Install app wrapper
@@ -50,11 +52,6 @@ modules:
       - type: dir
         path: ../../../
         dest: main
-      # - type: git
-      #   url: https://github.com/unknownskl/greenlight
-      #   tag: v2.0.0-beta15
-      #   commit: 862b0e2502eeb9539126ba7a8d4aeb630a41b148
-      #   dest: main
       - type: git
         url: https://github.com/Originalimoc/amd-patched-mesa
         dest: extralib
@@ -63,7 +60,7 @@ modules:
       - type: inline
         dest-filename: .yarnrc
         contents: |
-          yarn-offline-mirror "/run/build/greenlight/flatpak-node/yarn-mirror"
+          yarn-offline-mirror "/run/build/streamcloud/flatpak-node/yarn-mirror"
           yarn-offline-mirror-pruning true
       # Wrapper to launch the app
       - type: script
@@ -75,4 +72,4 @@ modules:
           - export LD_LIBRARY_PATH=/app/extralib:${LD_LIBRARY_PATH}
           - echo runtime LD_LIBRARY_PATH = $LD_LIBRARY_PATH
           - echo runtime ARCH = $(uname -m)-$(uname -s | tr '[:upper:]' '[:lower:]')
-          - zypak-wrapper.sh /app/main/greenlight-desktop "$@"
+          - zypak-wrapper.sh /app/main/streamcloud-desktop "$@"
