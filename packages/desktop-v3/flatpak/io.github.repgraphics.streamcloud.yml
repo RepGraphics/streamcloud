@@ -1,4 +1,4 @@
-app-id: io.github.unknownskl.greenlight
+app-id: io.github.repgraphics.streamcloud
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
@@ -11,6 +11,7 @@ separate-locales: false
 finish-args:
   - --share=ipc
   - --socket=wayland
+  - --socket=fallback-x11
   - --socket=pulseaudio
   - --share=network
   - --allow=bluetooth
@@ -21,23 +22,25 @@ build-options:
   env:
     NPM_CONFIG_LOGLEVEL: info
 modules:
-  - name: greenlight
+  - name: streamcloud
     buildsystem: simple
     build-options:
       env:
-        XDG_CACHE_HOME: /run/build/greenlight/flatpak-node/cache
-        npm_config_cache: /run/build/greenlight/flatpak-node/npm-cache
+        XDG_CACHE_HOME: /run/build/streamcloud/flatpak-node/cache
+        npm_config_cache: /run/build/streamcloud/flatpak-node/npm-cache
         npm_config_offline: 'true'
-        yarn_config_cache: /run/build/greenlight/flatpak-node/yarn-mirror
+        yarn_config_cache: /run/build/streamcloud/flatpak-node/yarn-mirror
     build-commands:
       - yarn --offline
-      - yarn desktop run flatpak-build --offline -- --linux
+      - yarn build:depsv3
+      - yarn desktopv3 build --no-pack
+      - yarn desktopv3 package:local --dir --linux
       # Add icon, metadata and desktop file
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.png ${FLATPAK_DEST}/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
-      - install -Dm 644 packages/desktop/flatpak/io.github.unknownskl.greenlight.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.appdata.xml
+      - install -Dm 644 packages/desktop-v3/flatpak/io.github.repgraphics.streamcloud.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+      - install -Dm 644 packages/desktop-v3/flatpak/io.github.repgraphics.streamcloud.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm 644 packages/desktop-v3/flatpak/io.github.repgraphics.streamcloud.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
       # Bundle app and dependencies
-      - cp -a packages/desktop/dist/linux*unpacked /app/main
+      - cp -a packages/desktop-v3/dist/linux*unpacked /app/main
       # Install app wrapper
       - install -Dm755 -t /app/bin/ ../run.sh
     subdir: main
@@ -46,16 +49,11 @@ modules:
       - type: dir
         path: ../../../
         dest: main
-      # - type: git
-      #   url: https://github.com/unknownskl/greenlight
-      #   tag: v2.0.0-beta15
-      #   commit: 862b0e2502eeb9539126ba7a8d4aeb630a41b148
-      #   dest: main
       - yarn-sources.json
       - type: inline
         dest-filename: .yarnrc
         contents: |
-          yarn-offline-mirror "/run/build/greenlight/flatpak-node/yarn-mirror"
+          yarn-offline-mirror "/run/build/streamcloud/flatpak-node/yarn-mirror"
           yarn-offline-mirror-pruning true
       # Wrapper to launch the app
       - type: script
@@ -63,4 +61,4 @@ modules:
         commands:
           - echo runtime LD_LIBRARY_PATH = $LD_LIBRARY_PATH
           - echo runtime ARCH = $(uname -m)-$(uname -s | tr '[:upper:]' '[:lower:]')
-          - zypak-wrapper.sh /app/main/greenlight-desktop "$@"
+          - zypak-wrapper.sh /app/main/streamcloud-desktop-v3 "$@"

@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import { appRouter, createCallerFactory } from '@greenlight/platform'
+import { appRouter, createCallerFactory } from '@streamcloud/platform'
 import type {TrustedFrame} from './desktop-services'
 
 const createCaller = createCallerFactory(appRouter)

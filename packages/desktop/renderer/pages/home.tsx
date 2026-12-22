@@ -27,7 +27,7 @@ function Home({ account }: { account?: { gamertag?: string; level?: string | num
     const [powerBusy,setPowerBusy]=React.useState(false)
     const [powerMessage,setPowerMessage]=React.useState('')
     const powerLock=React.useRef(false)
-    const canControlPower=typeof window!=='undefined'&&window.Greenlight?.isWebUI()===false
+    const canControlPower=typeof window!=='undefined'&&window.StreamCloud?.isWebUI()===false
     const changePower=async(item:{id:string;name:string},action:'on'|'off')=>{
         if(powerLock.current||!canControlPower)return
         if(action==='off'&&!window.confirm(t('dashboard.consolePowerOffConfirm',{name:item.name})))return

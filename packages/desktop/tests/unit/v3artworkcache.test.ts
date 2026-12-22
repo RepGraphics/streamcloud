@@ -18,7 +18,7 @@ test('legacy TitleHub artwork is upgraded to HTTPS on the exact Microsoft Store 
 })
 
 test('game artwork downloads once and reopens from disk offline', async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'greenlight-artwork-'))
+    const directory = await mkdtemp(join(tmpdir(), 'streamcloud-artwork-'))
     t.after(() => rm(directory, {recursive: true, force: true}))
 
     let downloads = 0
@@ -59,7 +59,7 @@ test('game artwork downloads once and reopens from disk offline', async t => {
 })
 
 test('artwork cache rejects untrusted URLs, responses that are not images, and oversized bodies', async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'greenlight-artwork-'))
+    const directory = await mkdtemp(join(tmpdir(), 'streamcloud-artwork-'))
     t.after(() => rm(directory, {recursive: true, force: true}))
 
     let downloads = 0

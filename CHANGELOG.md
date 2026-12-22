@@ -1,8 +1,12 @@
-# Fork changelog
+# StreamCloud changelog
 
-Changes on `main-v2` are development changes, not a new numbered release. See [commit history](https://github.com/RepGraphics/greenlight/commits/main-v2/) for individual changes and [upstream Greenlight](https://github.com/unknownskl/greenlight) for original release history.
+See the [main branch history](https://github.com/RepGraphics/streamcloud/commits/main/) for development changes.
 
 For the published StreamCloud V3 preview history, see the [V3 changelog](packages/docs/content/docs/desktop/changelog.md#streamcloud-v3-preview-releases).
+
+## 3.0.0-alpha.13 ? 2026-12-22
+
+[Release notes](RELEASE-V3-ALPHA13.md) cover the new StreamCloud packages, Remote Play and theme improvements, and upgrade instructions.
 
 ## Unreleased
 

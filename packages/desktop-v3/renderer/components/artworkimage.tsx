@@ -7,7 +7,7 @@ export default function ArtworkImage({source, lazy = false, onUnavailable}: {
     const [url, setUrl] = useState<string>()
 
     useEffect(() => {
-        const cache = window.greenlightDesktop?.artwork
+        const cache = window.streamcloudDesktop?.artwork
         if (!cache) {
             setUrl(source)
             return

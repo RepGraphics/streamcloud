@@ -46,7 +46,7 @@ export default function Header({ hidden = false, gamertag, gamerpic, level = 0 }
                 <span>{gamertag}</span>
             </Link>
             <button type="button" className="gl-quit" title={t('header.quitQuestion')} aria-label={t('header.quitQuestion')} onClick={() => {
-                if (window.Greenlight && !window.Greenlight.isWebUI() && confirm(t('header.quitQuestion'))) {
+                if (window.StreamCloud && !window.StreamCloud.isWebUI() && confirm(t('header.quitQuestion'))) {
                     void Ipc.send('app', 'quit')
                 }
             }}><i className="fa-solid fa-power-off" aria-hidden="true" /></button>

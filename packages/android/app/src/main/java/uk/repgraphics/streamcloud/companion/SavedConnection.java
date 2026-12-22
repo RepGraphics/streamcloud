@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 /** Only a canonical origin and connection mode may be remembered. */
 public final class SavedConnection {

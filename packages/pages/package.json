@@ -1,5 +1,5 @@
 {
-	"name": "@greenlight/pages",
+	"name": "@streamcloud/pages",
 	"version": "0.1.0",
 	"private": true,
 	"scripts": {
@@ -12,7 +12,7 @@
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
-		"@greenlight/platform": "*",
+		"@streamcloud/platform": "*",
 		"@types/node": "^25.9.1",
 		"esbuild": "^0.28.2",
 		"typescript": "^5.5.2",

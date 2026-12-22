@@ -1,20 +1,9 @@
-#!/bin/bash
-echo Run this under flatpak folder. Press Enter to continue
-read confirm
-sudo pacman -Syu
-sudo pacman -S python-aiohttp python-toml python-pipx flatpak flatpak-builder yarn npm nodejs base-devel git
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
 
-git clone https://github.com/flatpak/flatpak-builder-tools
-cd flatpak-builder-tools/
-fbtPath=$(pwd)
-pipx install ./node --force
-export PATH=${PATH}:${HOME}/.local/bin
-cd ..
-
-flatpak-node-generator yarn ../yarn.lock -o ./yarn-sources.json
-flatpak-builder --force-clean build-dir ./dev.unknownskl.greenlight.yml
+# Requires flatpak, flatpak-builder and flatpak-node-generator.
+flatpak-node-generator yarn ../../../yarn.lock -o ./yarn-sources.json
+flatpak-builder --force-clean build-dir ./io.github.repgraphics.streamcloud.classic.yml
 flatpak build-export export-dir build-dir
-flatpak build-bundle export-dir Greenlight.flatpak dev.unknownskl.greenlight --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
-
-echo done
+flatpak build-bundle export-dir streamcloud-desktop.flatpak io.github.repgraphics.streamcloud.classic --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo

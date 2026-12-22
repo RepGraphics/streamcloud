@@ -64,7 +64,7 @@ function SettingsHome() {
                             <p>
                                 {t('settings.about.gamerscore')}: { user.gamerscore }
                             </p>
-                            <Button label={t('settings.about.logout')} className='btn' disabled={(typeof window !== 'undefined' && window.Greenlight?.isWebUI() === false) ? false : true } onClick={ () => {
+                            <Button label={t('settings.about.logout')} className='btn' disabled={(typeof window !== 'undefined' && window.StreamCloud?.isWebUI() === false) ? false : true } onClick={ () => {
                                 logout()
                             } }></Button>
                         </div>
@@ -84,9 +84,9 @@ function SettingsHome() {
 
                         <h2>StreamCloud Classic</h2>
                         <p>
-                            {t('settings.about.version')}: { typeof window !== 'undefined' ? window.Greenlight?.getVersion() : '' }<br /><br />
+                            {t('settings.about.version')}: { typeof window !== 'undefined' ? window.StreamCloud?.getVersion() : '' }<br /><br />
                             <small>{t('settings.about.website')}: <Link href="#" title={t('settings.about.websiteLinkTitle')} onClick={ () => {
-                                window.Greenlight.openExternal('https://github.com/RepGraphics/streamcloud')
+                                window.StreamCloud.openExternal('https://github.com/RepGraphics/streamcloud')
                             }}>github.com/RepGraphics/streamcloud</Link></small><br />
                             <small>{t('authorOfLocalization')}</small>
                         </p>

@@ -203,15 +203,15 @@ jobs:
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: greenlight.flatpak
-          manifest-path: packages/desktop/flatpak/io.github.unknownskl.greenlight.yml
+          bundle: streamcloud-desktop.flatpak
+          manifest-path: packages/desktop/flatpak/io.github.repgraphics.streamcloud.classic.yml
           cache-key: flatpak-builder-${{ github.sha }}
 
       - name: Release flatpak
         uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/v2')
         with:
-          files: greenlight.flatpak
+          files: streamcloud-desktop.flatpak
           draft: true
 
   release:
@@ -270,7 +270,7 @@ jobs:
       - name: Publish Linux AppImage
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-linux.AppImage
+          name: streamcloud-desktop-linux.AppImage
           path: |
             packages/desktop/dist/*.AppImage
         if: matrix.os == 'ubuntu-latest' && contains(github.event.head_commit.message, '[build]')
@@ -278,7 +278,7 @@ jobs:
       - name: Publish Linux DEB
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-linux.deb
+          name: streamcloud-desktop-linux.deb
           path: |
             packages/desktop/dist/*.deb
         if: matrix.os == 'ubuntu-latest' && contains(github.event.head_commit.message, '[build]')
@@ -286,7 +286,7 @@ jobs:
       - name: Publish Mac DMG
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-macos.dmg
+          name: streamcloud-desktop-macos.dmg
           path: |
             packages/desktop/dist/*.dmg
         if: matrix.os == 'macos-latest' && contains(github.event.head_commit.message, '[build]')
@@ -294,7 +294,7 @@ jobs:
       - name: Publish Windows EXE
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-win.zip
+          name: streamcloud-desktop-win.zip
           path: |
             packages/desktop/dist/*.exe
         if: matrix.os == 'windows-latest' && contains(github.event.head_commit.message, '[build]')
@@ -380,7 +380,7 @@ jobs:
       - name: Publish web build
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-web
+          name: streamcloud-desktop-web
           path: |
             packages/desktop-v3/web-out/*
 
@@ -437,23 +437,23 @@ jobs:
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: greenlight.flatpak
-          manifest-path: packages/desktop-v3/flatpak/io.github.unknownskl.greenlight.yml
+          bundle: streamcloud-desktop-v3.flatpak
+          manifest-path: packages/desktop-v3/flatpak/io.github.repgraphics.streamcloud.yml
           cache-key: flatpak-builder-${{ github.sha }}
 
       - name: Publish Linux AppImage
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight.flatpak
+          name: streamcloud-desktop-v3.flatpak
           path: |
-            greenlight.flatpak
+            streamcloud-desktop-v3.flatpak
         if: contains(github.event.head_commit.message, '[build]')
 
       - name: Release flatpak
         uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/v3')
         with:
-          files: greenlight.flatpak
+          files: streamcloud-desktop-v3.flatpak
           draft: true
 
   release_v3:
@@ -511,7 +511,7 @@ jobs:
       - name: Publish Linux AppImage
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-linux.AppImage
+          name: streamcloud-desktop-v3-linux.AppImage
           path: |
             packages/desktop/dist/*.AppImage
         if: matrix.os == 'ubuntu-latest' && contains(github.event.head_commit.message, '[build]')
@@ -519,7 +519,7 @@ jobs:
       - name: Publish Linux DEB
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-linux.deb
+          name: streamcloud-desktop-v3-linux.deb
           path: |
             packages/desktop/dist/*.deb
         if: matrix.os == 'ubuntu-latest' && contains(github.event.head_commit.message, '[build]')
@@ -527,7 +527,7 @@ jobs:
       - name: Publish Mac DMG
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-macos.dmg
+          name: streamcloud-desktop-v3-macos.dmg
           path: |
             packages/desktop/dist/*.dmg
         if: matrix.os == 'macos-latest' && contains(github.event.head_commit.message, '[build]')
@@ -535,7 +535,7 @@ jobs:
       - name: Publish Windows EXE
         uses: actions/upload-artifact@v7
         with:
-          name: greenlight-win.zip
+          name: streamcloud-desktop-v3-win.zip
           path: |
             packages/desktop/dist/*.exe
         if: matrix.os == 'windows-latest' && contains(github.event.head_commit.message, '[build]')

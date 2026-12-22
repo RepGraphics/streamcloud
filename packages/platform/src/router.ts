@@ -12,7 +12,7 @@ import PresenceController from './controller/presence.js';
 import type SmartglassController from './controller/smartglass.js';
 import type { InstalledTitle } from './controller/smartglass.js';
 import { recentPlayers } from './controller/recentplayers.js';
-import { createStreamingClient } from '@greenlight/player/server';
+import { createStreamingClient } from '@streamcloud/player/server';
 
 // Android runs these procedures inside the bundled WebView without a listener.
 const t = initTRPC.create({ allowOutsideOfServer: true });

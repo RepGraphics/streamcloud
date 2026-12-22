@@ -1,7 +1,7 @@
-import { StreamPlayer, xCloudStreamConfig, StreamPlayerHandle, xStreamToken } from '@greenlight/player/client';
-import { Gamepad } from '@greenlight/player/client';
-import '@greenlight/player/client.css';
-// import type { xCloudStreamConfig } from '@greenlight/player/server';
+import { StreamPlayer, xCloudStreamConfig, StreamPlayerHandle, xStreamToken } from '@streamcloud/player/client';
+import { Gamepad } from '@streamcloud/player/client';
+import '@streamcloud/player/client.css';
+// import type { xCloudStreamConfig } from '@streamcloud/player/server';
 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTRPC } from "../utils/trpc";

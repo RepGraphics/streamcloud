@@ -25,8 +25,8 @@ export default class WebUI {
         const header = req.headers.authorization || ''
         if (typeof header !== 'string' || header.length > 512 || !header.startsWith('Basic ')) return false
         const credential = Buffer.from(header.slice(6), 'base64').toString('utf8')
-        const expected = Buffer.from('greenlight:' + this.accessToken)
-        const actual = Buffer.from(credential)
+        const expected = Buffer.from('streamcloud:' + this.accessToken)
+        const actual = Buffer.from(credential.replace(/^greenlight:/, 'streamcloud:'))
         return expected.length === actual.length && timingSafeEqual(expected, actual)
     }
 
@@ -78,7 +78,7 @@ export default class WebUI {
                     res.status(429).send('Too many authentication attempts')
                     return
                 }
-                res.setHeader('WWW-Authenticate', 'Basic realm="Greenlight WebUI", charset="UTF-8"')
+                res.setHeader('WWW-Authenticate', 'Basic realm="StreamCloud WebUI", charset="UTF-8"')
                 res.status(401).send('Authentication required')
                 return
             }

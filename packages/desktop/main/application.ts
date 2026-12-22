@@ -45,7 +45,7 @@ export default class Application {
 
     constructor(){
         console.log(__filename+'[constructor()] Starting StreamCloud Classic v'+pkg.version)
-        this._log = Debug('greenlight')
+        this._log = Debug('streamcloud')
 
         // ElectronApp.commandLine.appendSwitch('use-vulkan')
         // ElectronApp.commandLine.appendSwitch('use-angle', 'vulkan')
@@ -109,9 +109,10 @@ export default class Application {
         if(this._isProduction && !this._isCi) {
             const current = ElectronApp.getPath('userData')
             // Keep the established profile when the packaged app name changes.
-            if(ElectronApp.isPackaged && !ElectronApp.commandLine.hasSwitch('user-data-dir') && basename(current) === 'StreamCloud Classic') {
-                const legacy = join(dirname(current), 'Greenlight Fork')
-                if(existsSync(legacy)) {
+            if(!ElectronApp.commandLine.hasSwitch('user-data-dir') && ['streamcloud-desktop', 'StreamCloud Classic'].includes(basename(current))) {
+                const legacy = ['Greenlight Fork', 'greenlight-desktop'].map(name => join(dirname(current), name))
+                    .find(folder => existsSync(join(folder, 'config.json')))
+                if(legacy && !existsSync(join(current, 'config.json'))) {
                     ElectronApp.setPath('userData', legacy)
                     ElectronApp.setPath('sessionData', legacy)
                 }
@@ -119,7 +120,9 @@ export default class Application {
             return
         }
         const suffix = this._isCi ? Math.random() * 100 : 'development'
-        const profile = `${ElectronApp.getPath('userData')} (${suffix})`
+        const current = `${ElectronApp.getPath('userData')} (${suffix})`
+        const previous = join(ElectronApp.getPath('appData'), 'greenlight-desktop (development)')
+        const profile = !this._isCi && !ElectronApp.commandLine.hasSwitch('user-data-dir') && !existsSync(current) && existsSync(previous) ? previous : current
         ElectronApp.setPath('userData', profile)
         ElectronApp.setPath('sessionData', profile)
     }

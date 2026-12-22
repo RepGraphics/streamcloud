@@ -10,7 +10,7 @@ export default function ScreenWakeControl({playing}:{playing:boolean}){
     useEffect(()=>{
         const available=window.isSecureContext&&typeof navigator.wakeLock?.request==='function'
         setSupported(available)
-        const nativeVisibility=window.greenlightDesktop?.windowVisibility
+        const nativeVisibility=window.streamcloudDesktop?.windowVisibility
         let windowVisible=!nativeVisibility
         let receivedVisibility=false
         const current=new WebScreenWakeLock(available?()=>navigator.wakeLock.request('screen'):undefined,!document.hidden&&windowVisible,setState)

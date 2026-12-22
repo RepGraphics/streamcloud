@@ -9,8 +9,8 @@ export default defineConfig({
   publicDir: '../../public',
   resolve: {
     alias: {
-      '@greenlight/platform': path.resolve(__dirname, '../platform/dist/src/index.js'),
-      '@greenlight/player': path.resolve(__dirname, '../player/dist/'),
+      '@streamcloud/platform': path.resolve(__dirname, '../platform/dist/src/index.js'),
+      '@streamcloud/player': path.resolve(__dirname, '../player/dist/'),
     },
   },
   build: {

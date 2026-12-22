@@ -82,10 +82,10 @@ test('bitrate advice requires sustained poor quality and reduces the existing ca
 test('sharpening is opt-in, bounded and preserves constant image brightness',()=>{assert.equal(validateVideoFilters({}).sharpening,0);assert.equal(validateVideoFilters({sharpening:999}).sharpening,100);assert.equal(validateVideoFilters({sharpening:-1}).sharpening,0);assert.equal(sharpeningKernel(0),'0 0 0 0 1 0 0 0 0');assert.ok(Math.abs(sharpeningKernel(75).split(' ').map(Number).reduce((a,b)=>a+b,0)-1)<1e-9);assert.ok(videoFilterCss({sharpening:25}).endsWith('url(#gl-stream-sharpen)'))})
 
 import { screenshotFilename } from '../../renderer/lib/streamcapture'
-test('screenshot filenames use portable UTC timestamps',()=>{assert.equal(screenshotFilename(new Date('2026-11-24T14:00:01.123Z')),'greenlight-2026-11-24T14-00-01-123Z.png')})
+test('screenshot filenames use portable UTC timestamps',()=>{assert.equal(screenshotFilename(new Date('2026-11-24T14:00:01.123Z')),'streamcloud-2026-11-24T14-00-01-123Z.png')})
 
 import { recordingFilename, recordingLimitBytes, recordingLimitMs } from '../../renderer/lib/streamrecording'
-test('recording uses bounded clip targets and portable filenames',()=>{assert.equal(recordingFilename(new Date('2026-11-24T14:00:01.123Z')),'greenlight-clip-2026-11-24T14-00-01-123Z.webm');assert.equal(recordingLimitBytes,134217728);assert.equal(recordingLimitMs,300000)})
+test('recording uses bounded clip targets and portable filenames',()=>{assert.equal(recordingFilename(new Date('2026-11-24T14:00:01.123Z')),'streamcloud-clip-2026-11-24T14-00-01-123Z.webm');assert.equal(recordingLimitBytes,134217728);assert.equal(recordingLimitMs,300000)})
 
 import { requestedDisplay } from '../../main/helpers/streamresolution'
 test('requested display sizes accept only supported presets',()=>{assert.deepEqual(requestedDisplay(720),{widthInPixels:1280,heightInPixels:720});assert.deepEqual(requestedDisplay(1080),{widthInPixels:1920,heightInPixels:1080});assert.deepEqual(requestedDisplay(2160),requestedDisplay(1080));assert.deepEqual(requestedDisplay('720'),requestedDisplay(1080))})

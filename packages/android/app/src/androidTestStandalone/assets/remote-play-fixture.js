@@ -419,7 +419,7 @@
             bridge.onmessage?.({data: JSON.stringify({id: request.id, ...result})})
         },
     }
-    Object.defineProperty(window, 'greenlightXbox', {value: bridge, configurable: true})
+    Object.defineProperty(window, 'streamcloudXbox', {value: bridge, configurable: true})
     window.remotePlayFixture = {
         sleepDuringSetup() { awake = false },
         attempts,
@@ -445,5 +445,5 @@
         get touchFrames() { return {buttonPressed, buttonReleased, stickMoved, stickReleased} },
         get stickClicksPassed() { return stickClicksPressed === stickClickMask && stickClicksReleased === stickClickMask },
     }
-    return window.greenlightXbox === bridge
+    return window.streamcloudXbox === bridge
 })()

@@ -11,7 +11,7 @@ export default function SettingsBackup() {
     const [pending,setPending] = React.useState<ReturnType<typeof parseBackup> | null>(null)
     const [status,setStatus] = React.useState('')
     const [busy,setBusy] = React.useState(false)
-    const desktop = typeof window !== 'undefined' && window.Greenlight?.isWebUI() === false
+    const desktop = typeof window !== 'undefined' && window.StreamCloud?.isWebUI() === false
     const select = async (file?: File) => {
         setPending(null); setStatus('')
         if (!file) return

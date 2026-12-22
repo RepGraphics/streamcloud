@@ -1,6 +1,6 @@
-# @greenlight/player
+# @streamcloud/player
 
-Experimental WebRTC player library for Greenlight. The desktop application imports its React client and adapts session requests to authenticated Electron IPC. The classic player uses the separate upstream `xbox-xcloud-player` dependency.
+Experimental WebRTC player library for StreamCloud. The desktop application imports its React client and adapts session requests to authenticated Electron IPC. The classic player uses the separate upstream `xbox-xcloud-player` dependency.
 
 ## Client architecture
 

@@ -6,7 +6,7 @@ export default function useConsolePower() {
     const {desktop, getWebToken} = useAuth()
     const client = useTRPCClient()
     const {uhs, token} = getWebToken()
-    const wakeConsole = desktop ? window.greenlightDesktop?.consoles?.wake : uhs && token
+    const wakeConsole = desktop ? window.streamcloudDesktop?.consoles?.wake : uhs && token
         ? (id:string, signal?:AbortSignal) => client.smartglass_wake_console.mutate({token:{uhs,token}, id}, {signal})
         : undefined
     const lookupConsole = async (id:string, signal:AbortSignal) => normalizeConsoles(

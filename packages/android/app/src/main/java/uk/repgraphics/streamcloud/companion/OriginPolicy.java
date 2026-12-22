@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -35,6 +35,6 @@ public final class OriginPolicy {
     }
 
     public boolean allowsChallenge(String challengeHost, String realm) {
-        return host.equalsIgnoreCase(challengeHost) && "Greenlight WebUI".equals(realm);
+        return host.equalsIgnoreCase(challengeHost) && ("StreamCloud WebUI".equals(realm) || "Greenlight WebUI".equals(realm));
     }
 }

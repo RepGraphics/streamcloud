@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.net.Uri;
 import android.webkit.WebView;
@@ -13,7 +13,7 @@ import java.security.GeneralSecurityException;
 import java.util.Collections;
 
 final class AndroidAuthBridge implements AutoCloseable {
-    private static final String NAME = "greenlightAuth";
+    private static final String NAME = "streamcloudAuth";
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final int MAX_MESSAGE = AndroidAuthStore.MAX_TOKEN_LENGTH + 256;
     private final WebView web;

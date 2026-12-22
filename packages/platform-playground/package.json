@@ -1,18 +1,18 @@
 {
-  "name": "@greenlight/platform-playground",
+  "name": "@streamcloud/platform-playground",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "predev": "yarn workspace @greenlight/player build && yarn workspace @greenlight/platform build && yarn workspace @greenlight/player build",
+    "predev": "yarn workspace @streamcloud/player build && yarn workspace @streamcloud/platform build && yarn workspace @streamcloud/player build",
     "dev": "concurrently \"yarn server\" \"yarn vite\"",
     "server": "tsx watch src/server/index.ts",
     "vite": "vite",
-    "build": "yarn workspace @greenlight/platform build && yarn workspace @greenlight/player build && tsc && vite build",
+    "build": "yarn workspace @streamcloud/platform build && yarn workspace @streamcloud/player build && tsc && vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist/"
   },
   "dependencies": {
-    "@greenlight/platform": "*",
+    "@streamcloud/platform": "*",
     "@tanstack/react-query": "^5.100.11",
     "@trpc/client": "^11.17.0",
     "@trpc/server": "^11.11.0",

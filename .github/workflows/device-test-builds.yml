@@ -112,9 +112,9 @@ jobs:
         working-directory: packages/android
         run: |
           mkdir -p /tmp/android-policy-test
-          javac -d /tmp/android-policy-test app/src/main/java/uk/repgraphics/greenlight/companion/OriginPolicy.java app/src/main/java/uk/repgraphics/greenlight/companion/ConnectionMode.java app/src/main/java/uk/repgraphics/greenlight/companion/PlaybackDisplay.java app/src/main/java/uk/repgraphics/greenlight/companion/SavedConnection.java app/src/main/java/uk/repgraphics/greenlight/companion/ConnectionHealth.java app/src/main/java/uk/repgraphics/greenlight/companion/MicrophonePolicy.java app/src/main/java/uk/repgraphics/greenlight/companion/XboxRequestPolicy.java tests/OriginPolicyTest.java tests/XboxRequestPolicyTest.java
-          java -cp /tmp/android-policy-test uk.repgraphics.greenlight.companion.OriginPolicyTest
-          java -cp /tmp/android-policy-test uk.repgraphics.greenlight.companion.XboxRequestPolicyTest
+          javac -d /tmp/android-policy-test app/src/main/java/uk/repgraphics/streamcloud/companion/OriginPolicy.java app/src/main/java/uk/repgraphics/streamcloud/companion/ConnectionMode.java app/src/main/java/uk/repgraphics/streamcloud/companion/PlaybackDisplay.java app/src/main/java/uk/repgraphics/streamcloud/companion/SavedConnection.java app/src/main/java/uk/repgraphics/streamcloud/companion/ConnectionHealth.java app/src/main/java/uk/repgraphics/streamcloud/companion/MicrophonePolicy.java app/src/main/java/uk/repgraphics/streamcloud/companion/XboxRequestPolicy.java tests/OriginPolicyTest.java tests/XboxRequestPolicyTest.java
+          java -cp /tmp/android-policy-test uk.repgraphics.streamcloud.companion.OriginPolicyTest
+          java -cp /tmp/android-policy-test uk.repgraphics.streamcloud.companion.XboxRequestPolicyTest
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -183,24 +183,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          setsid yarn pages dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/greenlight-worker.log" 2>&1 &
+          setsid yarn pages dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/streamcloud-worker.log" 2>&1 &
           worker=$!
           trap 'kill -- -"$worker" 2>/dev/null || true' EXIT
           ready=false
           for attempt in $(seq 1 45); do
-            if curl --fail --silent --max-time 3 http://127.0.0.1:8787/home/ -o "$RUNNER_TEMP/greenlight-home.html"; then
+            if curl --fail --silent --max-time 3 http://127.0.0.1:8787/home/ -o "$RUNNER_TEMP/streamcloud-home.html"; then
               ready=true
               break
             fi
             sleep 2
           done
           if [ "$ready" != true ]; then
-            tail -n 100 "$RUNNER_TEMP/greenlight-worker.log"
+            tail -n 100 "$RUNNER_TEMP/streamcloud-worker.log"
             exit 1
           fi
-          test -s "$RUNNER_TEMP/greenlight-home.html"
-          cmp "$RUNNER_TEMP/greenlight-home.html" "packages/pages/public/home/index.html"
-          headers="$RUNNER_TEMP/greenlight-rpc.headers"
+          test -s "$RUNNER_TEMP/streamcloud-home.html"
+          cmp "$RUNNER_TEMP/streamcloud-home.html" "packages/pages/public/home/index.html"
+          headers="$RUNNER_TEMP/streamcloud-rpc.headers"
           status=$(curl --silent --show-error --max-time 10 -D "$headers" -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/trpc/test)
           test "$status" = 405
           grep -qi '^cache-control: no-store' "$headers"

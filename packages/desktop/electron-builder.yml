@@ -1,6 +1,6 @@
-appId: uk.repgraphics.greenlight
+appId: uk.repgraphics.streamcloud.classic
 productName: StreamCloud Classic
-copyright: Copyright © 2021-2024 UnknownSKL
+copyright: Copyright © 2026 RepGraphics and contributors
 
 directories:
   output: dist
@@ -45,11 +45,15 @@ win:
 
 # Config for the windows installer
 nsis:
+  # Preserve the upgrade identity of existing Classic installations.
+  guid: 539d546e-ba69-5da3-bea3-0a7ac7b688e9
   oneClick: true
   perMachine: false
 
 # Linux configuration
 linux:
+  executableName: streamcloud-desktop
+  icon: flatpak/io.github.repgraphics.streamcloud.classic.png
   category: Game
   target:
     - "AppImage"

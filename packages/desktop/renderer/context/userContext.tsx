@@ -14,7 +14,7 @@ export const UserProvider = ({ children }) => {
     function update(newSettings: typeof defaultSettings, persist = true) {
         const next = {...defaultSettings,...newSettings}
         setSettings(next)
-        if (persist && typeof window !== 'undefined' && window.Greenlight?.isWebUI() !== true) {
+        if (persist && typeof window !== 'undefined' && window.StreamCloud?.isWebUI() !== true) {
             void Ipc.send('settings','setSettings',next).catch(() => {})
         }
         return next
@@ -24,7 +24,7 @@ export const UserProvider = ({ children }) => {
         async function load() {
             const stored = await Ipc.send('settings','getSettings')
             let next = {...defaultSettings,...stored}
-            if (window.Greenlight?.isWebUI() !== true) {
+            if (window.StreamCloud?.isWebUI() !== true) {
                 let legacy: string | null = null
                 try { legacy = localStorage.getItem('settings') } catch {}
                 if (legacy !== null) {

@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.net.Uri;
 import android.os.Handler;
@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 /** A process-local message transport. No socket is opened for inbound requests. */
 final class XboxTransport implements AutoCloseable {
     static final String ORIGIN = "https://appassets.androidplatform.net";
-    private static final String NAME = "greenlightXbox";
+    private static final String NAME = "streamcloudXbox";
     private static final int MAX_REQUEST = 2 * 1024 * 1024;
     private static final int MAX_RESPONSE = 16 * 1024 * 1024;
     private static final int MAX_PENDING = 12;

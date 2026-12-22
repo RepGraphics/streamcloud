@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     clearLegacyUserToken(()=>window.localStorage);
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     const streamWindow=new URLSearchParams(window.location.search).has('handoff')
       && window.location.pathname.replace(/\/+$/,'')==='/stream-window';
     let current=true;
@@ -217,7 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   },[])
 
   const syncSavedAccounts=async (isCurrent:()=>boolean)=>{
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     if(!native)return;
     const list=await native.accounts.list();
     if(!isCurrent())return;
@@ -234,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const saveLibrary=()=>{
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     if(!native||!isAuthenticated||!accountSaved||!activeAccount)return;
     const revision=++libraryRevision.current;
     const complete=(failed:boolean)=>{
@@ -275,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const attempt=attempts.current.begin();
     active.current=attempt;
     verifying.current=false;
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     const flow=native?await native.accounts.start():await trpc.auth_msal_start.query(undefined,{signal:attempt.signal});
     return attempt.current()?flow:undefined;
   };
@@ -285,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if(!attempt?.current()||verifying.current)return false;
     verifying.current=true;
     try {
-      const native=window.greenlightDesktop;
+      const native=window.streamcloudDesktop;
       if(native)return acceptDesktopSession(await native.accounts.finish(),attempt.current);
       if(!code)return false;
       const userToken=await trpc.auth_msal_verify.query(code,{signal:attempt.signal});
@@ -317,7 +317,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const openAccount=async (id:string)=>{
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     if(!native)return false;
     const attempt=attempts.current.begin();
     active.current=null;
@@ -325,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const removeAccount=async (id:string)=>{
-    const native=window.greenlightDesktop;
+    const native=window.streamcloudDesktop;
     if(!native)return;
     const attempt=attempts.current.begin();
     active.current=null;
@@ -349,7 +349,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     attempts.current.cancel();
     active.current=null;
     verifying.current=false;
-    if(window.greenlightDesktop)void window.greenlightDesktop.accounts.cancel().catch(()=>{});
+    if(window.streamcloudDesktop)void window.streamcloudDesktop.accounts.cancel().catch(()=>{});
     resetLibrary();
     setSetupPresets(emptyWebSetupPresets());
     setAuthState({userToken:null,webToken:null,streamingTokens:null});

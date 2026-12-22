@@ -91,7 +91,7 @@ export default class gamepassController {
         const locale = catalogLocale(market,language)
         const result = await this._httpClient.postRequest('catalog.gamepass.com', '/v3/products?'+new URLSearchParams({hydration:'RemoteHighSapphire0', ...locale}).toString(), {
             'ms-cv': '0.0',
-            'calling-app-name': 'Greenlight',
+            'calling-app-name': 'StreamCloud',
             'calling-app-version': '3.0.0',
         },{
             Products: productIds,

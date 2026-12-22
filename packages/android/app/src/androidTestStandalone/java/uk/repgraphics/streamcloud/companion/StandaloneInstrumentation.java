@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.Manifest;
 import android.app.Activity;
@@ -1156,7 +1156,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
     private void verifyBridgeRejection(WebView web) {
         require("true".equals(evaluate(web, """
             (() => {
-                const bridge = window.greenlightXbox
+                const bridge = window.streamcloudXbox
                 if (!bridge) return false
                 const id = 987654321
                 const previous = bridge.onmessage
@@ -1318,7 +1318,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
 
     private void verifyFileSave(WebView web) {
         verifyExport(web, SETTINGS_NAME, "application/json", SETTINGS_BYTES);
-        await(() -> windowFocused(web), "Greenlight did not regain focus after saving");
+        await(() -> windowFocused(web), "StreamCloud did not regain focus after saving");
         sendExport(web, SETTINGS_NAME, "application/json", SETTINGS_BYTES);
         UiAutomation automation = getUiAutomation();
         await(() -> {
@@ -1335,7 +1335,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
     }
 
     private void verifyExport(WebView web, String name, String mime, String expected) {
-        await(() -> windowFocused(web), "Greenlight did not regain focus before saving " + name);
+        await(() -> windowFocused(web), "StreamCloud did not regain focus before saving " + name);
         sendExport(web, name, mime, expected);
         UiAutomation automation = getUiAutomation();
         await(() -> {
@@ -1431,7 +1431,7 @@ public final class StandaloneInstrumentation extends Instrumentation {
     }
 
     private void verifySettingsImport(WebView web) {
-        await(() -> windowFocused(web), "Greenlight did not regain focus after cancelling the picker");
+        await(() -> windowFocused(web), "StreamCloud did not regain focus after cancelling the picker");
         require("true".equals(evaluate(web, """
             (() => {
                 const input = document.createElement('input')

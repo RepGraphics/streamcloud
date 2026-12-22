@@ -1,4 +1,4 @@
-name: StreamCloud V3 alpha.12 release
+name: StreamCloud V3 preview release
 
 on:
   push:
@@ -106,13 +106,13 @@ jobs:
             adb shell svc wifi enable
             adb install packages/android/app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
             adb install packages/android/app/build/outputs/apk/androidTest/standalone/debug/app-standalone-debug-androidTest.apk
-            adb shell am instrument -w -r uk.repgraphics.greenlight.android.test/uk.repgraphics.greenlight.companion.StandaloneInstrumentation 2>&1 | tee "$RUNNER_TEMP/android.txt"
+            adb shell am instrument -w -r uk.repgraphics.greenlight.android.test/uk.repgraphics.streamcloud.companion.StandaloneInstrumentation 2>&1 | tee "$RUNNER_TEMP/android.txt"
             grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/android.txt"
-      - run: cp packages/android/app/build/outputs/apk/standalone/debug/app-standalone-debug.apk StreamCloud-Android-3.0.0-alpha.12.apk
+      - run: cp packages/android/app/build/outputs/apk/standalone/debug/app-standalone-debug.apk StreamCloud-Android-3.0.0-alpha.13.apk
       - uses: actions/upload-artifact@v7
         with:
           name: streamcloud-android
-          path: StreamCloud-Android-3.0.0-alpha.12.apk
+          path: StreamCloud-Android-3.0.0-alpha.13.apk
           if-no-files-found: error
 
   web:
@@ -131,11 +131,11 @@ jobs:
       - run: yarn build:pages
       - run: yarn pages build:self-host
       - run: node --test packages/pages/scripts/self-host.test.cjs
-      - run: tar -czf StreamCloud-V3-3.0.0-alpha.12-self-host.tar.gz -C packages/pages/dist/self-host .
+      - run: tar -czf StreamCloud-V3-3.0.0-alpha.13-self-host.tar.gz -C packages/pages/dist/self-host .
       - uses: actions/upload-artifact@v7
         with:
           name: streamcloud-self-host
-          path: StreamCloud-V3-3.0.0-alpha.12-self-host.tar.gz
+          path: StreamCloud-V3-3.0.0-alpha.13-self-host.tar.gz
           if-no-files-found: error
 
   publish:
@@ -168,11 +168,15 @@ jobs:
             exit 0
           fi
           cd release-assets
-          cp "$GITHUB_WORKSPACE/RELEASE-V3-ALPHA12.md" .
+          cp "$GITHUB_WORKSPACE/RELEASE-V3-ALPHA13.md" .
           for extension in exe zip AppImage deb dmg apk tar.gz; do
             compgen -G "*.${extension}" > /dev/null
           done
+          if find . -iname "*greenlight*" -o -iname "*unknownskl*" | grep -q .; then
+            echo "Unexpected legacy name in release assets" >&2
+            exit 1
+          fi
           sha256sum -- * > SHA256SUMS.txt
           gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "StreamCloud V3 $version" \
-            --notes-file "$GITHUB_WORKSPACE/RELEASE-V3-ALPHA12.md"
+            --notes-file "$GITHUB_WORKSPACE/RELEASE-V3-ALPHA13.md"

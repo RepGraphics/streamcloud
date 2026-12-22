@@ -1,4 +1,4 @@
-import type {xCloudStreamConfig,xStreamToken,communicationHandler} from '@greenlight/player/client'
+import type {xCloudStreamConfig,xStreamToken,communicationHandler} from '@streamcloud/player/client'
 import {streamOrigin,sessionEndpoint} from '../../../player/src/server/requestpolicy'
 import {StreamStartFailure} from './startfailure'
 

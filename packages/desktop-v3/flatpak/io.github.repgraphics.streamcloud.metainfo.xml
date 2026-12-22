@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.repgraphics.streamcloud</id>
+  <launchable type="desktop-id">io.github.repgraphics.streamcloud.desktop</launchable>
+  <name>StreamCloud</name>
+  <project_license>MIT</project_license>
+  <developer id="io.github.repgraphics"><name>RepGraphics</name></developer>
+  <summary>Play Xbox games with Remote Play and Xbox Cloud Gaming</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <url type="homepage">https://github.com/RepGraphics/streamcloud</url>
+  <url type="help">https://repgraphics.github.io/streamcloud/</url>
+  <url type="bugtracker">https://github.com/RepGraphics/streamcloud/issues</url>
+  <description>
+    <p>StreamCloud is an unofficial client for streaming games from your Xbox console or the cloud. Sign in with your Microsoft account to browse games and set up a controller.</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/RepGraphics/streamcloud/main/images/streamcloud-v3-consoles.png</image>
+      <caption>Choose an Xbox for Remote Play</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="3.0.0-alpha.13" date="2026-12-22" type="development">
+      <description><p>Request 1440p for Remote Play, customise the dashboard theme and recover from interrupted connections.</p></description>
+    </release>
+  </releases>
+</component>

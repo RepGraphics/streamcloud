@@ -101,8 +101,8 @@ function MyGames() {
         enabled:!!credentials.uhs,
         queryFn:async ({signal})=>{
             try {
-                const ids=window.greenlightDesktop
-                    ? await window.greenlightDesktop.accounts.ownedGames(credentials.uhs)
+                const ids=window.streamcloudDesktop
+                    ? await window.streamcloudDesktop.accounts.ownedGames(credentials.uhs)
                     : await client.gamepass_owned_games.mutate({accessToken:authState?.userToken?.access_token ?? ''},{signal})
                 return {products:new Map(ids.map(id=>[id,''])),limited:false}
             } catch (error) {

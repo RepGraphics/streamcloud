@@ -6,7 +6,7 @@ const path = require('node:path')
 const {copyWebExport} = require('./copy-web.cjs')
 
 function fixture(t) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'greenlight web build '))
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'streamcloud web build '))
     t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
     const source = path.join(root,'web-out'), destination = path.join(root,'public')
     fs.mkdirSync(path.join(source,'home'),{recursive:true})

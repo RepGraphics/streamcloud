@@ -3,8 +3,8 @@ set -euo pipefail
 
 apk="${1:?Path to the standalone APK is required}"
 package=uk.repgraphics.greenlight.android
-hierarchy=/sdcard/greenlight-window.xml
-activity="$package/uk.repgraphics.greenlight.companion.MainActivity"
+hierarchy=/sdcard/streamcloud-window.xml
+activity="$package/uk.repgraphics.streamcloud.companion.MainActivity"
 network_restored=false
 
 enable_network() {
@@ -74,7 +74,7 @@ tap_button() {
     adb shell input tap "$x" "$y"
 }
 
-open_greenlight() {
+open_streamcloud() {
     adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
         -f 0x10200000 -n "$activity"
 }
@@ -111,7 +111,7 @@ verify_browser_handoff() {
         foreground=$(adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true)
         if [[ "$foreground" == *"$browser/"* ]]; then
             echo 'StreamCloud opened Microsoft sign-in in the system browser.'
-            open_greenlight || return 1
+            open_streamcloud || return 1
             for return_attempt in {1..8}; do
                 if window=$(dump_window) && [[ "$window" == *'Enter your sign-in code'* ]]; then
                     echo 'The sign-in prompt remained active after returning to StreamCloud.'
@@ -134,7 +134,7 @@ trap cleanup EXIT
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
-open_greenlight
+open_streamcloud
 
 window=''
 for attempt in {1..12}; do

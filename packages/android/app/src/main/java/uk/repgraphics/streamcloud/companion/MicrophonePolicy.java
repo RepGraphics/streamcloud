@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 /** A narrowly scoped grant: no camera, mixed requests, or foreign origins. */
 public final class MicrophonePolicy {

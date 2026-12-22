@@ -1,27 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<component type="desktop">
-  <id>io.github.unknownskl.greenlight</id>
-  <launchable type="desktop-id">io.github.unknownskl.greenlight.desktop</launchable>
-  <name>StreamCloud</name>
+<component type="desktop-application">
+  <id>io.github.repgraphics.streamcloud.classic</id>
+  <launchable type="desktop-id">io.github.repgraphics.streamcloud.classic.desktop</launchable>
+  <name>StreamCloud Classic</name>
   <project_license>MIT</project_license>
-  <developer_name>UnknownSKL</developer_name>
-  <summary>Greenlight is an open-source client for xCloud and Xbox home streaming</summary>
+  <developer id="io.github.repgraphics"><name>RepGraphics</name></developer>
+  <summary>Play Xbox games with Remote Play and Xbox Cloud Gaming</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <url type="homepage">https://github.com/unknownskl/greenlight</url>
-  <url type="help">https://github.com/RepGraphics/streamcloud/issues</url>
+  <url type="homepage">https://github.com/RepGraphics/streamcloud</url>
+  <url type="help">https://repgraphics.github.io/streamcloud/</url>
   <url type="bugtracker">https://github.com/RepGraphics/streamcloud/issues</url>
   <description>
-    <p>Greenlight is an open-source client for xCloud and Xbox home streaming.</p>
+    <p>StreamCloud Classic is an unofficial client for streaming games from your Xbox console or the cloud. Sign in with your Microsoft account to browse games and set up a controller.</p>
   </description>
-  <screenshots>
-    <screenshot type="default">
-      <image type="source">https://raw.githubusercontent.com/unknownskl/greenlight/main-v2/images/main-nowindow.jpg</image>
-    </screenshot>
-    <screenshot>
-      <image type="source">https://raw.githubusercontent.com/unknownskl/greenlight/main-v2/images/stream-nowindow.jpg</image>
-    </screenshot>
-  </screenshots>
   <releases>
+    <release version="2.4.2" date="2026-12-22">
+      <description><p>Updated the Classic desktop client and Linux launcher.</p></description>
+    </release>
+    <release version="2.4.2" date="2026-05-24">
+     <description>
+        <ul>
+          <li>Fix frontend error message when token was expired #1581</li>
+          <li>Added German language (credits to @crt0mega) #1567</li>
+        </ul>
+     </description>
+    </release>
     <release version="2.4.1" date="2025-12-11">
      <description>
         <ul>
@@ -81,7 +84,7 @@
     <release version="2.2.0" date="2024-03-05">
      <description>
         <ul>
-          <li>Added a WebUI function to make Greenlight available on devices with the chromium browser.</li>
+          <li>Added a WebUI function to make StreamCloud Classic available on devices with the chromium browser.</li>
           <li>Added toggles for muting audio and hiding the video</li>
           <li>Other improvements</li>
         </ul>
@@ -122,5 +125,4 @@
      </description>
     </release>
   </releases>
-  <content_rating type="oars-1.1"/>
 </component>

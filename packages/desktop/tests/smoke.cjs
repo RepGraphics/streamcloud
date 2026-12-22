@@ -77,8 +77,8 @@ if (process.versions.electron) {
 } else {
     assert.ok(fs.existsSync(entry), `Missing ${entry}. Run a desktop build first.`)
     const electron = require(require.resolve('electron', { paths: [workspace] }))
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'greenlight-smoke-'))
-    const env = { ...process.env, NODE_ENV: 'production', DEBUG: process.env.DEBUG ?? 'greenlight:electron' }
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'streamcloud-smoke-'))
+    const env = { ...process.env, NODE_ENV: 'production', DEBUG: process.env.DEBUG ?? 'streamcloud:electron' }
     delete env.CI
     delete env.ELECTRON_RUN_AS_NODE
 
@@ -114,7 +114,7 @@ async function checkRenderer(version, heading) {
         if (initialDocument.querySelector('#component_auth h1')?.textContent !== heading) {
             throw Error('Expected translated sign-in heading in the initial HTML')
         }
-        const state = await window.Greenlight.send('app', 'getAuthState')
+        const state = await window.StreamCloud.send('app', 'getAuthState')
         if (state.isAuthenticated !== false) throw Error('Expected an isolated signed-out profile')
     } else {
         if (typeof window.require !== 'undefined' || typeof window.process !== 'undefined') throw Error('Unexpected Node access in renderer')

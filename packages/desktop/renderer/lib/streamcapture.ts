@@ -1,5 +1,5 @@
 export function screenshotFilename(date = new Date()) {
-    return 'greenlight-' + date.toISOString().replace(/[:.]/g,'-') + '.png'
+    return 'streamcloud-' + date.toISOString().replace(/[:.]/g,'-') + '.png'
 }
 
 export function currentVideo(): HTMLVideoElement | null {

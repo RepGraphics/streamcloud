@@ -1,4 +1,5 @@
 import path from 'path'
+import { desktopProfile } from './profile'
 import { app, dialog, shell, type IpcMainInvokeEvent } from 'electron'
 import serve from 'electron-serve'
 import { createWindow } from './helpers/create-window'
@@ -10,11 +11,13 @@ import { allowRendererPermission } from './permissions'
 
 const isProd = process.env.NODE_ENV === 'production'
 
-if (isProd) {
-  serve({ directory: 'app' })
-} else {
-  app.setPath('userData', `${app.getPath('userData')} (development)`)
+const current = app.getPath('userData')
+const profile = desktopProfile(current, !isProd, app.commandLine.hasSwitch('user-data-dir'))
+if (profile !== current) {
+  app.setPath('userData', profile)
+  app.setPath('sessionData', profile)
 }
+if (isProd) serve({ directory: 'app' })
 
 async function start() {
   await app.whenReady()

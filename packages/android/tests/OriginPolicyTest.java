@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 public final class OriginPolicyTest {
     private static void check(boolean value, String message) {
@@ -20,8 +20,9 @@ public final class OriginPolicyTest {
             "https:///private.example", "not a URL", ""}) {
             check(OriginPolicy.parse(value) == null, "reject endpoint: " + value);
         }
-        check(origin.allowsChallenge("private.example", "Greenlight WebUI"), "expected challenge");
-        check(!origin.allowsChallenge("evil.example", "Greenlight WebUI"), "foreign host");
+        check(origin.allowsChallenge("private.example", "Greenlight WebUI"), "legacy companion challenge");
+        check(origin.allowsChallenge("private.example", "StreamCloud WebUI"), "expected challenge");
+        check(!origin.allowsChallenge("evil.example", "StreamCloud WebUI"), "foreign host");
         check(!origin.allowsChallenge("private.example", "Other realm"), "foreign realm");
         check(!origin.allowsChallenge(null, null), "missing challenge");
         String token = "a".repeat(64);
@@ -30,9 +31,9 @@ public final class OriginPolicyTest {
         check(!ConnectionMode.DESKTOP_COMPANION.acceptsCredential("g".repeat(64)), "invalid token");
         check(ConnectionMode.PRIVATE_V3.acceptsCredential(""), "V3 uses device authorization");
         check(!ConnectionMode.PRIVATE_V3.acceptsCredential(token), "V3 never accepts desktop credential");
-        check(ConnectionMode.DESKTOP_COMPANION.allowsChallenge(origin, "private.example", "Greenlight WebUI"), "companion challenge");
-        check(!ConnectionMode.PRIVATE_V3.allowsChallenge(origin, "private.example", "Greenlight WebUI"), "V3 rejects desktop challenge");
-        check(!ConnectionMode.DESKTOP_COMPANION.allowsChallenge(origin, "evil.example", "Greenlight WebUI"), "foreign challenge");
+        check(ConnectionMode.DESKTOP_COMPANION.allowsChallenge(origin, "private.example", "StreamCloud WebUI"), "companion challenge");
+        check(!ConnectionMode.PRIVATE_V3.allowsChallenge(origin, "private.example", "StreamCloud WebUI"), "V3 rejects desktop challenge");
+        check(!ConnectionMode.DESKTOP_COMPANION.allowsChallenge(origin, "evil.example", "StreamCloud WebUI"), "foreign challenge");
         check(ConnectionMode.DESKTOP_COMPANION.landingPage(origin).equals("https://private.example/"), "companion landing");
         check(ConnectionMode.PRIVATE_V3.landingPage(origin).equals("https://private.example/home/"), "V3 landing");
         check(ConnectionMode.STANDALONE.landingPage(origin).equals("https://private.example/app/"), "standalone startup landing");

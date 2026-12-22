@@ -8,6 +8,8 @@ const png=new Blob(['image'],{type:'image/png'}),webm=new Blob(['clip'],{type:'v
 test('shares only existing generated capture filenames and matching media types',()=>{
     assert.equal(shareableCapture(png,screenshotFilename(date)),true)
     assert.equal(shareableCapture(webm,recordingFilename(date)),true)
+    assert.equal(shareableCapture(png,'greenlight-2026-11-24.png'),true)
+    assert.equal(shareableCapture(webm,'greenlight-clip-2026-11-24.webm'),true)
     for(const name of ['../capture.png','greenlight-clip-2026.png','greenlight-2026.webm','secret.png','greenlight-2026.png.exe'])assert.equal(shareableCapture(png,name),false)
     assert.equal(shareableCapture(new Blob([],{type:'image/png'}),screenshotFilename(date)),false)
     assert.equal(shareableCapture(new Blob(['x'],{type:'text/plain'}),screenshotFilename(date)),false)

@@ -9,7 +9,7 @@ import {downloadVerifiedInstaller,validInstallerRedirect,UpdateDownloadTask,veri
 import {isAllowedIpc,isAllowedWebIpc} from '../../main/ipc/policy'
 const bytes=Buffer.from('test installer')
 const sha=createHash('sha256').update(bytes).digest('hex')
-const item={name:'windows-Greenlight Setup 2.5.0.exe',state:'uploaded',size:bytes.length,digest:'sha256:'+sha,browser_download_url:'https://evil.invalid/file'}
+const item={name:'windows-StreamCloud Setup 2.5.0.exe',state:'uploaded',size:bytes.length,digest:'sha256:'+sha,browser_download_url:'https://evil.invalid/file'}
 const asset=selectForkInstaller([item],'v2.5.0','win32','x64')!
 const request=(async()=>new Response(bytes)) as typeof fetch
 const flush=()=>new Promise<void>(resolve=>setImmediate(resolve))
@@ -19,8 +19,8 @@ test('installer selection is platform-specific and requires a unique uploaded di
     assert.equal(selectForkInstaller([{...item,digest:null}],'v2.5.0','win32','x64'),undefined)
     assert.equal(selectForkInstaller([{...item,name:'windows-../file.exe'}],'v2.5.0','win32','x64'),undefined)
     assert.equal(selectForkInstaller([item],'v2.5.0','win32','arm64'),undefined)
-    assert.equal(selectForkInstaller([{...item,name:'linux-greenlight.AppImage'}],'v2.5.0','linux','x64')?.name,'linux-greenlight.AppImage')
-    assert.equal(selectForkInstaller([{...item,name:'macos-greenlight.dmg'}],'v2.5.0','darwin','arm64')?.name,'macos-greenlight.dmg')
+    assert.equal(selectForkInstaller([{...item,name:'linux-streamcloud.AppImage'}],'v2.5.0','linux','x64')?.name,'linux-streamcloud.AppImage')
+    assert.equal(selectForkInstaller([{...item,name:'macos-streamcloud.dmg'}],'v2.5.0','darwin','arm64')?.name,'macos-streamcloud.dmg')
     assert.equal(selectForkRelease([{tag_name:'v2.5.0',draft:false,assets:[item]}],'2.4.2',false,'win32','x64').release?.installer?.name,item.name)
 })
 test('redirects remain on the renamed fork, its legacy URL, and GitHub release asset hosts',()=>{
@@ -100,7 +100,7 @@ test('network rejection after destination reservation removes temporary director
 test('verified Linux AppImages are executable by the owner only',{skip:process.platform!=='linux'},async()=>{
     const dir=await mkdtemp(join(tmpdir(),'streamcloud-test-'))
     try{
-        const linuxAsset=selectForkInstaller([{...item,name:'linux-Greenlight.AppImage'}],'v2.5.0','linux','x64')!
+        const linuxAsset=selectForkInstaller([{...item,name:'linux-StreamCloud.AppImage'}],'v2.5.0','linux','x64')!
         const path=await downloadVerifiedInstaller(linuxAsset,dir,new AbortController().signal,()=>{},request)
         assert.equal((await stat(path)).mode&0o777,0o700)
         assert.deepEqual(await readFile(path),bytes)

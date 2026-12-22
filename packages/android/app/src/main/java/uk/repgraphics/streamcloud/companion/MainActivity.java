@@ -1,4 +1,4 @@
-package uk.repgraphics.greenlight.companion;
+package uk.repgraphics.streamcloud.companion;
 
 import android.Manifest;
 import android.app.Activity;
@@ -415,7 +415,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 challenged = true;
-                handler.proceed("greenlight", token);
+                handler.proceed("StreamCloud WebUI".equals(realm) ? "streamcloud" : "greenlight", token);
                 token = null;
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {

@@ -19,6 +19,24 @@ StreamCloud V3 is a separate experimental client for desktop, Android and privat
 - Improved session lifecycle handling with bounded provisioning retries, explicit teardown, Remote Play recovery and stream-health monitoring.
 - Added a password-protected self-hosting flow with short-lived sessions and encrypted Android sign-in persistence; documented Linux installation and platform packages.
 
+### 3.0.0-alpha.13 ? 2026-12-22
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.13)
+
+- Updated StreamCloud package names, launchers, exports and desktop icons.
+- Added a 1440p Remote Play request and extended theme coverage.
+- Improved connection recovery, limited desktop permissions and reduced idle controller polling.
+
+### 3.0.0-alpha.12 ? 2026-12-20
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.12)
+
+- Added achievement tracking, automatic input profiles and recent cloud sessions.
+
+### 3.0.0-alpha.11 ? 2026-12-19
+
+[Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.11)
+
 ### 3.0.0-alpha.10 — 2026-12-16
 
 [Release notes and downloads](https://github.com/RepGraphics/streamcloud/releases/tag/streamcloud-v3.0.0-alpha.10)

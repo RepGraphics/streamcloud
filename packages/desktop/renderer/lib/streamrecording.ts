@@ -8,7 +8,7 @@ export function recordingOptions(seconds:unknown,bitrate:unknown){
 }
 
 export function recordingFilename(date = new Date()) {
-    return 'greenlight-clip-' + date.toISOString().replace(/[:.]/g,'-') + '.webm'
+    return 'streamcloud-clip-' + date.toISOString().replace(/[:.]/g,'-') + '.webm'
 }
 
 export function recordingMimeType() {

@@ -1,6 +1,6 @@
-appId: com.example.nextron
+appId: uk.repgraphics.streamcloud
 productName: StreamCloud
-copyright: Copyright © 2026 Yoshihide Shiono
+copyright: Copyright © 2026 RepGraphics and contributors
 directories:
   output: dist
   buildResources: resources
@@ -10,3 +10,11 @@ files:
       - package.json
       - app
 publish: null
+
+# Keep the previous installer identity for in-place upgrades.
+nsis:
+  guid: 0169f015-2066-544f-9144-df59865ea55a
+linux:
+  category: Game
+  executableName: streamcloud-desktop-v3
+  icon: renderer/public/images/streamcloud.png
